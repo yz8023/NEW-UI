@@ -60,21 +60,32 @@ fun rememberBlurBackdrop(): BlurBackdrop? {
     return remember(layer) { BlurBackdrop(layer) }
 }
 
-/** Sampling layer for the top bar blur; null when it is off or not available. */
+/**
+ * Sampling layer for the app chrome (top bar and navigation bars).
+ *
+ * Records the base color, the page image (the scaffold paints it outside this
+ * layer, so it is repainted here) and the page content, so bars can blur or
+ * frost over whatever is actually behind them. Available whenever top-bar
+ * blur is on, frosted glass is on, or the page has a wallpaper — a wallpaper
+ * must never be hidden behind an opaque white bar.
+ */
 @Composable
-fun rememberTopBarBackdrop(): BlurBackdrop? {
-    if (!LocalTopBarBlur.current || !shaderUsable() || isMaterial()) return null
-    val base = MiuixTheme.colorScheme.surface
+fun rememberChromeBackdrop(): BlurBackdrop? {
     val page = LocalPageBackground.current
+    val wanted = LocalTopBarBlur.current || LocalBlurEnabled.current || page != null
+    if (!wanted || !shaderUsable() || isMaterial()) return null
+    val base = MiuixTheme.colorScheme.surface
     val layer = rememberLayerBackdrop {
         drawRect(base)
-        // The page image is drawn by the scaffold, outside this layer, so it has to be
-        // repainted here for the bar to blur it.
         page?.let { drawPageBackground(it, base) }
         drawContent()
     }
     return remember(layer) { BlurBackdrop(layer) }
 }
+
+/** Sampling layer for the top bar blur; null when it is off or not available. */
+@Composable
+fun rememberTopBarBackdrop(): BlurBackdrop? = rememberChromeBackdrop()
 
 /** Transparent with a sampling layer, unspecified without one. */
 fun topBarColor(backdrop: BlurBackdrop?): Color =

@@ -7,8 +7,8 @@
     <string name="dialog_position_bottom">底部</string>
     <string name="dialog_position_center">居中</string>
     <string name="follow_system">跟随系统</string>
-    <string name="glass_frosted">Miuix-blur</string>
-    <string name="glass_liquid">Liquid Glass</string>
+    <string name="glass_frosted">毛玻璃</string>
+    <string name="glass_liquid">液态玻璃</string>
     <string name="glass_off">关闭</string>
     <string name="home_bg_cards_solid">不透明</string>
     <string name="icon_style_colorful">彩色</string>

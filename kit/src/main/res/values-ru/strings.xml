@@ -7,8 +7,8 @@
     <string name="dialog_position_bottom">Снизу</string>
     <string name="dialog_position_center">По центру</string>
     <string name="follow_system">Как в системе</string>
-    <string name="glass_frosted">Miuix-размытие</string>
-    <string name="glass_liquid">Liquid Glass</string>
+    <string name="glass_frosted">Матовое стекло</string>
+    <string name="glass_liquid">Жидкое стекло</string>
     <string name="glass_off">Выкл.</string>
     <string name="home_bg_cards_solid">Непрозрачные</string>
     <string name="icon_style_colorful">Цветные</string>

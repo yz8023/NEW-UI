@@ -172,13 +172,53 @@ internal fun ThemeSettingsPage(
         item {
             ThemeCard {
                 if (UiStyleSelectable) {
+                    // Material 3 / Miuix / Liquid Glass — liquid is a first-class
+                    // style, not a hidden toggle: picking it also flips the chrome
+                    // settings that would otherwise hide the wallpaper behind
+                    // opaque white bars.
+                    val styleItems = listOf(
+                        stringResource(UiStyle.Material.labelRes),
+                        stringResource(UiStyle.Miuix.labelRes),
+                        stringResource(R.string.ui_style_liquid),
+                    )
+                    val styleIndex = when {
+                        controller.uiStyle == UiStyle.Material -> 0
+                        controller.glassMode == GlassMode.Liquid -> 2
+                        else -> 1
+                    }
                     DropdownPreference(
                         title = stringResource(R.string.ui_style),
                         startAction = { PreferenceIcon(SettingIcons.uiStyle) },
                         summary = stringResource(R.string.ui_style_sub),
-                        items = UiStyle.entries.map { stringResource(it.labelRes) },
-                        selectedIndex = controller.uiStyle.ordinal,
-                        onSelectedIndexChange = { controller.setUiStyle(UiStyle.entries[it]) }
+                        items = styleItems,
+                        selectedIndex = styleIndex,
+                        onSelectedIndexChange = { index ->
+                            when (index) {
+                                0 -> {
+                                    controller.setUiStyle(UiStyle.Material)
+                                    controller.setGlassMode(GlassMode.Off)
+                                }
+                                1 -> {
+                                    controller.setUiStyle(UiStyle.Miuix)
+                                    controller.setGlassMode(GlassMode.Off)
+                                }
+                                else -> {
+                                    controller.setUiStyle(UiStyle.Miuix)
+                                    controller.setGlassMode(GlassMode.Liquid)
+                                    val extras = controller.settings.extras
+                                    controller.setExtras(
+                                        extras.copy(
+                                            topBarBlur = true,
+                                            bgCards = if (extras.bgCards == CardMaterial.Solid) {
+                                                CardMaterial.Liquid
+                                            } else {
+                                                extras.bgCards
+                                            },
+                                        ),
+                                    )
+                                }
+                            }
+                        }
                     )
                 }
 

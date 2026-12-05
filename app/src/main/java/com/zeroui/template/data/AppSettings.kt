@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.zeroui.kit.components.SettingIconStyle
 import com.zeroui.kit.navigation.PredictiveBackMode
 import com.zeroui.kit.theme.DarkMode
+import com.zeroui.kit.theme.CardMaterial
 import com.zeroui.kit.theme.GlassMode
 import com.zeroui.kit.theme.MotionMode
 import com.zeroui.kit.theme.ThemeSettings
@@ -27,7 +28,7 @@ data class AppSettings(
     val monetPaletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     val pureBlack: Boolean = false,
     val reduceMotion: MotionMode = MotionMode.System,
-    val glassMode: GlassMode = GlassMode.Off,
+    val glassMode: GlassMode = GlassMode.Liquid,
     val glassIntensity: Int = 100,
     val glassBlurRadiusDp: Float = 8f,
     val glassRefractionHeightDp: Float = 16f,
@@ -61,7 +62,29 @@ data class AppSettings(
     val homeInfoSections: String = "device",
     /** Custom export folder for developer logs; empty uses the default. */
     val logExportDir: String = "",
+    /** One-time v6 chrome migration marker (see [migratedChrome]). */
+    val chromeMigrated: Boolean = false,
 )
+
+/**
+ * One-time upgrade pass: installs before v6 kept opaque chrome (white top bar,
+ * white dock, solid cards) even with a wallpaper, because liquid glass was not
+ * selectable as a style. Flip those defaults once so the wallpaper shows
+ * through the whole screen; users can still switch back afterwards.
+ */
+fun AppSettings.migratedChrome(): AppSettings {
+    if (chromeMigrated) return this
+    val migratedExtras = extras.copy(
+        topBarBlur = true,
+        bgCards = if (extras.bgCards == CardMaterial.Solid) CardMaterial.Liquid else extras.bgCards,
+    )
+    val migratedGlass = if (glassMode == GlassMode.Off) GlassMode.Liquid else glassMode
+    return copy(
+        extras = migratedExtras,
+        glassMode = migratedGlass,
+        chromeMigrated = true,
+    )
+}
 
 /** Returns a copy with default appearance values and every other field unchanged. */
 fun AppSettings.withDefaultAppearance(): AppSettings {

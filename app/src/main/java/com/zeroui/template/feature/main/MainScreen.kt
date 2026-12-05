@@ -30,6 +30,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -47,8 +48,8 @@ import com.zeroui.kit.glass.LocalPageBackground
 import com.zeroui.kit.glass.frostedGlass
 import com.zeroui.kit.glass.isLiquidGlassSupported
 import com.zeroui.kit.glass.liquidSource
-import com.zeroui.kit.glass.rememberBlurBackdrop
 import com.zeroui.kit.glass.plus
+import com.zeroui.kit.glass.rememberChromeBackdrop
 import com.zeroui.kit.glass.rememberLiquidBackdrop
 import com.zeroui.kit.glass.rememberSquircleShape
 import com.zeroui.kit.motion.LocalReducedMotion
@@ -205,7 +206,9 @@ fun MainScreen(
     val glassMode = LocalGlassMode.current
     val liquid = glassMode == GlassMode.Liquid && isLiquidGlassSupported()
     val docked = glassMode == GlassMode.Off
-    val backdrop = if (liquid) null else rememberBlurBackdrop()
+    // Chrome backdrop = base + page wallpaper + content: keeps the dock and
+    // top bar transparent over a wallpaper instead of opaque white sheets.
+    val backdrop = if (liquid) null else rememberChromeBackdrop()
     val liquidBackdrop = rememberLiquidBackdrop()
     val intensity = LocalLiquidIntensity.current
     val selectedTabProvider = remember(pagerState) { { pagerState.targetPage } }
@@ -269,23 +272,36 @@ fun MainScreen(
             }
         }
     }
+    val dockedItems: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        visibleTabs.forEach { entry ->
+            NavigationBarItem(
+                selected = tab == entry,
+                onClick = { goToTab(visibleTabs.indexOf(entry)) },
+                icon = mainTabIcon(entry),
+                label = stringResource(entry.labelRes),
+                badge = tabBadge(entry),
+            )
+        }
+    }
+    val dockedMode = when (navLabels) {
+        NavLabelMode.IconAndText -> NavigationBarDisplayMode.IconAndText
+        NavLabelMode.SelectedOnly -> NavigationBarDisplayMode.IconWithSelectedLabel
+        NavLabelMode.IconOnly -> NavigationBarDisplayMode.IconOnly
+    }
     val dockedBar: @Composable () -> Unit = {
-        NavigationBar(
-            mode = when (navLabels) {
-                NavLabelMode.IconAndText -> NavigationBarDisplayMode.IconAndText
-                NavLabelMode.SelectedOnly -> NavigationBarDisplayMode.IconWithSelectedLabel
-                NavLabelMode.IconOnly -> NavigationBarDisplayMode.IconOnly
-            },
-        ) {
-            visibleTabs.forEach { entry ->
-                NavigationBarItem(
-                    selected = tab == entry,
-                    onClick = { goToTab(visibleTabs.indexOf(entry)) },
-                    icon = mainTabIcon(entry),
-                    label = stringResource(entry.labelRes),
-                    badge = tabBadge(entry),
-                )
-            }
+        if (backdrop != null) {
+            // Wallpaper / content shows through the bar, softened by frost.
+            NavigationBar(
+                color = Color.Transparent,
+                mode = dockedMode,
+                modifier = Modifier.frostedGlass(
+                    backdrop = backdrop,
+                    shape = RectangleShape,
+                    tint = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
+                ),
+            ) { dockedItems() }
+        } else {
+            NavigationBar(mode = dockedMode) { dockedItems() }
         }
     }
     val rail: @Composable () -> Unit = {
