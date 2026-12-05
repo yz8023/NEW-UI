@@ -24,6 +24,8 @@
     <string name="auto_check_update">检测更新</string>
     <string name="auto_check_update_sub">启动应用时检查新版本</string>
     <string name="back">返回</string>
+    <string name="bottom_bar_blur">底栏渐进模糊</string>
+    <string name="bottom_bar_blur_sub">底栏在壁纸上做渐进模糊，关闭则保持清晰</string>
     <string name="cancel">取消</string>
     <string name="check_update">检测更新</string>
     <string name="check_update_sub">检查是否有可用的新版本</string>
@@ -100,6 +102,8 @@
     <string name="home_bg_blur_medium">中</string>
     <string name="home_bg_blur_strong">强</string>
     <string name="home_bg_blur_sub">对图片做模糊处理，减弱杂乱的细节</string>
+    <string name="home_bg_card_alpha">卡片不透明度</string>
+    <string name="home_bg_card_alpha_sub">卡片在壁纸上的不透明程度，100% 为默认效果</string>
     <string name="home_bg_cards">卡片材质</string>
     <string name="home_bg_cards_sub">背景之上卡片的呈现方式</string>
     <string name="home_bg_cards_sub_material">Material 风格下卡片以半透明呈现</string>

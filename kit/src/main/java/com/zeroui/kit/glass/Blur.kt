@@ -2,12 +2,14 @@ package com.zeroui.kit.glass
 
 import android.os.Build
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
@@ -46,6 +48,9 @@ private val TopBarBlurFadeDistance = 48.dp
 fun shaderUsable(): Boolean =
     isRuntimeShaderSupported() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
+/** Whether bottom bars blur their backdrop; provided from the wallpaper settings. */
+val LocalBottomBarBlur = staticCompositionLocalOf { true }
+
 /** Sampling layer for floating bars; null when blur is off or not available. */
 @Composable
 fun rememberBlurBackdrop(): BlurBackdrop? {
@@ -73,8 +78,14 @@ fun rememberBlurBackdrop(): BlurBackdrop? {
 fun rememberChromeBackdrop(): BlurBackdrop? {
     val page = LocalPageBackground.current
     val wanted = LocalTopBarBlur.current || LocalBlurEnabled.current || page != null
-    if (!wanted || !shaderUsable() || isMaterial()) return null
-    val base = MiuixTheme.colorScheme.surface
+    // Material keeps its tonal bar only when there is no wallpaper; over one the
+    // bar floats like every other style so nothing hides the image behind a sheet.
+    if (!wanted || !shaderUsable() || (isMaterial() && page == null)) return null
+    val base = if (isMaterial()) {
+        MaterialTheme.colorScheme.surfaceContainer
+    } else {
+        MiuixTheme.colorScheme.surface
+    }
     val layer = rememberLayerBackdrop {
         drawRect(base)
         page?.let { drawPageBackground(it, base) }
@@ -106,7 +117,8 @@ fun BlurredTopBar(
     scrollBehavior: TopBarScroll?,
     content: @Composable () -> Unit,
 ) {
-    if (backdrop == null) {
+    if (backdrop == null || !LocalTopBarBlur.current) {
+        // Toggle off: the bar stays transparent and the wallpaper reads crisp.
         content()
         return
     }
@@ -156,15 +168,27 @@ fun Modifier.frostedGlass(
     shape: Shape,
     tint: Color,
     blurRadius: Float = 25f,
+    gradient: ProgressiveBlur? = null,
 ): Modifier = if (backdrop == null) {
     this
 } else {
-    textureBlur(
-        backdrop = backdrop.layer,
-        shape = shape,
-        blurRadius = blurRadius,
-        colors = BlurColors(blendColors = listOf(BlendColorEntry(color = tint))),
-    )
+    val colors = BlurColors(blendColors = listOf(BlendColorEntry(color = tint)))
+    if (gradient == null) {
+        textureBlur(
+            backdrop = backdrop.layer,
+            shape = shape,
+            blurRadius = blurRadius,
+            colors = colors,
+        )
+    } else {
+        progressiveTextureBlur(
+            backdrop = backdrop.layer,
+            shape = shape,
+            blurRadius = blurRadius,
+            gradient = gradient,
+            colors = colors,
+        )
+    }
 }
 
 /** Continuous-curvature corner shape. */

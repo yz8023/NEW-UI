@@ -54,6 +54,7 @@ import com.zeroui.kit.glass.LocalGlassTuning
 import com.zeroui.kit.glass.blurRadius
 import com.zeroui.kit.glass.liquidGlassOver
 import com.zeroui.kit.glass.rememberSquircleShape
+import com.zeroui.kit.glass.scaledBlur
 import com.zeroui.kit.glass.shaderUsable
 import com.zeroui.kit.theme.ProvideContentColor
 import com.zeroui.kit.theme.isMaterial
@@ -78,6 +79,9 @@ private const val TranslucentAlpha = 0.78f
 
 /** True inside a Material segmented list. */
 private val LocalInSegmentedList = staticCompositionLocalOf { false }
+
+/** Multiplier on card fill and tint alpha; 1f is the active style's default. */
+val LocalCardAlpha = staticCompositionLocalOf { 1f }
 
 /**
  * Card.
@@ -194,10 +198,11 @@ private fun GlassCard(
     onLongPress: (() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val alpha = LocalCardAlpha.current
     if (isMaterial()) {
         MaterialCard(
             modifier,
-            MaterialTheme.colorScheme.surfaceBright.copy(alpha = TranslucentAlpha),
+            MaterialTheme.colorScheme.surfaceBright.copy(alpha = TranslucentAlpha * alpha),
             MaterialTheme.colorScheme.onSurface,
             cornerRadius,
             contentPadding,
@@ -225,14 +230,15 @@ private fun GlassCard(
             intensity = intensity,
             vibrancy = tuning.vibrancy,
             chromaticAberration = tuning.chromaticAberration,
-            tintAlpha = tuning.tintAlpha,
+            tintAlpha = tuning.tintAlpha * alpha,
             highlightAlpha = tuning.borderAlpha,
             shadow = null,
         )
         blur != null -> modifier.frostedGlass(
             backdrop = blur,
             shape = squircle,
-            tint = base.copy(alpha = BlurTintAlpha),
+            tint = base.copy(alpha = BlurTintAlpha * alpha),
+            blurRadius = tuning.scaledBlur(25f.dp).value,
         )
         else -> modifier
     }
@@ -241,7 +247,7 @@ private fun GlassCard(
         cornerRadius = cornerRadius,
         insideMargin = contentPadding,
         colors = CardDefaults.defaultColors(
-            color = if (blur != null || liquid != null) Color.Transparent else base.copy(alpha = TranslucentAlpha),
+            color = if (blur != null || liquid != null) Color.Transparent else base.copy(alpha = TranslucentAlpha * alpha),
             contentColor = if (contentColor == Color.Unspecified) defaults.contentColor else contentColor,
         ),
         pressFeedbackType = pressFeedbackType.toMiuix(),
@@ -457,13 +463,14 @@ fun CardSlice(
         Modifier
     }
     val glass = LocalCardGlass.current
+    val alpha = LocalCardAlpha.current
 
     if (isMaterial()) {
         val top = if (position.roundTop) SegmentOuterRadius else SegmentInnerRadius
         val bottom = if (position.roundBottom) SegmentOuterRadius else SegmentInnerRadius
         val shape = RoundedCornerShape(top, top, bottom, bottom)
         val color = MaterialTheme.colorScheme.surfaceBright.let {
-            if (glass != null) it.copy(alpha = TranslucentAlpha) else it
+            if (glass != null) it.copy(alpha = TranslucentAlpha * alpha) else it
         }
         CompositionLocalProvider(LocalInSegmentedList provides true) {
             ProvideContentColor(MaterialTheme.colorScheme.onSurface) {
@@ -487,8 +494,14 @@ fun CardSlice(
     val surface = when {
         glass?.blur != null -> {
             val shape = rememberSliceShape(position, radius)
+            val tuning = LocalGlassTuning.current
             Modifier
-                .frostedGlass(backdrop = glass.blur, shape = shape, tint = base.copy(alpha = BlurTintAlpha))
+                .frostedGlass(
+                    backdrop = glass.blur,
+                    shape = shape,
+                    tint = base.copy(alpha = BlurTintAlpha * alpha),
+                    blurRadius = tuning.scaledBlur(25f.dp).value,
+                )
                 .clip(shape)
         }
         glass?.liquid != null -> {
@@ -505,13 +518,13 @@ fun CardSlice(
                     intensity = LocalLiquidIntensity.current,
                     vibrancy = tuning.vibrancy,
                     chromaticAberration = tuning.chromaticAberration,
-                    tintAlpha = tuning.tintAlpha,
+                    tintAlpha = tuning.tintAlpha * alpha,
                     highlightAlpha = tuning.borderAlpha,
                     shadow = null,
                 )
                 .clip(shape)
         }
-        glass != null -> Modifier.squircleSurface(base.copy(alpha = TranslucentAlpha), top, top, bottom, bottom)
+        glass != null -> Modifier.squircleSurface(base.copy(alpha = TranslucentAlpha * alpha), top, top, bottom, bottom)
         else -> Modifier.squircleSurface(base, top, top, bottom, bottom)
     }
     Box(modifier = modifier.then(surface).then(click), content = content)

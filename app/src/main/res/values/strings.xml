@@ -25,6 +25,8 @@
     <string name="auto_check_update">Check for updates</string>
     <string name="auto_check_update_sub">Check for a new release when the app starts</string>
     <string name="back">Back</string>
+    <string name="bottom_bar_blur">Bottom bar blur</string>
+    <string name="bottom_bar_blur_sub">Blur the bottom bar over the wallpaper; off keeps it crisp</string>
     <string name="cancel">Cancel</string>
     <string name="check_update">Check for updates</string>
     <string name="check_update_sub">Check whether a new version is available</string>
@@ -101,6 +103,8 @@
     <string name="home_bg_blur_medium">Medium</string>
     <string name="home_bg_blur_strong">Strong</string>
     <string name="home_bg_blur_sub">Blur the image to soften busy details</string>
+    <string name="home_bg_card_alpha">Card opacity</string>
+    <string name="home_bg_card_alpha_sub">How opaque cards are over the wallpaper; 100% is the default</string>
     <string name="home_bg_cards">Card style</string>
     <string name="home_bg_cards_sub">How cards are drawn over the background</string>
     <string name="home_bg_cards_sub_material">Cards are drawn translucent in the Material style</string>

@@ -44,6 +44,7 @@ import com.zeroui.kit.glass.LiquidBottomTabs
 import com.zeroui.kit.glass.LocalLiquidBottomTabActive
 import com.zeroui.kit.glass.LocalLiquidIntensity
 import com.zeroui.kit.glass.LocalCardGlass
+import com.zeroui.kit.glass.LocalBottomBarBlur
 import com.zeroui.kit.glass.LocalPageBackground
 import com.zeroui.kit.glass.frostedGlass
 import com.zeroui.kit.glass.isLiquidGlassSupported
@@ -86,6 +87,7 @@ import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
+import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
 import com.zeroui.kit.glass.blurSource
@@ -209,6 +211,7 @@ fun MainScreen(
     // Chrome backdrop = base + page wallpaper + content: keeps the dock and
     // top bar transparent over a wallpaper instead of opaque white sheets.
     val backdrop = if (liquid) null else rememberChromeBackdrop()
+    val bottomBlur = LocalBottomBarBlur.current
     val liquidBackdrop = rememberLiquidBackdrop()
     val intensity = LocalLiquidIntensity.current
     val selectedTabProvider = remember(pagerState) { { pagerState.targetPage } }
@@ -256,9 +259,10 @@ fun MainScreen(
         FloatingNavigationBar(
             color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surfaceContainer,
             modifier = Modifier.frostedGlass(
-                backdrop = backdrop,
+                backdrop = backdrop.takeIf { bottomBlur },
                 shape = navShape,
                 tint = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f),
+                gradient = if (bottomBlur) ProgressiveBlur.Bottom else null,
             ),
         ) {
             visibleTabs.forEach { entry ->
@@ -295,9 +299,10 @@ fun MainScreen(
                 color = Color.Transparent,
                 mode = dockedMode,
                 modifier = Modifier.frostedGlass(
-                    backdrop = backdrop,
+                    backdrop = backdrop.takeIf { bottomBlur },
                     shape = RectangleShape,
                     tint = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
+                    gradient = if (bottomBlur) ProgressiveBlur.Bottom else null,
                 ),
             ) { dockedItems() }
         } else {

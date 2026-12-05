@@ -11,7 +11,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zeroui.kit.components.HighRefreshRateEffect
+import com.zeroui.kit.components.LocalCardAlpha
 import com.zeroui.kit.components.LocalRefreshRatePreference
+import com.zeroui.kit.glass.LocalBottomBarBlur
+import com.zeroui.kit.glass.LocalPageBackground
 import com.zeroui.kit.glass.ShellGlassHost
 import com.zeroui.kit.glass.isLiquidGlassSupported
 import com.zeroui.kit.theme.GlassMode
@@ -71,17 +74,27 @@ class MainActivity : ComponentActivity() {
                     // One background sampling layer for the whole app: cards,
                     // toggles and pages all refract the same shell (see
                     // ShellGlassHost), instead of only the dock getting glass.
-                    ShellGlassHost(
-                        page = rememberPageBackground()
-                            ?.takeIf { settings.extras.bgScope == BackgroundScope.All },
-                        liquidEnabled = settings.glassMode == GlassMode.Liquid &&
-                            isLiquidGlassSupported(),
-                        frostedEnabled = settings.glassMode == GlassMode.Frosted,
+                    val pageBackground = rememberPageBackground()
+                        ?.takeIf { settings.extras.bgScope == BackgroundScope.All }
+                    CompositionLocalProvider(
+                        // Root scope: every page and every top bar reads the same
+                        // wallpaper, so a pushed page covers the entry below it
+                        // instead of showing through a transparent scaffold.
+                        LocalPageBackground provides pageBackground,
+                        LocalCardAlpha provides settings.extras.bgCardAlpha / 100f,
+                        LocalBottomBarBlur provides settings.extras.bottomBarBlur,
                     ) {
-                        AppRoot(
-                            welcomeCompleted = settings.welcomeCompleted,
-                            pageTransition = settings.extras.pageTransition,
-                        )
+                        ShellGlassHost(
+                            page = pageBackground,
+                            liquidEnabled = settings.glassMode == GlassMode.Liquid &&
+                                isLiquidGlassSupported(),
+                            frostedEnabled = settings.glassMode == GlassMode.Frosted,
+                        ) {
+                            AppRoot(
+                                welcomeCompleted = settings.welcomeCompleted,
+                                pageTransition = settings.extras.pageTransition,
+                            )
+                        }
                     }
                 }
             }

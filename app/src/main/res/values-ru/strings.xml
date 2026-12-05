@@ -24,6 +24,8 @@
     <string name="auto_check_update">Проверять обновления</string>
     <string name="auto_check_update_sub">Проверять новую версию при запуске</string>
     <string name="back">Назад</string>
+    <string name="bottom_bar_blur">Размытие нижней панели</string>
+    <string name="bottom_bar_blur_sub">Прогрессивно размывать нижнюю панель поверх обоев; отключение даёт чёткую панель</string>
     <string name="cancel">Отмена</string>
     <string name="check_update">Проверить обновления</string>
     <string name="check_update_sub">Проверить, доступна ли новая версия</string>
@@ -100,6 +102,8 @@
     <string name="home_bg_blur_medium">Среднее</string>
     <string name="home_bg_blur_strong">Сильное</string>
     <string name="home_bg_blur_sub">Сила размытия изображения</string>
+    <string name="home_bg_card_alpha">Непрозрачность карточек</string>
+    <string name="home_bg_card_alpha_sub">Непрозрачность карточек поверх обоев; 100% — значение по умолчанию</string>
     <string name="home_bg_cards">Материал карточек</string>
     <string name="home_bg_cards_sub">Вид карточек поверх фона</string>
     <string name="home_bg_cards_sub_material">В стиле Material карточки становятся полупрозрачными</string>

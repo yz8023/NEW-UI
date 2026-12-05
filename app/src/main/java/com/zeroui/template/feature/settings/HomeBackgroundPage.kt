@@ -61,6 +61,7 @@ import com.zeroui.kit.components.PreferenceIcon
 import com.zeroui.kit.components.SettingIcons
 import com.zeroui.kit.components.ArrowPreference
 import com.zeroui.kit.components.Card
+import com.zeroui.kit.components.ListCard
 import com.zeroui.kit.components.HorizontalDivider
 import com.zeroui.kit.components.DropdownPreference
 import com.zeroui.kit.components.ConfirmDialog
@@ -195,6 +196,50 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                             startAction = { PreferenceIcon(SettingIcons.reset) },
                             summary = stringResource(R.string.home_bg_remove_sub),
                             onClick = { controller.setHomeBackground("") }
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            // Wallpaper extras: how cards sit on the image and how the bars
+            // soften what scrolls beneath them.
+            AnimatedVisibility(visible = current.isNotEmpty()) {
+                Column {
+                    val extras = controller.extras
+                    TuningSlider(
+                        title = stringResource(R.string.home_bg_card_alpha),
+                        summary = stringResource(R.string.home_bg_card_alpha_sub),
+                        value = extras.bgCardAlpha.toFloat(),
+                        valueRange = 0f..100f,
+                        format = { "${it.toInt()}%" },
+                        icon = SettingIcons.layers,
+                        onValueChange = { controller.setExtras(extras.copy(bgCardAlpha = it.toInt())) },
+                    )
+                    TuningSlider(
+                        title = stringResource(R.string.glass_param_blur),
+                        summary = stringResource(R.string.glass_param_blur_sub),
+                        value = controller.glassBlurRadiusDp,
+                        valueRange = 0f..40f,
+                        format = { "${it.toInt()} dp" },
+                        icon = SettingIcons.material,
+                        onValueChange = { controller.setGlassBlurRadiusDp(it) },
+                    )
+                    ListCard(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        SwitchPreference(
+                            title = stringResource(R.string.top_bar_blur),
+                            summary = stringResource(R.string.top_bar_blur_sub),
+                            startAction = { PreferenceIcon(SettingIcons.topBar) },
+                            checked = extras.topBarBlur,
+                            onCheckedChange = { controller.setExtras(extras.copy(topBarBlur = it)) },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.bottom_bar_blur),
+                            summary = stringResource(R.string.bottom_bar_blur_sub),
+                            startAction = { PreferenceIcon(SettingIcons.wideNav) },
+                            checked = extras.bottomBarBlur,
+                            onCheckedChange = { controller.setExtras(extras.copy(bottomBarBlur = it)) },
                         )
                     }
                 }

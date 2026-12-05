@@ -106,6 +106,7 @@ fun LiquidBottomTabs(
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val animationScope = rememberCoroutineScope()
         val tuning = LocalGlassTuning.current
+        val bottomBlur = LocalBottomBarBlur.current
         val damping = LocalMotionDamping.current
 
         val currentOnTabSelected by rememberUpdatedState(onTabSelected)
@@ -172,7 +173,7 @@ fun LiquidBottomTabs(
                     shape = { Capsule() },
                     effects = {
                         if (tuning.vibrancy) vibrancy()
-                        blur(tuning.scaledBlur(8f.dp).toPx() * intensity)
+                        if (bottomBlur) blur(tuning.scaledBlur(8f.dp).toPx() * intensity)
                         lens(
                             tuning.scaledRefractionHeight(24f.dp).toPx() * intensity,
                             tuning.scaledRefractionAmount(24f.dp).toPx() * intensity,
@@ -220,7 +221,7 @@ fun LiquidBottomTabs(
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
                             if (tuning.vibrancy) vibrancy()
-                            blur(tuning.scaledBlur(8f.dp).toPx() * intensity)
+                            if (bottomBlur) blur(tuning.scaledBlur(8f.dp).toPx() * intensity)
                             lens(
                                 tuning.scaledRefractionHeight(24f.dp).toPx() * progress * intensity,
                                 tuning.scaledRefractionAmount(24f.dp).toPx() * progress * intensity,

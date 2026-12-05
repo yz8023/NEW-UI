@@ -26,6 +26,7 @@ import com.zeroui.kit.glass.LocalCardGlass
 import com.zeroui.kit.glass.LocalPageBackground
 import com.zeroui.kit.glass.PageGlassHost
 import com.zeroui.kit.glass.drawPageBackground
+import com.zeroui.kit.navigation.LocalNavDepth
 import com.zeroui.kit.theme.CardMaterial
 import com.zeroui.kit.theme.LocalTopBarStyle
 import com.zeroui.kit.theme.TopBarStyle
@@ -69,8 +70,11 @@ fun Scaffold(
     // over it stay transparent so cards refract the shell instead of a solid
     // sheet that would hide the wallpaper/aurora.
     val shellGlass = LocalCardGlass.current
+    // Only the root page floats over the shell: a pushed page that stayed
+    // transparent would keep the entry underneath visible after it settles.
     val overShell = page == null && shellGlass != null &&
-        (shellGlass.liquid != null || shellGlass.blur != null) && !isMaterial()
+        (shellGlass.liquid != null || shellGlass.blur != null) && !isMaterial() &&
+        LocalNavDepth.current == 0
     val glassPage = page?.takeIf { it.cards != CardMaterial.Solid }
     val wrappedContent: @Composable (PaddingValues) -> Unit = if (glassPage == null) {
         content

@@ -193,14 +193,30 @@ internal fun ThemeSettingsPage(
                         items = styleItems,
                         selectedIndex = styleIndex,
                         onSelectedIndexChange = { index ->
+                            // Each style installs the chrome it is designed for;
+                            // otherwise the previous style's cards and bars stay
+                            // and the three styles render nearly identically.
                             when (index) {
                                 0 -> {
                                     controller.setUiStyle(UiStyle.Material)
                                     controller.setGlassMode(GlassMode.Off)
+                                    val extras = controller.settings.extras
+                                    controller.setExtras(extras.copy(bgCards = CardMaterial.Solid))
                                 }
                                 1 -> {
                                     controller.setUiStyle(UiStyle.Miuix)
                                     controller.setGlassMode(GlassMode.Off)
+                                    val extras = controller.settings.extras
+                                    controller.setExtras(
+                                        extras.copy(
+                                            topBarBlur = true,
+                                            bgCards = if (extras.bgCards == CardMaterial.Liquid) {
+                                                CardMaterial.Blur
+                                            } else {
+                                                extras.bgCards
+                                            },
+                                        ),
+                                    )
                                 }
                                 else -> {
                                     controller.setUiStyle(UiStyle.Miuix)
@@ -209,11 +225,7 @@ internal fun ThemeSettingsPage(
                                     controller.setExtras(
                                         extras.copy(
                                             topBarBlur = true,
-                                            bgCards = if (extras.bgCards == CardMaterial.Solid) {
-                                                CardMaterial.Liquid
-                                            } else {
-                                                extras.bgCards
-                                            },
+                                            bgCards = CardMaterial.Liquid,
                                         ),
                                     )
                                 }

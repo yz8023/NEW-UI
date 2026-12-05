@@ -101,6 +101,9 @@ fun PlainBackHandler(controller: NavController, key: NavKey) {
     BackHandler(enabled = off && isTop) { controller.pop() }
 }
 
+/** Depth of the current nav entry: 0 = the root page. */
+val LocalNavDepth = staticCompositionLocalOf { 0 }
+
 /** Registers a page that honors the selected back gesture behavior. */
 inline fun <reified T : NavKey> NavEntryBuilder.page(
     controller: NavController,
@@ -108,7 +111,10 @@ inline fun <reified T : NavKey> NavEntryBuilder.page(
 ) {
     entry<T> { key ->
         PlainBackHandler(controller, key)
-        content(key)
+        // A root page may float over the shell; a pushed page has to paint its
+        // own background, or the entry underneath stays visible after settling.
+        val depth = controller.backStack.indexOf(key)
+        CompositionLocalProvider(LocalNavDepth provides depth) { content(key) }
     }
 }
 
