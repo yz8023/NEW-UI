@@ -1,6 +1,8 @@
 package com.zeroui.kit.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -10,7 +12,9 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.state.ToggleableState
@@ -20,6 +24,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import com.zeroui.kit.theme.isMaterial
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -84,12 +89,30 @@ fun Checkbox(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    if (isMaterial()) {
-        TriStateCheckbox(state = state, onClick = onClick, modifier = modifier, enabled = enabled)
-    } else {
-        MiuixCheckbox(state = state, onClick = onClick, modifier = modifier, enabled = enabled)
+    // The drawn box stays small, but the hit target gets the full 48dp
+    // minimum so a tap just next to the box still toggles it.
+    Box(
+        modifier = modifier
+            .size(CheckboxTouchTarget)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(enabled = enabled, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            )
+            .semantics(mergeDescendants = true) {},
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isMaterial()) {
+            TriStateCheckbox(state = state, onClick = null, enabled = enabled)
+        } else {
+            MiuixCheckbox(state = state, onClick = null, enabled = enabled)
+        }
     }
 }
+
+private val CheckboxTouchTarget = 48.dp
 
 private fun labelSlot(label: String, asPlaceholder: Boolean): (@Composable () -> Unit)? =
     if (label.isEmpty() || asPlaceholder) null else ({ MaterialText(label) })

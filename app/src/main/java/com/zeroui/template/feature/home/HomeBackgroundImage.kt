@@ -69,6 +69,12 @@ fun rememberHomeBackground(): ImageBitmap? {
                         }
                         if (imported != null) controller.setHomeBackground(imported)
                     } else if (urls.isNotEmpty()) {
+                        val next = urls[(liveIndex + 1) % urls.size]
+                        // Every refresh lands in history so a favourite can be
+                        // found and kept later, same as a manual apply.
+                        withContext(Dispatchers.IO) {
+                            NetworkWallpaper.import(context, next, keep = name)
+                        }
                         controller.setWallpaperUrlIndex((liveIndex + 1) % urls.size)
                     }
                 }

@@ -2,12 +2,19 @@ package com.zeroui.template.data
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.hardware.display.DisplayManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.os.SystemClock
+import android.provider.Settings
 import com.zeroui.template.R
 import java.io.File
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 
 /** Whether a row's value is good, suspicious or merely informational. */
 enum class InfoStatus { Positive, Warn, Negative }
@@ -60,7 +67,7 @@ object SystemInfoRegistry {
 
 // ---------------------------------------------------------------- device ----
 
-/** Basic hardware / platform facts. */
+/** Basic hardware / platform facts; related facts share one line. */
 object DeviceSectionProvider : SystemInfoProvider {
     override fun load(context: Context): SystemInfoSection {
         val am = context.getSystemService(ActivityManager::class.java)
@@ -69,33 +76,119 @@ object DeviceSectionProvider : SystemInfoProvider {
         val totalStorage = storage.totalBytes / (1024L * 1024L)
         val freeStorage = storage.availableBytes / (1024L * 1024L)
         val metrics = context.resources.displayMetrics
+        val refresh = context.getSystemService(DisplayManager::class.java)
+            ?.getDisplay(0)?.refreshRate?.takeIf { it > 0f }?.roundToInt()
+        val screen = buildString {
+            append("${metrics.widthPixels}×${metrics.heightPixels}")
+            append(" · ${metrics.densityDpi} dpi")
+            if (refresh != null) append(" · $refresh Hz")
+        }
+        val system = buildString {
+            append("${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            Build.VERSION.SECURITY_PATCH?.let { append(" · $it") }
+        }
         return SystemInfoSection(
             key = "device",
             title = context.getString(R.string.info_section_device),
             rows = listOf(
                 InfoRow(context.getString(R.string.info_model), "${Build.MANUFACTURER} ${Build.MODEL}"),
-                InfoRow(
-                    context.getString(R.string.info_android),
-                    "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-                ),
-                InfoRow(context.getString(R.string.info_patch), Build.VERSION.SECURITY_PATCH ?: "—"),
-                InfoRow(context.getString(R.string.info_abi), Build.SUPPORTED_ABIS.joinToString()),
+                InfoRow(context.getString(R.string.info_android), system),
+                InfoRow(context.getString(R.string.info_screen), screen),
                 InfoRow(
                     context.getString(R.string.info_cpu),
-                    "${Runtime.getRuntime().availableProcessors()} × ${Build.HARDWARE}",
+                    "${Runtime.getRuntime().availableProcessors()} × ${Build.HARDWARE}" +
+                        " · ${Build.SUPPORTED_ABIS.joinToString()}",
                 ),
                 InfoRow(
                     context.getString(R.string.info_memory),
-                    "${mem.totalMem / (1024L * 1024L)} MB",
+                    "${mem.availMem / (1024L * 1024L)} / ${mem.totalMem / (1024L * 1024L)} MB",
                 ),
                 InfoRow(
                     context.getString(R.string.info_storage),
                     "${freeStorage} / ${totalStorage} MB",
                 ),
                 InfoRow(context.getString(R.string.info_kernel), System.getProperty("os.version") ?: "—"),
-                InfoRow(context.getString(R.string.info_dpi), "${metrics.densityDpi} dpi"),
+                InfoRow(context.getString(R.string.info_battery), batteryValue(context)),
+                InfoRow(context.getString(R.string.info_uptime), uptimeValue(context)),
+                InfoRow(context.getString(R.string.info_bootloader), bootloaderValue(context)),
+                InfoRow(
+                    context.getString(R.string.info_adb),
+                    if (Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1) {
+                        context.getString(R.string.info_yes)
+                    } else {
+                        context.getString(R.string.info_no)
+                    },
+                ),
             ),
         )
+    }
+
+    /** Level · charge state · temperature, plus a health hint when abnormal. */
+    private fun batteryValue(context: Context): String {
+        val intent = try {
+            context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        } catch (_: Throwable) {
+            null
+        } ?: return "—"
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+        val percent = if (level >= 0 && scale > 0) level * 100 / scale else -1
+        val status = when (intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)) {
+            BatteryManager.BATTERY_STATUS_CHARGING -> context.getString(R.string.info_charging)
+            BatteryManager.BATTERY_STATUS_DISCHARGING -> context.getString(R.string.info_discharging)
+            BatteryManager.BATTERY_STATUS_FULL -> context.getString(R.string.info_full)
+            BatteryManager.BATTERY_STATUS_NOT_CHARGING -> context.getString(R.string.info_idle)
+            else -> null
+        }
+        val tenths = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)
+        val temperature = when {
+            tenths <= 0 -> null
+            tenths % 10 == 0 -> "${tenths / 10}°C"
+            else -> "${tenths / 10}.${tenths % 10}°C"
+        }
+        val health = when (intent.getIntExtra(BatteryManager.EXTRA_HEALTH, -1)) {
+            BatteryManager.BATTERY_HEALTH_OVERHEAT ->
+                context.getString(R.string.info_health_overheat)
+            BatteryManager.BATTERY_HEALTH_DEAD,
+            BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE,
+            -> context.getString(R.string.info_health_dead)
+            BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE ->
+                context.getString(R.string.info_health_overvoltage)
+            BatteryManager.BATTERY_HEALTH_COLD ->
+                context.getString(R.string.info_health_cold)
+            else -> null
+        }
+        return listOf(
+            if (percent >= 0) "$percent%" else null,
+            status,
+            temperature,
+            health,
+        ).filterNotNull().joinToString(" · ")
+    }
+
+    private fun uptimeValue(context: Context): String {
+        val elapsed = SystemClock.elapsedRealtime()
+        val days = elapsed / 86_400_000L
+        val hours = (elapsed % 86_400_000L) / 3_600_000L
+        val minutes = (elapsed % 3_600_000L) / 60_000L
+        return if (days > 0) {
+            context.getString(R.string.info_uptime_days, days, hours)
+        } else {
+            context.getString(R.string.info_uptime_hours, hours, minutes)
+        }
+    }
+
+    /** Bootloader lock state from the verified-boot flags, best effort. */
+    private fun bootloaderValue(context: Context): String = when (
+        SystemProperties.get("ro.boot.verifiedbootstate")
+    ) {
+        "orange", "yellow" -> context.getString(R.string.info_yes)
+        "green" -> context.getString(R.string.info_no)
+        else -> when (SystemProperties.get("ro.boot.flash.locked")) {
+            "0" -> context.getString(R.string.info_yes)
+            "1" -> context.getString(R.string.info_no)
+            else -> "—"
+        }
     }
 }
 
@@ -149,6 +242,29 @@ internal fun classifyManagerProbe(output: String?): String? = when {
     "KSU" in output -> "KernelSU"
     "APATCH" in output -> "APatch"
     else -> null
+}
+
+/** Drops the tool-name prefix some binaries print ("ksud 3.0.0-r1 (uapi: 6)"). */
+internal fun tidyVersion(raw: String?): String? {
+    val trimmed = raw?.trim().orEmpty().ifEmpty { return null }
+    return trimmed
+        .removePrefix("vksud")
+        .removePrefix("ksud")
+        .trim()
+        .ifEmpty { trimmed }
+}
+
+/** Root framework family for the "solution" row; the manager row keeps the exact name. */
+internal fun solutionFrom(managerName: String?): String? = when {
+    managerName == null -> null
+    "SukiSU" in managerName -> "SukiSU"
+    "KazeSU" in managerName -> "KazeSU"
+    "YukiSU" in managerName -> "YukiSU"
+    "Magisk" in managerName -> "Magisk"
+    "APatch" in managerName -> "APatch"
+    "KernelSU" in managerName -> "KernelSU"
+    "SuperSU" in managerName || "Superuser" in managerName -> "SuperSU"
+    else -> managerName
 }
 
 // ------------------------------------------------------------- security ----
@@ -238,6 +354,13 @@ internal val RootManagers: List<Pair<String, String>> = listOf(
     "com.topjohnwu.magisk" to "Magisk",
     "io.github.huskydg.magisk" to "Magisk (HuskyDG)",
     "io.github.vvb2060.magisk" to "Magisk (Alpha)",
+    "io.github.jordan231111.magisk" to "Kitsune Magisk",
+    "com.sukisu.nova" to "SukiSU Nova",
+    "com.sukisu.nova.pr" to "SukiSU Nova",
+    "com.sukisu.ultra" to "SukiSU Ultra",
+    "com.sukisu.ultra.pr" to "SukiSU Ultra",
+    "com.kazesu.manager" to "KazeSU",
+    "org.rouyashiki.yukisu" to "YukiSU",
     "me.weishu.kernelsu" to "KernelSU",
     "com.rifsxd.ksunext" to "KernelSU Next",
     "me.bmax.apatch" to "APatch",
@@ -257,7 +380,7 @@ internal data class RootDetection(
 internal fun rootStatus(suPaths: List<String>, managerName: String?): Boolean =
     suPaths.isNotEmpty() || managerName != null
 
-/** Root environment section: su presence + manager app. */
+/** Root environment section: status, solution, su facts and manager app. */
 object RootSectionProvider : SystemInfoProvider {
     override fun load(context: Context): SystemInfoSection {
         val pm = context.packageManager
@@ -267,7 +390,7 @@ object RootSectionProvider : SystemInfoProvider {
         for ((pkg, name) in RootManagers) {
             val info = runCatching { pm.getPackageInfo(pkg, 0) }.getOrNull() ?: continue
             managerName = name
-            managerVersion = info.versionName
+            managerVersion = tidyVersion(info.versionName)
             break
         }
         if (managerName == null) {
@@ -285,9 +408,18 @@ object RootSectionProvider : SystemInfoProvider {
                 )
                 managerName = classifyManagerProbe(probe)
                 if (managerName == "KernelSU") {
-                    managerVersion = RootShell.exec("ksud -V")?.trim()?.ifEmpty { null }
+                    managerVersion = tidyVersion(RootShell.exec("ksud -V"))
+                    // KPM is a SukiSU-family extension; official KernelSU has
+                    // no such command, so a working one means a fork.
+                    val kpm = RootShell.exec("ksud kpm version")
+                    if (kpm?.firstOrNull()?.isDigit() == true) managerName = "SukiSU"
                 }
             }
+        }
+        val suVersion = if (suPaths.isNotEmpty()) {
+            tidyVersion(RootShell.exec("su -v") ?: RootShell.exec("su -V"))
+        } else {
+            null
         }
         val detected = rootStatus(suPaths, managerName)
         return SystemInfoSection(
@@ -300,13 +432,20 @@ object RootSectionProvider : SystemInfoProvider {
                     if (detected) InfoStatus.Positive else InfoStatus.Negative,
                 ),
                 InfoRow(
+                    context.getString(R.string.info_root_solution),
+                    solutionFrom(managerName) ?: context.getString(R.string.info_none),
+                ),
+                InfoRow(
                     context.getString(R.string.info_su_path),
                     suPaths.joinToString().ifEmpty { "—" },
                 ),
+                InfoRow(context.getString(R.string.info_su_version), suVersion ?: "—"),
                 InfoRow(
                     context.getString(R.string.info_root_manager),
                     managerName?.let { n ->
-                        managerVersion?.let { v -> "$n v$v" } ?: n
+                        managerVersion?.let { v ->
+                            if (v.firstOrNull()?.isDigit() == true) "$n v$v" else "$n $v"
+                        } ?: n
                     } ?: context.getString(R.string.info_none),
                 ),
             ),

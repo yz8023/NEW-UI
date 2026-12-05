@@ -5,10 +5,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,10 +27,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -47,12 +58,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.zeroui.template.R
 import com.zeroui.template.data.HomeBackground
 import com.zeroui.kit.components.SectionTitle
 import com.zeroui.kit.components.SwitchPreference
 import com.zeroui.kit.components.TextField
 import com.zeroui.template.data.NetworkWallpaper
+import com.zeroui.template.data.ShareLink
 import com.zeroui.template.data.SystemWallpaper
 import com.zeroui.kit.theme.isMaterial
 import com.zeroui.kit.glass.isLiquidGlassSupported
@@ -90,8 +103,6 @@ private val BlurLabels = listOf(
     R.string.home_bg_blur_medium,
     R.string.home_bg_blur_strong,
 )
-
-private const val HistoryColumns = 3
 
 @Composable
 internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
@@ -291,9 +302,95 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                     WallpaperSource.Network -> {
                         var urlText by remember { mutableStateOf(controller.wallpaperUrl) }
                         var busy by remember { mutableStateOf(false) }
+
+                        // Applies a resolved URL list. Every image lands in the
+                        // history (so a favourite can be kept later); cached
+                        // mode also switches the background slot, live mode
+                        // keeps fetching from the network.
+                        fun startApply(parsed: List<String>) {
+                            busy = true
+                            controller.setWallpaperUrl(urlText)
+                            scope.launch {
+                                toast(msgDownloading)
+                                val last = withContext(Dispatchers.IO) {
+                                    var result: String? = null
+                                    for (u in parsed) {
+                                        val imported = NetworkWallpaper.import(
+                                            context, u,
+                                            keep = controller.homeBackground,
+                                        )
+                                        if (imported != null) result = imported
+                                    }
+                                    result
+                                }
+                                busy = false
+                                if (last == null) {
+                                    toast(msgFailed)
+                                } else {
+                                    if (controller.wallpaperCache) {
+                                        controller.setHomeBackground(last)
+                                    }
+                                    controller.setWallpaperUrlIndex(0)
+                                    historyVersion++
+                                    if (!controller.wallpaperCache) toast(msgLiveOk)
+                                }
+                            }
+                        }
+
+                        // A pasted share message is resolved straight to the
+                        // original image URLs and applied — no landing page,
+                        // no app prompt, nothing to clean up by hand.
+                        fun triggerShare(share: ShareLink) {
+                            busy = true
+                            toast(msgDownloading)
+                            scope.launch {
+                                val resolved = NetworkWallpaper.resolveShare(share)
+                                if (resolved.isEmpty()) {
+                                    busy = false
+                                    toast(msgFailed)
+                                } else {
+                                    urlText = resolved.joinToString("\n")
+                                    startApply(resolved)
+                                }
+                            }
+                        }
+
+                        // Built-in random source: tap = download, keep it in
+                        // history, merge into the rotation list and show it.
+                        fun applyPreset(url: String) {
+                            busy = true
+                            toast(msgDownloading)
+                            scope.launch {
+                                val imported = withContext(Dispatchers.IO) {
+                                    NetworkWallpaper.import(
+                                        context, url,
+                                        keep = controller.homeBackground,
+                                    )
+                                }
+                                val list = NetworkWallpaper.urls(controller.wallpaperUrl).toMutableList()
+                                val index = list.indexOf(url).takeIf { it >= 0 }
+                                    ?: list.size.also { list.add(url) }
+                                val joined = list.joinToString("\n")
+                                urlText = joined
+                                controller.setWallpaperUrl(joined)
+                                controller.setWallpaperUrlIndex(index)
+                                busy = false
+                                if (imported != null) {
+                                    controller.setHomeBackground(imported)
+                                    historyVersion++
+                                } else {
+                                    toast(msgFailed)
+                                }
+                            }
+                        }
+
                         TextField(
                             value = urlText,
-                            onValueChange = { urlText = it },
+                            onValueChange = { text ->
+                                urlText = text
+                                val share = NetworkWallpaper.detectShare(text)
+                                if (share != null && !busy) triggerShare(share)
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -307,6 +404,47 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                             fontSize = 12.sp,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
+                        Text(
+                            text = stringResource(R.string.wallpaper_presets),
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                            fontSize = 12.sp,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            val presets = listOf(
+                                R.string.wallpaper_preset_upx8 to
+                                    "https://wp.upx8.com/api.php?resolution=1080x2340",
+                                R.string.wallpaper_preset_xiaowon to
+                                    "https://eopfapi.xiaowon.cn/pic?img=v",
+                                R.string.wallpaper_preset_elaina to
+                                    "https://api.elaina.cat/random/mobile",
+                                R.string.wallpaper_preset_picsum to
+                                    "https://picsum.photos/1080/2340",
+                            )
+                            presets.forEach { (labelRes, presetUrl) ->
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(36.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.08f))
+                                        .clickable(enabled = !busy) { applyPreset(presetUrl) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(labelRes),
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        color = MiuixTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
                         SwitchPreference(
                             title = stringResource(R.string.wallpaper_cache),
                             startAction = { PreferenceIcon(SettingIcons.monet) },
@@ -329,45 +467,15 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                             startAction = { PreferenceIcon(SettingIcons.monet) },
                             onClick = {
                                 if (!busy) {
-                                    val parsed = NetworkWallpaper.urls(urlText)
-                                    if (parsed.isEmpty()) {
-                                        toast(msgInvalid)
+                                    val share = NetworkWallpaper.detectShare(urlText)
+                                    if (share != null) {
+                                        triggerShare(share)
                                     } else {
-                                        busy = true
-                                        controller.setWallpaperUrl(urlText)
-                                        scope.launch {
-                                            if (controller.wallpaperCache) {
-                                                toast(msgDownloading)
-                                                val last = withContext(Dispatchers.IO) {
-                                                    var result: String? = null
-                                                    for (u in parsed) {
-                                                        val imported = NetworkWallpaper.import(
-                                                            context, u,
-                                                            keep = controller.homeBackground,
-                                                        )
-                                                        if (imported != null) result = imported
-                                                    }
-                                                    result
-                                                }
-                                                busy = false
-                                                if (last != null) {
-                                                    controller.setHomeBackground(last)
-                                                    controller.setWallpaperUrlIndex(0)
-                                                } else {
-                                                    toast(msgFailed)
-                                                }
-                                            } else {
-                                                val ok = withContext(Dispatchers.IO) {
-                                                    runCatching { NetworkWallpaper.fetchBitmap(parsed[0]) }.getOrNull() != null
-                                                }
-                                                busy = false
-                                                if (ok) {
-                                                    controller.setWallpaperUrlIndex(0)
-                                                    toast(msgLiveOk)
-                                                } else {
-                                                    toast(msgFailed)
-                                                }
-                                            }
+                                        val parsed = NetworkWallpaper.urls(urlText)
+                                        if (parsed.isEmpty()) {
+                                            toast(msgInvalid)
+                                        } else {
+                                            startApply(parsed)
                                         }
                                     }
                                 }
@@ -516,22 +624,36 @@ private fun HistoryCard(
                 val configuration = LocalConfiguration.current
                 val ratio = minOf(configuration.screenWidthDp, configuration.screenHeightDp).toFloat() /
                     maxOf(configuration.screenWidthDp, configuration.screenHeightDp).toFloat()
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    history.chunked(HistoryColumns).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            row.forEach { file ->
-                                HistoryThumb(
-                                    file = file,
-                                    selected = file.name == current,
-                                    ratio = ratio,
-                                    onClick = { onApply(file) },
-                                    onLongClick = { onDelete(file) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-
-                            repeat(HistoryColumns - row.size) { Spacer(Modifier.weight(1f)) }
-                        }
+                val listState = rememberLazyListState()
+                // The card nearest the middle of the strip is the focused one;
+                // sliding the strip moves the focus, and only the focused card
+                // lifts out of the stack.
+                val focusIndex by remember {
+                    derivedStateOf {
+                        val info = listState.layoutInfo
+                        val center = (info.viewportStartOffset + info.viewportEndOffset) / 2
+                        info.visibleItemsInfo.minByOrNull { item ->
+                            abs(item.offset + item.size / 2 - center)
+                        }?.index ?: 0
+                    }
+                }
+                val edgePad = (configuration.screenWidthDp / 2 - 52).coerceAtLeast(48)
+                LazyRow(
+                    state = listState,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = edgePad.dp),
+                    horizontalArrangement = Arrangement.spacedBy((-24).dp),
+                ) {
+                    itemsIndexed(history, key = { _, file -> file.path }) { index, file ->
+                        HistoryThumb(
+                            file = file,
+                            selected = file.name == current,
+                            focused = index == focusIndex,
+                            ratio = ratio,
+                            onClick = { onApply(file) },
+                            onLongClick = { onDelete(file) },
+                            modifier = Modifier.width(104.dp),
+                        )
                     }
                 }
             }
@@ -544,23 +666,59 @@ private fun HistoryCard(
 private fun HistoryThumb(
     file: File,
     selected: Boolean,
+    focused: Boolean,
     ratio: Float,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val primary = MiuixTheme.colorScheme.primary
-    val shape = RoundedCornerShape(12.dp)
+    val thumbShape = RoundedCornerShape(12.dp)
     val thumb by produceState<ImageBitmap?>(null, file.path) {
         value = withContext(Dispatchers.IO) { HomeBackground.decode(file, 360)?.asImageBitmap() }
     }
+    // The focused card of the stack lifts, grows and casts a shadow; the
+    // others stay flat and overlap underneath it.
+    val scale by animateFloatAsState(
+        targetValue = if (focused) 1.14f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "thumbScale",
+    )
+    val lift by animateDpAsState(
+        targetValue = if (focused) (-12).dp else 0.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "thumbLift",
+    )
+    val elevation by animateDpAsState(
+        targetValue = if (focused) 16.dp else 0.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "thumbElevation",
+    )
     Box(
         modifier = modifier
             .aspectRatio(ratio)
-            .clip(shape)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                translationY = lift.toPx()
+                shape = thumbShape
+                shadowElevation = elevation.toPx()
+                clip = false
+            }
+            .clip(thumbShape)
             .background(primary.copy(alpha = 0.08f))
-            .then(if (selected) Modifier.border(2.dp, primary, shape) else Modifier)
+            .then(if (selected) Modifier.border(2.dp, primary, thumbShape) else Modifier)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .zIndex(if (focused) 1f else 0f)
     ) {
         thumb?.let {
             Image(

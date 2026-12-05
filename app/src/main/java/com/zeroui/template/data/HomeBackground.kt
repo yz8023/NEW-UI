@@ -19,7 +19,7 @@ object HomeBackground {
     private const val DIR = "home_bg"
     private const val PREFIX = "bg_"
 
-    const val MAX_HISTORY = 12
+    const val MAX_HISTORY = 200
 
     private fun dir(context: Context): File = File(context.filesDir, DIR)
 
