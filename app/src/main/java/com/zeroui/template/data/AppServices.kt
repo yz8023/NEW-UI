@@ -113,8 +113,16 @@ object CrashLogger {
             appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
             appendLine("ABI: ${Build.SUPPORTED_ABIS.joinToString()}")
             append(stack.toString())
+            appendLine()
+            appendLine("--- last operations (what the user did) ---")
+            appendLine(OpLog.dump())
         }
         runCatching { File(dir, "crash_$time.log").writeText(text) }
+        // Crash counter + breadcrumb trail for the developer log page.
+        appContext?.let { ctx ->
+            runCatching { CrashStats.recordCrash(ctx) }
+            runCatching { OpLog.record("crash ${throwable::class.java.simpleName}: ${throwable.message}") }
+        }
     }
 
     private fun pruneOld(dir: File) {

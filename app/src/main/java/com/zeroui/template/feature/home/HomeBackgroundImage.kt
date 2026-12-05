@@ -19,6 +19,14 @@ import com.zeroui.template.data.HomeBackground
 import com.zeroui.template.feature.settings.LocalAppController
 import com.zeroui.template.feature.settings.observe
 import com.zeroui.template.feature.settings.LocalAppearanceExtras
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import com.zeroui.template.data.NetworkWallpaper
+import com.zeroui.template.data.SystemWallpaper
+import com.zeroui.template.feature.settings.WallpaperSource
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -33,14 +41,71 @@ private object HomeBackgroundCache {
 @Composable
 fun rememberHomeBackground(): ImageBitmap? {
     val context = LocalContext.current
-    val name = LocalAppController.current.observe { it.homeBackground }
+    val controller = LocalAppController.current
+    val name = controller.observe { it.homeBackground }
+    val source = controller.observe { it.wallpaperSource }
+    val url = controller.observe { it.wallpaperUrl }
+    val cacheToDisk = controller.observe { it.wallpaperCache }
+    val rotate = controller.observe { it.wallpaperRotate }
+    val rotateMinutes = controller.observe { it.wallpaperRotateMinutes }
+    val urlIndex = controller.observe { it.wallpaperUrlIndex }
     val blur = LocalAppearanceExtras.current.bgBlur
-    val key = "$name#$blur"
+
+    val urls = remember(url) { NetworkWallpaper.urls(url) }
+    val liveIndex = if (urls.isEmpty()) 0 else urlIndex.coerceIn(0, urls.size - 1)
+
+    // Timer rotation: network live mode advances the URL index; cached/local
+    // modes pull the next file from disk into the current background slot.
+    LaunchedEffect(rotate, rotateMinutes, source, urls.size) {
+        if (!rotate) return@LaunchedEffect
+        while (true) {
+            delay(rotateMinutes.coerceAtLeast(1).minutes)
+            when (source) {
+                WallpaperSource.Network -> {
+                    if (cacheToDisk && urls.isNotEmpty()) {
+                        val next = urls[(liveIndex + 1) % urls.size]
+                        val imported = withContext(Dispatchers.IO) {
+                            NetworkWallpaper.import(context, next, keep = name)
+                        }
+                        if (imported != null) controller.setHomeBackground(imported)
+                    } else if (urls.isNotEmpty()) {
+                        controller.setWallpaperUrlIndex((liveIndex + 1) % urls.size)
+                    }
+                }
+                WallpaperSource.Local -> {
+                    val history = withContext(Dispatchers.IO) { HomeBackground.history(context) }
+                    if (history.isNotEmpty()) {
+                        val currentPos = history.indexOfFirst { it.name == name }
+                        val next = history[(currentPos + 1).coerceIn(0, history.size - 1)]
+                        controller.setHomeBackground(next.name)
+                    }
+                }
+                WallpaperSource.System -> Unit
+            }
+        }
+    }
+
+    val key = when (source) {
+        WallpaperSource.System -> "system#$blur"
+        WallpaperSource.Network ->
+            if (cacheToDisk) "net-cache#$name#$blur" else "net-live#$liveIndex#$blur"
+        WallpaperSource.Local -> "local:$name#$blur"
+    }
     val bitmap by produceState(HomeBackgroundCache.peek(key), key) {
-        value = HomeBackgroundCache.peek(key) ?: if (name.isEmpty()) null else withContext(Dispatchers.IO) {
-            HomeBackground.file(context, name)
-                ?.let { HomeBackground.decode(it) }
-                ?.let { if (blur > 0) HomeBackground.blurred(it, blur).also { _ -> it.recycle() } else it }
+        value = HomeBackgroundCache.peek(key) ?: withContext(Dispatchers.IO) {
+            when (source) {
+                WallpaperSource.System -> SystemWallpaper.load(context)
+                    ?.let { SystemWallpaper.toBitmap(it) }
+                WallpaperSource.Network -> if (cacheToDisk) {
+                    if (name.isEmpty()) null
+                    else HomeBackground.file(context, name)?.let { HomeBackground.decode(it) }
+                } else {
+                    urls.getOrNull(liveIndex)?.let { NetworkWallpaper.fetchBitmap(it) }
+                }
+                WallpaperSource.Local ->
+                    if (name.isEmpty()) null
+                    else HomeBackground.file(context, name)?.let { HomeBackground.decode(it) }
+            }?.let { if (blur > 0) HomeBackground.blurred(it, blur).also { b -> b.recycle() } else it }
                 ?.asImageBitmap()
         }?.also {
             HomeBackgroundCache.name = key

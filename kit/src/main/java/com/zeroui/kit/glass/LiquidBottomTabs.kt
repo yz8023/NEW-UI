@@ -64,6 +64,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.zeroui.kit.motion.LocalMotionDamping
+import com.zeroui.kit.motion.reboundDampingRatio
 
 internal val LocalLiquidBottomTabScale = staticCompositionLocalOf { { 1f } }
 
@@ -103,11 +105,13 @@ fun LiquidBottomTabs(
 
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val animationScope = rememberCoroutineScope()
+        val tuning = LocalGlassTuning.current
+        val damping = LocalMotionDamping.current
 
         val currentOnTabSelected by rememberUpdatedState(onTabSelected)
         var currentIndex by remember(selectedTabIndex) { mutableIntStateOf(selectedTabIndex()) }
 
-        val dampedDragAnimation = remember(animationScope, tabsCount) {
+        val dampedDragAnimation = remember(animationScope, tabsCount, damping) {
             DampedDragAnimation(
                 animationScope = animationScope,
                 initialValue = selectedTabIndex().toFloat(),
@@ -121,7 +125,7 @@ fun LiquidBottomTabs(
                     currentIndex = targetIndex
                     animateToValue(targetIndex.toFloat())
                     animationScope.launch {
-                        offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                        offsetAnimation.animateTo(0f, spring(reboundDampingRatio(1f, damping), 300f, 0.5f))
                     }
                 },
                 onDrag = { _, dragAmount ->
@@ -132,7 +136,8 @@ fun LiquidBottomTabs(
                     animationScope.launch {
                         offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
                     }
-                }
+                },
+                damping = damping,
             )
         }
         LaunchedEffect(selectedTabIndex) {
@@ -145,10 +150,10 @@ fun LiquidBottomTabs(
             }
         }
 
-        val interactiveHighlight = remember(animationScope, dampedDragAnimation) {
+        val interactiveHighlight = remember(animationScope, dampedDragAnimation, damping) {
             InteractiveHighlight(
                 animationScope = animationScope,
-
+                damping = damping,
                 position = { size, _ ->
                     Offset(
                         if (isLtr) (dampedDragAnimation.value + 0.5f) * tabWidth + panelOffset
@@ -163,12 +168,16 @@ fun LiquidBottomTabs(
             Modifier
                 .graphicsLayer { translationX = panelOffset }
                 .drawBackdrop(
-                    backdrop = backdrop.layer,
+                    backdrop = backdrop.sampled,
                     shape = { Capsule() },
                     effects = {
-                        vibrancy()
-                        blur(8f.dp.toPx() * intensity)
-                        lens(24f.dp.toPx() * intensity, 24f.dp.toPx() * intensity)
+                        if (tuning.vibrancy) vibrancy()
+                        blur(tuning.scaledBlur(8f.dp).toPx() * intensity)
+                        lens(
+                            tuning.scaledRefractionHeight(24f.dp).toPx() * intensity,
+                            tuning.scaledRefractionAmount(24f.dp).toPx() * intensity,
+                            chromaticAberration = tuning.chromaticAberration,
+                        )
                     },
                     layerBlock = {
                         val scale = lerp(
@@ -206,18 +215,19 @@ fun LiquidBottomTabs(
                     .layerBackdrop(tabsBackdrop)
                     .graphicsLayer { translationX = panelOffset }
                     .drawBackdrop(
-                        backdrop = backdrop.layer,
+                        backdrop = backdrop.sampled,
                         shape = { Capsule() },
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
-                            vibrancy()
-                            blur(8f.dp.toPx() * intensity)
+                            if (tuning.vibrancy) vibrancy()
+                            blur(tuning.scaledBlur(8f.dp).toPx() * intensity)
                             lens(
-                                24f.dp.toPx() * progress * intensity,
-                                24f.dp.toPx() * progress * intensity
+                                tuning.scaledRefractionHeight(24f.dp).toPx() * progress * intensity,
+                                tuning.scaledRefractionAmount(24f.dp).toPx() * progress * intensity,
+                                chromaticAberration = tuning.chromaticAberration,
                             )
                         },
-                        highlight = { Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress) },
+                        highlight = { Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress * tuning.borderAlpha) },
                         onDrawSurface = { drawRect(containerColor) }
                     )
                     .then(interactiveHighlight.modifier)
@@ -247,17 +257,17 @@ fun LiquidBottomTabs(
                 .then(interactiveHighlight.gestureModifier)
                 .then(dampedDragAnimation.modifier)
                 .drawBackdrop(
-                    backdrop = rememberCombinedBackdrop(backdrop.layer, tabsBackdrop),
+                    backdrop = rememberCombinedBackdrop(backdrop.sampled, tabsBackdrop),
                     shape = { Capsule() },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
                         lens(
-                            10f.dp.toPx() * progress * intensity,
-                            14f.dp.toPx() * progress * intensity,
-                            chromaticAberration = true
+                            tuning.scaledRefractionHeight(10f.dp).toPx() * progress * intensity,
+                            tuning.scaledRefractionAmount(14f.dp).toPx() * progress * intensity,
+                            chromaticAberration = tuning.chromaticAberration
                         )
                     },
-                    highlight = { Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress) },
+                    highlight = { Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress * tuning.borderAlpha) },
                     shadow = { Shadow(alpha = dampedDragAnimation.pressProgress) },
                     innerShadow = {
                         val progress = dampedDragAnimation.pressProgress

@@ -107,7 +107,13 @@ class SettingsRepository(
 
     /** Applies [transform] and persists the result. */
     fun update(transform: (AppSettings) -> AppSettings) {
+        val previous = state.value
         val next = state.updateAndGet(transform)
+        if (next != previous) {
+            // Breadcrumb every settings change so a bug report shows what the
+            // user actually touched right before it happened.
+            changedSettings(previous, next).forEach { OpLog.record("setting $it") }
+        }
         storage.write(SettingsCodec.encode(next))
     }
 

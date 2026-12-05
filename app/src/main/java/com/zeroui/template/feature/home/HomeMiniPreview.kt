@@ -76,7 +76,7 @@ internal fun HomeMiniPreview(cardColor: Color, textColor: Color, modifier: Modif
             cards.forEach { card ->
                 when (card) {
                     HomeCard.Status -> MiniStatus(cardColor, textColor, label, value)
-                    HomeCard.Device, HomeCard.Components -> MiniRow(cardColor, label)
+                    HomeCard.Device, HomeCard.Components, HomeCard.SystemInfo -> MiniRow(cardColor, label)
                 }
             }
         }

@@ -43,6 +43,7 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
+import com.zeroui.kit.motion.LocalMotionDamping
 import com.zeroui.kit.theme.LocalIsDark
 import kotlinx.coroutines.flow.collectLatest
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -56,6 +57,9 @@ fun LiquidToggle(
     enabled: Boolean = true,
     intensity: Float = 1f
 ) {
+    // The shell backdrop is the default source, so every switch in the app
+    // refracts the page background without each call site threading it through.
+    val backdrop = backdrop ?: LocalCardGlass.current?.liquid
     val accentColor = MiuixTheme.colorScheme.primary
     val trackColor =
         if (!LocalIsDark.current) Color(0xFF787878).copy(0.2f)
@@ -65,6 +69,8 @@ fun LiquidToggle(
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val dragWidth = with(density) { 20f.dp.toPx() }
     val animationScope = rememberCoroutineScope()
+    val tuning = LocalGlassTuning.current
+    val damping = LocalMotionDamping.current
 
     val currentOnSelect by rememberUpdatedState(onSelect)
     var didDrag by remember { mutableStateOf(false) }
@@ -83,7 +89,7 @@ fun LiquidToggle(
             }
         }
     }
-    dampedDragAnimation = remember(animationScope) {
+    dampedDragAnimation = remember(animationScope, damping) {
         DampedDragAnimation(
             animationScope = animationScope,
             initialValue = fraction,
@@ -110,7 +116,8 @@ fun LiquidToggle(
                 fraction =
                     if (isLtr) (fraction + delta).coerceIn(0f, 1f)
                     else (fraction - delta).coerceIn(0f, 1f)
-            }
+            },
+            damping = damping,
         )
     }
     LaunchedEffect(dampedDragAnimation) {
@@ -134,7 +141,7 @@ fun LiquidToggle(
         scale(lerp(2f / 3f, 0.75f, progress), lerp(0f, 0.75f, progress)) { drawBackdrop() }
     }
     val effectiveBackdrop =
-        if (backdrop != null) rememberCombinedBackdrop(backdrop.layer, knobBackdrop) else knobBackdrop
+        if (backdrop != null) rememberCombinedBackdrop(backdrop.sampled, knobBackdrop) else knobBackdrop
 
     Box(
         modifier.alpha(if (enabled) 1f else 0.6f),
@@ -163,18 +170,18 @@ fun LiquidToggle(
                     shape = { Capsule() },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
-                        blur(8f.dp.toPx() * (1f - progress) * intensity)
+                        blur(tuning.scaledBlur(8f.dp).toPx() * (1f - progress) * intensity)
                         lens(
-                            5f.dp.toPx() * progress * intensity,
-                            10f.dp.toPx() * progress * intensity,
-                            chromaticAberration = true
+                            tuning.scaledRefractionHeight(5f.dp).toPx() * progress * intensity,
+                            tuning.scaledRefractionAmount(10f.dp).toPx() * progress * intensity,
+                            chromaticAberration = tuning.chromaticAberration
                         )
                     },
                     highlight = {
                         Highlight.Ambient.copy(
                             width = Highlight.Ambient.width / 1.5f,
                             blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-                            alpha = dampedDragAnimation.pressProgress
+                            alpha = tuning.borderAlpha * dampedDragAnimation.pressProgress
                         )
                     },
                     shadow = { Shadow(radius = 4f.dp, color = Color.Black.copy(alpha = 0.05f)) },

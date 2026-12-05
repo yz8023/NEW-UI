@@ -3,11 +3,15 @@ package com.zeroui.template
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zeroui.kit.components.ZeroPageFrame
+import com.zeroui.template.data.OpLog
+import com.zeroui.template.feature.settings.LogViewerPage
 import com.zeroui.kit.motion.ZeroMotion
 import com.zeroui.kit.navigation.PageTransition
 import com.zeroui.kit.navigation.ZeroNavHost
@@ -63,6 +67,7 @@ private fun AppNavGraph(pageTransition: PageTransition) {
                     pad = padding,
                     onTheme = { controller.pushUnique(AppRoute.Theme) },
                     onAbout = { controller.pushUnique(AppRoute.About) },
+                    onLogs = { controller.pushUnique(AppRoute.Logs) },
                 )
             }
         }
@@ -110,6 +115,19 @@ private fun AppNavGraph(pageTransition: PageTransition) {
         page<AppRoute.Components>(controller) { route ->
             GallerySectionScreen(section = route.section, onBack = { controller.pop() })
         }
+        page<AppRoute.Logs>(controller) {
+            SettingsPage(controller, R.string.log_viewer_title) { padding ->
+                LogViewerPage(pad = padding)
+            }
+        }
+    }
+
+    // Breadcrumb: every destination change lands in the operation log, so a
+    // crash report shows where the user was when it happened.
+    LaunchedEffect(controller) {
+        snapshotFlow {
+            controller.backStack.joinToString(">") { it::class.simpleName ?: "?" }
+        }.collect { stack -> OpLog.record("nav $stack") }
     }
 }
 

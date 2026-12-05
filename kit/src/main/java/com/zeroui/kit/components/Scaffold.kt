@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import com.zeroui.kit.glass.LocalCardGlass
 import com.zeroui.kit.glass.LocalPageBackground
 import com.zeroui.kit.glass.PageGlassHost
 import com.zeroui.kit.glass.drawPageBackground
@@ -64,6 +65,12 @@ fun Scaffold(
         else -> MiuixTheme.colorScheme.surface
     }
     val page = LocalPageBackground.current?.takeIf { containerColor == Color.Unspecified }
+    // The shell (ShellGlassHost) already paints the background layer; pages
+    // over it stay transparent so cards refract the shell instead of a solid
+    // sheet that would hide the wallpaper/aurora.
+    val shellGlass = LocalCardGlass.current
+    val overShell = page == null && shellGlass != null &&
+        (shellGlass.liquid != null || shellGlass.blur != null) && !isMaterial()
     val glassPage = page?.takeIf { it.cards != CardMaterial.Solid }
     val wrappedContent: @Composable (PaddingValues) -> Unit = if (glassPage == null) {
         content
@@ -86,7 +93,7 @@ fun Scaffold(
         floatingToolbar = floatingToolbar,
         floatingToolbarPosition = floatingToolbarPosition,
         snackbarHost = snackbarHost,
-        containerColor = if (page != null) Color.Transparent else color,
+        containerColor = if (page != null || overShell) Color.Transparent else color,
         contentWindowInsets = contentWindowInsets,
         content = wrappedContent,
     )

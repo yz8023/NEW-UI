@@ -4,22 +4,28 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zeroui.kit.R
+import com.zeroui.kit.glass.LocalCardGlass
 import com.zeroui.kit.glass.BlurredTopBar
+import com.zeroui.kit.glass.liquidGlass
 import com.zeroui.kit.glass.rememberTopBarBackdrop
 import com.zeroui.kit.glass.topBarBlurSource
 import com.zeroui.kit.glass.topBarColor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.extended.Back
 
 /** Back icon button. */
@@ -51,14 +57,47 @@ fun ZeroPageFrame(
 ) {
     val scrollBehavior = rememberTopBarScrollBehavior()
     val backdrop = rememberTopBarBackdrop()
+    val shellLiquid = LocalCardGlass.current?.liquid
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = snackbarHost,
         topBar = {
-            BlurredTopBar(backdrop, scrollBehavior) {
-                TopAppBar(
+            when {
+                backdrop != null -> BlurredTopBar(backdrop, scrollBehavior) {
+                    TopAppBar(
+                        title = title,
+                        color = topBarColor(backdrop),
+                        navigationIcon = { if (onBack != null) BackButton(onBack) },
+                        actions = actions,
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
+                // Top-bar blur is off but Liquid Glass is on: the bar itself
+                // becomes a glass strip over the shell background instead of
+                // an opaque sheet that ignores the page content.
+                shellLiquid != null -> Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .liquidGlass(
+                            backdrop = shellLiquid,
+                            shape = { RectangleShape },
+                            tint = MiuixTheme.colorScheme.surface,
+                            tintAlpha = 0.34f,
+                            blurRadius = 10.dp,
+                            refractionHeight = 6.dp,
+                            refractionAmount = 10.dp,
+                        ),
+                ) {
+                    TopAppBar(
+                        title = title,
+                        color = Color.Transparent,
+                        navigationIcon = { if (onBack != null) BackButton(onBack) },
+                        actions = actions,
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
+                else -> TopAppBar(
                     title = title,
-                    color = topBarColor(backdrop),
                     navigationIcon = { if (onBack != null) BackButton(onBack) },
                     actions = actions,
                     scrollBehavior = scrollBehavior,

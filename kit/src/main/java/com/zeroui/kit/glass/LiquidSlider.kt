@@ -46,6 +46,7 @@ import com.kyant.shapes.Capsule
 import com.zeroui.kit.theme.LocalIsDark
 import kotlinx.coroutines.flow.collectLatest
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.zeroui.kit.motion.LocalMotionDamping
 import kotlin.math.roundToInt
 
 @Composable
@@ -65,6 +66,7 @@ fun LiquidSlider(
     tickCount: Int = 0,
     intensity: Float = 1f
 ) {
+    val backdrop = backdrop ?: LocalCardGlass.current?.liquid
     val isLight = !LocalIsDark.current
     val accentColor = MiuixTheme.colorScheme.primary
     val trackColor =
@@ -80,11 +82,13 @@ fun LiquidSlider(
 
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val animationScope = rememberCoroutineScope()
+        val tuning = LocalGlassTuning.current
+        val damping = LocalMotionDamping.current
 
         val currentOnValueChange by rememberUpdatedState(onValueChange)
         val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
         var didDrag by remember { mutableStateOf(false) }
-        val dampedDragAnimation = remember(animationScope) {
+        val dampedDragAnimation = remember(animationScope, damping) {
             DampedDragAnimation(
                 animationScope = animationScope,
                 initialValue = value(),
@@ -105,7 +109,8 @@ fun LiquidSlider(
                         if (isLtr) (targetValue + delta).coerceIn(valueRange)
                         else (targetValue - delta).coerceIn(valueRange)
                     )
-                }
+                },
+                damping = damping,
             )
         }
         LaunchedEffect(dampedDragAnimation) {
@@ -119,7 +124,7 @@ fun LiquidSlider(
             scale(lerp(2f / 3f, 1f, progress), lerp(0f, 1f, progress)) { drawBackdrop() }
         }
         val effectiveBackdrop =
-            if (backdrop != null) rememberCombinedBackdrop(backdrop.layer, knobBackdrop) else knobBackdrop
+            if (backdrop != null) rememberCombinedBackdrop(backdrop.sampled, knobBackdrop) else knobBackdrop
 
         Box(Modifier.layerBackdrop(trackBackdrop)) {
             Box(
@@ -188,18 +193,18 @@ fun LiquidSlider(
                     shape = { Capsule() },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
-                        blur(8f.dp.toPx() * (1f - progress) * intensity)
+                        blur(tuning.scaledBlur(8f.dp).toPx() * (1f - progress) * intensity)
                         lens(
-                            10f.dp.toPx() * progress * intensity,
-                            14f.dp.toPx() * progress * intensity,
-                            chromaticAberration = true
+                            tuning.scaledRefractionHeight(10f.dp).toPx() * progress * intensity,
+                            tuning.scaledRefractionAmount(14f.dp).toPx() * progress * intensity,
+                            chromaticAberration = tuning.chromaticAberration
                         )
                     },
                     highlight = {
                         Highlight.Ambient.copy(
                             width = Highlight.Ambient.width / 1.5f,
                             blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-                            alpha = dampedDragAnimation.pressProgress
+                            alpha = tuning.borderAlpha * dampedDragAnimation.pressProgress
                         )
                     },
                     shadow = { Shadow(radius = 4f.dp, color = Color.Black.copy(alpha = 0.05f)) },

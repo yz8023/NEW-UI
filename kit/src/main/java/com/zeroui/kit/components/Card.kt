@@ -50,6 +50,8 @@ import com.zeroui.kit.glass.CardGlass
 import com.zeroui.kit.glass.LocalCardGlass
 import com.zeroui.kit.glass.LocalLiquidIntensity
 import com.zeroui.kit.glass.frostedGlass
+import com.zeroui.kit.glass.LocalGlassTuning
+import com.zeroui.kit.glass.blurRadius
 import com.zeroui.kit.glass.liquidGlassOver
 import com.zeroui.kit.glass.rememberSquircleShape
 import com.zeroui.kit.glass.shaderUsable
@@ -211,12 +213,20 @@ private fun GlassCard(
     val liquid = glass.liquid
     val squircle = rememberSquircleShape(cornerRadius)
     val intensity = LocalLiquidIntensity.current
+    val tuning = LocalGlassTuning.current
     val glassModifier = when {
         liquid != null -> modifier.liquidGlassOver(
-            backdrop = liquid.layer,
+            backdrop = liquid.sampled,
             shape = { RoundedCornerShape(cornerRadius) },
-            tint = base.copy(alpha = LiquidTintAlpha),
+            tint = base,
+            blurRadius = tuning.blurRadius,
+            refractionHeight = tuning.refractionHeightDp.dp,
+            refractionAmount = tuning.refractionAmountDp.dp,
             intensity = intensity,
+            vibrancy = tuning.vibrancy,
+            chromaticAberration = tuning.chromaticAberration,
+            tintAlpha = tuning.tintAlpha,
+            highlightAlpha = tuning.borderAlpha,
             shadow = null,
         )
         blur != null -> modifier.frostedGlass(
@@ -479,6 +489,26 @@ fun CardSlice(
             val shape = rememberSliceShape(position, radius)
             Modifier
                 .frostedGlass(backdrop = glass.blur, shape = shape, tint = base.copy(alpha = BlurTintAlpha))
+                .clip(shape)
+        }
+        glass?.liquid != null -> {
+            val shape = rememberSliceShape(position, radius)
+            val tuning = LocalGlassTuning.current
+            Modifier
+                .liquidGlassOver(
+                    backdrop = glass.liquid.sampled,
+                    shape = { shape },
+                    tint = base,
+                    blurRadius = tuning.blurRadius,
+                    refractionHeight = tuning.refractionHeightDp.dp,
+                    refractionAmount = tuning.refractionAmountDp.dp,
+                    intensity = LocalLiquidIntensity.current,
+                    vibrancy = tuning.vibrancy,
+                    chromaticAberration = tuning.chromaticAberration,
+                    tintAlpha = tuning.tintAlpha,
+                    highlightAlpha = tuning.borderAlpha,
+                    shadow = null,
+                )
                 .clip(shape)
         }
         glass != null -> Modifier.squircleSurface(base.copy(alpha = TranslucentAlpha), top, top, bottom, bottom)

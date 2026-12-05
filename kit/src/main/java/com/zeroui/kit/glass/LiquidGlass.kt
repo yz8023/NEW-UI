@@ -71,14 +71,22 @@ fun Modifier.liquidGlass(
     refractionHeight: Dp = 16.dp,
     refractionAmount: Dp = 24.dp,
     intensity: Float = 1f,
+    vibrancy: Boolean = true,
+    chromaticAberration: Boolean = true,
+    tintAlpha: Float? = null,
+    highlightAlpha: Float? = null,
 ): Modifier = liquidGlassOver(
-    backdrop = backdrop?.layer,
+    backdrop = backdrop?.sampled,
     shape = shape,
     tint = tint,
     blurRadius = blurRadius,
     refractionHeight = refractionHeight,
     refractionAmount = refractionAmount,
     intensity = intensity,
+    vibrancy = vibrancy,
+    chromaticAberration = chromaticAberration,
+    tintAlpha = tintAlpha,
+    highlightAlpha = highlightAlpha,
 )
 
 /** [liquidGlass] over any backdrop, with the highlight and shadow exposed. */
@@ -90,22 +98,40 @@ internal fun Modifier.liquidGlassOver(
     refractionHeight: Dp = 16.dp,
     refractionAmount: Dp = 24.dp,
     intensity: Float = 1f,
+    vibrancy: Boolean = true,
+    chromaticAberration: Boolean = true,
+    tintAlpha: Float? = null,
+    highlightAlpha: Float? = null,
     highlight: Highlight? = Highlight.Default,
     shadow: Shadow? = Shadow.Default,
 ): Modifier {
     if (backdrop == null) return this
+    val resolvedTint = if (tint.isSpecified && tintAlpha != null) {
+        tint.copy(alpha = tintAlpha.coerceIn(0f, 1f))
+    } else {
+        tint
+    }
+    val resolvedHighlight = if (highlightAlpha != null) {
+        Highlight.Default.copy(alpha = highlightAlpha.coerceIn(0f, 1f))
+    } else {
+        highlight
+    }
     return drawBackdrop(
         backdrop = backdrop,
         shape = shape,
         effects = {
-            vibrancy()
+            if (vibrancy) vibrancy()
             blur(blurRadius.toPx() * intensity)
-            lens(refractionHeight.toPx() * intensity, refractionAmount.toPx() * intensity)
+            lens(
+                refractionHeight.toPx() * intensity,
+                refractionAmount.toPx() * intensity,
+                chromaticAberration = chromaticAberration,
+            )
         },
-        highlight = highlight?.let { { it } },
+        highlight = resolvedHighlight?.let { { it } },
         shadow = shadow?.let { { it } },
-        onDrawSurface = if (tint.isSpecified) {
-            { drawRect(tint) }
+        onDrawSurface = if (resolvedTint.isSpecified) {
+            { drawRect(resolvedTint) }
         } else {
             null
         },

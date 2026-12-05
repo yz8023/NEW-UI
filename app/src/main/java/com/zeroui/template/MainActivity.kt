@@ -12,10 +12,15 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zeroui.kit.components.HighRefreshRateEffect
 import com.zeroui.kit.components.LocalRefreshRatePreference
+import com.zeroui.kit.glass.ShellGlassHost
+import com.zeroui.kit.glass.isLiquidGlassSupported
+import com.zeroui.kit.theme.GlassMode
 import com.zeroui.kit.theme.ZeroTheme
 import com.zeroui.template.data.HomeBackground
+import com.zeroui.template.feature.home.rememberPageBackground
 import com.zeroui.template.data.LocaleHelper
 import com.zeroui.template.data.toThemeSettings
+import com.zeroui.template.feature.settings.BackgroundScope
 import com.zeroui.template.feature.settings.AppController
 import com.zeroui.template.feature.settings.LocalAppController
 import com.zeroui.template.feature.settings.LocalAppearanceExtras
@@ -63,10 +68,21 @@ class MainActivity : ComponentActivity() {
                     LocalMonetEnabled provides settings.monet,
                     LocalRefreshRatePreference provides settings.extras.refreshRate,
                 ) {
-                    AppRoot(
-                        welcomeCompleted = settings.welcomeCompleted,
-                        pageTransition = settings.extras.pageTransition,
-                    )
+                    // One background sampling layer for the whole app: cards,
+                    // toggles and pages all refract the same shell (see
+                    // ShellGlassHost), instead of only the dock getting glass.
+                    ShellGlassHost(
+                        page = rememberPageBackground()
+                            ?.takeIf { settings.extras.bgScope == BackgroundScope.All },
+                        liquidEnabled = settings.glassMode == GlassMode.Liquid &&
+                            isLiquidGlassSupported(),
+                        frostedEnabled = settings.glassMode == GlassMode.Frosted,
+                    ) {
+                        AppRoot(
+                            welcomeCompleted = settings.welcomeCompleted,
+                            pageTransition = settings.extras.pageTransition,
+                        )
+                    }
                 }
             }
         }

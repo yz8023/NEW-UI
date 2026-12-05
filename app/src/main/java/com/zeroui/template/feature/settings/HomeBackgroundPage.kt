@@ -49,6 +49,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zeroui.template.R
 import com.zeroui.template.data.HomeBackground
+import com.zeroui.kit.components.SectionTitle
+import com.zeroui.kit.components.SwitchPreference
+import com.zeroui.kit.components.TextField
+import com.zeroui.template.data.NetworkWallpaper
+import com.zeroui.template.data.SystemWallpaper
 import com.zeroui.kit.theme.isMaterial
 import com.zeroui.kit.glass.isLiquidGlassSupported
 import com.zeroui.kit.components.Badge
@@ -197,6 +202,158 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
         }
 
         item {
+            val source = controller.wallpaperSource
+            val msgInvalid = stringResource(R.string.wallpaper_msg_invalid)
+            val msgDownloading = stringResource(R.string.wallpaper_msg_downloading)
+            val msgLiveOk = stringResource(R.string.wallpaper_msg_live_ok)
+            val msgFailed = stringResource(R.string.home_bg_import_failed)
+            Card(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                contentPadding = PaddingValues(0.dp)
+            ) {
+                DropdownPreference(
+                    title = stringResource(R.string.wallpaper_source),
+                    startAction = { PreferenceIcon(SettingIcons.monet) },
+                    summary = stringResource(R.string.wallpaper_source_sub),
+                    items = WallpaperSource.entries.map { stringResource(it.labelRes) },
+                    selectedIndex = source.ordinal,
+                    onSelectedIndexChange = { controller.setWallpaperSource(WallpaperSource.entries[it]) },
+                )
+                when (source) {
+                    WallpaperSource.System -> {
+                        val active = SystemWallpaper.isAvailable(context)
+                        Text(
+                            text = stringResource(
+                                if (active) R.string.wallpaper_system_active else R.string.wallpaper_system_denied
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            fontSize = 13.sp,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                        if (!SystemWallpaper.hasAllFilesAccess()) {
+                            ArrowPreference(
+                                title = stringResource(R.string.wallpaper_system_grant_action),
+                                summary = stringResource(R.string.wallpaper_system_grant_sub),
+                                startAction = { PreferenceIcon(SettingIcons.monet) },
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(SystemWallpaper.allFilesAccessSettingsIntent(context))
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    WallpaperSource.Network -> {
+                        var urlText by remember { mutableStateOf(controller.wallpaperUrl) }
+                        var busy by remember { mutableStateOf(false) }
+                        TextField(
+                            value = urlText,
+                            onValueChange = { urlText = it },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            label = stringResource(R.string.wallpaper_url_hint),
+                            useLabelAsPlaceholder = true,
+                            singleLine = true,
+                        )
+                        Text(
+                            text = stringResource(R.string.wallpaper_url_sub),
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            fontSize = 12.sp,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.wallpaper_cache),
+                            startAction = { PreferenceIcon(SettingIcons.monet) },
+                            summary = stringResource(R.string.wallpaper_cache_sub),
+                            checked = controller.wallpaperCache,
+                            onCheckedChange = { controller.setWallpaperCache(it) },
+                        )
+                        ArrowPreference(
+                            title = stringResource(
+                                if (controller.wallpaperCache) R.string.wallpaper_apply_cache
+                                else R.string.wallpaper_apply_live
+                            ),
+                            summary = stringResource(
+                                when {
+                                    busy -> R.string.wallpaper_busy
+                                    controller.wallpaperCache -> R.string.wallpaper_apply_cache_sub
+                                    else -> R.string.wallpaper_apply_live_sub
+                                }
+                            ),
+                            startAction = { PreferenceIcon(SettingIcons.monet) },
+                            onClick = {
+                                if (!busy) {
+                                    val parsed = NetworkWallpaper.urls(urlText)
+                                    if (parsed.isEmpty()) {
+                                        toast(msgInvalid)
+                                    } else {
+                                        busy = true
+                                        controller.setWallpaperUrl(urlText)
+                                        scope.launch {
+                                            if (controller.wallpaperCache) {
+                                                toast(msgDownloading)
+                                                val last = withContext(Dispatchers.IO) {
+                                                    var result: String? = null
+                                                    for (u in parsed) {
+                                                        val imported = NetworkWallpaper.import(
+                                                            context, u,
+                                                            keep = controller.homeBackground,
+                                                        )
+                                                        if (imported != null) result = imported
+                                                    }
+                                                    result
+                                                }
+                                                busy = false
+                                                if (last != null) {
+                                                    controller.setHomeBackground(last)
+                                                    controller.setWallpaperUrlIndex(0)
+                                                } else {
+                                                    toast(msgFailed)
+                                                }
+                                            } else {
+                                                val ok = withContext(Dispatchers.IO) {
+                                                    runCatching { NetworkWallpaper.fetchBitmap(parsed[0]) }.getOrNull() != null
+                                                }
+                                                busy = false
+                                                if (ok) {
+                                                    controller.setWallpaperUrlIndex(0)
+                                                    toast(msgLiveOk)
+                                                } else {
+                                                    toast(msgFailed)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    WallpaperSource.Local -> Unit
+                }
+                SwitchPreference(
+                    title = stringResource(R.string.wallpaper_rotate),
+                    startAction = { PreferenceIcon(SettingIcons.reduceMotion) },
+                    summary = stringResource(R.string.wallpaper_rotate_sub),
+                    checked = controller.wallpaperRotate,
+                    onCheckedChange = { controller.setWallpaperRotate(it) },
+                )
+                if (controller.wallpaperRotate) {
+                    val intervals = listOf(5, 15, 30, 60, 120)
+                    DropdownPreference(
+                        title = stringResource(R.string.wallpaper_rotate_interval),
+                        startAction = { PreferenceIcon(SettingIcons.reduceMotion) },
+                        summary = stringResource(R.string.wallpaper_rotate_interval_sub),
+                        items = intervals.map { stringResource(R.string.wallpaper_minutes, it) },
+                        selectedIndex = intervals.indexOf(controller.wallpaperRotateMinutes)
+                            .takeIf { it >= 0 } ?: intervals.indexOf(30),
+                        onSelectedIndexChange = { controller.setWallpaperRotateMinutes(intervals[it]) },
+                    )
+                }
+            }
+        }
+
+        item {
             HistoryCard(
                 history = history,
                 current = current,
@@ -211,6 +368,39 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                 },
                 onDelete = { pendingDelete = it }
             )
+        }
+
+        item { SectionTitle(stringResource(R.string.home_info_sections)) }
+        item {
+            Card(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                val sections = controller.observe { it.homeInfoSections }
+                    .split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                fun toggle(key: String, on: Boolean) {
+                    val next = if (on) {
+                        (sections + key).distinct()
+                    } else {
+                        sections - key
+                    }
+                    controller.setHomeInfoSections(next.joinToString(","))
+                }
+                val rows = listOf(
+                    Triple("device", R.string.info_section_device, SettingIcons.apps),
+                    Triple("security", R.string.info_section_security, SettingIcons.material),
+                    Triple("root", R.string.info_section_root, SettingIcons.tune),
+                    Triple("xposed", R.string.info_section_xposed, SettingIcons.layers),
+                )
+                rows.forEach { (key, titleRes, icon) ->
+                    SwitchPreference(
+                        title = stringResource(titleRes),
+                        startAction = { PreferenceIcon(icon) },
+                        checked = key in sections,
+                        onCheckedChange = { toggle(key, it) },
+                    )
+                }
+            }
         }
     }
 

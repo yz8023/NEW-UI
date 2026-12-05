@@ -30,6 +30,20 @@ class AppController(
     val themeMode: ThemeMode get() = settings.themeMode
     val glassMode: GlassMode get() = settings.glassMode
     val glassIntensity: Int get() = settings.glassIntensity
+    val glassBlurRadiusDp: Float get() = settings.glassBlurRadiusDp
+    val glassRefractionHeightDp: Float get() = settings.glassRefractionHeightDp
+    val glassRefractionAmountDp: Float get() = settings.glassRefractionAmountDp
+    val glassTintAlpha: Float get() = settings.glassTintAlpha
+    val glassBorderAlpha: Float get() = settings.glassBorderAlpha
+    val glassVibrancy: Boolean get() = settings.glassVibrancy
+    val glassChromatic: Boolean get() = settings.glassChromatic
+    val reboundDamping: Int get() = settings.reboundDamping
+    val wallpaperSource: WallpaperSource get() = settings.wallpaperSource
+    val wallpaperUrl: String get() = settings.wallpaperUrl
+    val wallpaperCache: Boolean get() = settings.wallpaperCache
+    val wallpaperRotate: Boolean get() = settings.wallpaperRotate
+    val wallpaperRotateMinutes: Int get() = settings.wallpaperRotateMinutes
+    val wallpaperUrlIndex: Int get() = settings.wallpaperUrlIndex
     val predictiveBackMode: PredictiveBackMode get() = settings.predictiveBack
     val iconStyle: SettingIconStyle get() = settings.iconStyle
     val monet: Boolean get() = settings.monet
@@ -45,6 +59,20 @@ class AppController(
     fun setThemeMode(value: ThemeMode) = update { it.copy(themeMode = value) }
     fun setGlassMode(value: GlassMode) = update { it.copy(glassMode = value) }
     fun setGlassIntensity(value: Int) = update { it.copy(glassIntensity = value) }
+    fun setGlassBlurRadiusDp(value: Float) = update { it.copy(glassBlurRadiusDp = value) }
+    fun setGlassRefractionHeightDp(value: Float) = update { it.copy(glassRefractionHeightDp = value) }
+    fun setGlassRefractionAmountDp(value: Float) = update { it.copy(glassRefractionAmountDp = value) }
+    fun setGlassTintAlpha(value: Float) = update { it.copy(glassTintAlpha = value) }
+    fun setGlassBorderAlpha(value: Float) = update { it.copy(glassBorderAlpha = value) }
+    fun setGlassVibrancy(value: Boolean) = update { it.copy(glassVibrancy = value) }
+    fun setGlassChromatic(value: Boolean) = update { it.copy(glassChromatic = value) }
+    fun setReboundDamping(value: Int) = update { it.copy(reboundDamping = value) }
+    fun setWallpaperSource(value: WallpaperSource) = update { it.copy(wallpaperSource = value) }
+    fun setWallpaperUrl(value: String) = update { it.copy(wallpaperUrl = value) }
+    fun setWallpaperCache(value: Boolean) = update { it.copy(wallpaperCache = value) }
+    fun setWallpaperRotate(value: Boolean) = update { it.copy(wallpaperRotate = value) }
+    fun setWallpaperRotateMinutes(value: Int) = update { it.copy(wallpaperRotateMinutes = value) }
+    fun setWallpaperUrlIndex(value: Int) = update { it.copy(wallpaperUrlIndex = value) }
     fun setPredictiveBackMode(value: PredictiveBackMode) = update { it.copy(predictiveBack = value) }
     fun setIconStyle(value: SettingIconStyle) = update { it.copy(iconStyle = value) }
     fun setMonet(value: Boolean) = update { it.copy(monet = value) }
@@ -62,6 +90,8 @@ class AppController(
     fun setLastUpdateCheck(value: Long) = update { it.copy(lastUpdateCheck = value) }
     fun setNavLayout(order: String, hidden: String) = update { it.copy(navOrder = order, navHidden = hidden) }
     fun setHomeLayout(order: String, hidden: String) = update { it.copy(homeOrder = order, homeHidden = hidden) }
+    fun setHomeInfoSections(value: String) = update { it.copy(homeInfoSections = value) }
+    fun setLogExportDir(value: String) = update { it.copy(logExportDir = value) }
     fun replayWelcome() = update { it.copy(welcomeCompleted = false) }
 
     /** Restores the default appearance. */

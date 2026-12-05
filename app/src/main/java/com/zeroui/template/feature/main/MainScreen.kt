@@ -42,11 +42,13 @@ import com.zeroui.kit.glass.LiquidBottomTab
 import com.zeroui.kit.glass.LiquidBottomTabs
 import com.zeroui.kit.glass.LocalLiquidBottomTabActive
 import com.zeroui.kit.glass.LocalLiquidIntensity
+import com.zeroui.kit.glass.LocalCardGlass
 import com.zeroui.kit.glass.LocalPageBackground
 import com.zeroui.kit.glass.frostedGlass
 import com.zeroui.kit.glass.isLiquidGlassSupported
 import com.zeroui.kit.glass.liquidSource
 import com.zeroui.kit.glass.rememberBlurBackdrop
+import com.zeroui.kit.glass.plus
 import com.zeroui.kit.glass.rememberLiquidBackdrop
 import com.zeroui.kit.glass.rememberSquircleShape
 import com.zeroui.kit.motion.LocalReducedMotion
@@ -343,7 +345,12 @@ fun MainScreen(
     val pageBackground = rememberPageBackground()
         ?.takeIf { LocalAppearanceExtras.current.bgScope == BackgroundScope.All }
     CompositionLocalProvider(LocalPageBackground provides pageBackground) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize().background(background)) {
+        val shellGlass = LocalCardGlass.current
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(if (shellGlass != null) Color.Transparent else background),
+        ) {
             when {
                 maxWidth >= RailMinWidth && railAllowed -> Row(modifier = Modifier.fillMaxSize()) {
                     Box(modifier = Modifier.retreatWhenCovered(navTransition, NavEdge.Start, reducedMotion)) {
@@ -368,7 +375,8 @@ fun MainScreen(
                         LiquidBottomTabs(
                             selectedTabIndex = selectedTabProvider,
                             onTabSelected = goToTab,
-                            backdrop = liquidBackdrop,
+                            backdrop = LocalCardGlass.current?.liquid?.plus(liquidBackdrop)
+                                ?: liquidBackdrop,
                             tabsCount = visibleTabs.size,
                             modifier = Modifier.width(NavGlassWidth),
                             barHeight = NavGlassHeight,

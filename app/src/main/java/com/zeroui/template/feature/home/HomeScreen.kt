@@ -89,7 +89,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.zeroui.kit.components.PressFeedback
 
 /** Reorderable cards of the home page. */
-enum class HomeCard { Status, Device, Components }
+enum class HomeCard { Status, Device, Components, SystemInfo }
 
 private data class HomeLayout(val visible: List<HomeCard>, val hidden: List<HomeCard>)
 
@@ -224,6 +224,7 @@ fun HomeScreen(
                     HomeCard.Components -> ComponentsCard(
                         onOpen = { onNavigate(AppRoute.Components(GallerySection.Buttons)) },
                     )
+                    HomeCard.SystemInfo -> SystemInfoCard()
                 }
             }
 

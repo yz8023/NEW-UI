@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import com.zeroui.kit.motion.reboundDampingRatio
 
 internal suspend fun PointerInputScope.inspectDragGestures(
     onDragStart: (down: PointerInputChange) -> Unit = {},
@@ -93,13 +94,14 @@ internal class DampedDragAnimation(
     val pressedScale: Float,
     val onDragStarted: DampedDragAnimation.(position: Offset) -> Unit,
     val onDragStopped: DampedDragAnimation.() -> Unit,
-    val onDrag: DampedDragAnimation.(size: IntSize, dragAmount: Offset) -> Unit
+    val onDrag: DampedDragAnimation.(size: IntSize, dragAmount: Offset) -> Unit,
+    val damping: Float = 0.5f,
 ) {
-    private val valueAnimationSpec = spring(1f, 1000f, visibilityThreshold)
-    private val velocityAnimationSpec = spring(0.5f, 300f, visibilityThreshold * 10f)
-    private val pressProgressAnimationSpec = spring(1f, 1000f, 0.001f)
-    private val scaleXAnimationSpec = spring(0.6f, 250f, 0.001f)
-    private val scaleYAnimationSpec = spring(0.7f, 250f, 0.001f)
+    private val valueAnimationSpec = spring(reboundDampingRatio(1f, damping), 1000f, visibilityThreshold)
+    private val velocityAnimationSpec = spring(reboundDampingRatio(0.5f, damping), 300f, visibilityThreshold * 10f)
+    private val pressProgressAnimationSpec = spring(reboundDampingRatio(1f, damping), 1000f, 0.001f)
+    private val scaleXAnimationSpec = spring(reboundDampingRatio(0.6f, damping), 250f, 0.001f)
+    private val scaleYAnimationSpec = spring(reboundDampingRatio(0.7f, damping), 250f, 0.001f)
 
     private val valueAnimation = Animatable(initialValue, visibilityThreshold)
     private val velocityAnimation = Animatable(0f, 5f)
@@ -192,10 +194,11 @@ internal class DampedDragAnimation(
 
 internal class InteractiveHighlight(
     val animationScope: CoroutineScope,
-    val position: (size: Size, offset: Offset) -> Offset = { _, offset -> offset }
+    val position: (size: Size, offset: Offset) -> Offset = { _, offset -> offset },
+    val damping: Float = 0.5f,
 ) {
-    private val pressProgressAnimationSpec = spring(0.5f, 300f, 0.001f)
-    private val positionAnimationSpec = spring(0.5f, 300f, Offset.VisibilityThreshold)
+    private val pressProgressAnimationSpec = spring(reboundDampingRatio(0.5f, damping), 300f, 0.001f)
+    private val positionAnimationSpec = spring(reboundDampingRatio(0.5f, damping), 300f, Offset.VisibilityThreshold)
 
     private val pressProgressAnimation = Animatable(0f, 0.001f)
     private val positionAnimation =

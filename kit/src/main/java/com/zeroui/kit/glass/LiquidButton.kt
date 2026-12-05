@@ -25,6 +25,7 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.shapes.Capsule
+import com.zeroui.kit.motion.LocalMotionDamping
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -45,17 +46,25 @@ fun LiquidButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val animationScope = rememberCoroutineScope()
-    val interactiveHighlight = remember(animationScope) { InteractiveHighlight(animationScope) }
+    val tuning = LocalGlassTuning.current
+    val damping = LocalMotionDamping.current
+    val interactiveHighlight = remember(animationScope, damping) {
+        InteractiveHighlight(animationScope, damping = damping)
+    }
 
     Row(
         modifier
             .drawBackdrop(
-                backdrop = backdrop.layer,
+                backdrop = backdrop.sampled,
                 shape = { Capsule() },
                 effects = {
-                    vibrancy()
-                    blur(2f.dp.toPx() * intensity)
-                    lens(12f.dp.toPx() * intensity, 24f.dp.toPx() * intensity)
+                    if (tuning.vibrancy) vibrancy()
+                    blur(tuning.scaledBlur(2f.dp).toPx() * intensity)
+                    lens(
+                        tuning.scaledRefractionHeight(12f.dp).toPx() * intensity,
+                        tuning.scaledRefractionAmount(24f.dp).toPx() * intensity,
+                        chromaticAberration = tuning.chromaticAberration,
+                    )
                 },
                 layerBlock = if (isInteractive) {
                     {

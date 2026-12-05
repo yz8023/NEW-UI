@@ -2,6 +2,7 @@ package com.zeroui.template
 
 import android.app.Application
 import com.zeroui.template.core.AppContainer
+import com.zeroui.template.data.AppLog
 import com.zeroui.template.data.CrashLogger
 
 /** Application entry that owns the dependency container. */
@@ -10,6 +11,7 @@ class ZeroApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppLog.install(this)
         CrashLogger.install(this, container.settings.settings.value.crashLog)
     }
 }

@@ -35,5 +35,8 @@ sealed interface AppRoute : NavKey {
     data object Contributors : AppRoute
 
     @Serializable
+    data object Logs : AppRoute
+
+    @Serializable
     data class Components(val section: GallerySection) : AppRoute
 }

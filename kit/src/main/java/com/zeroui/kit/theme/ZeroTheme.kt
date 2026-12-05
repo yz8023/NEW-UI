@@ -29,7 +29,10 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import com.zeroui.kit.BuildConfig
 import com.zeroui.kit.components.LocalSettingIconStyle
+import com.zeroui.kit.glass.GlassTuning
+import com.zeroui.kit.glass.LocalGlassTuning
 import com.zeroui.kit.glass.LocalLiquidIntensity
+import com.zeroui.kit.motion.LocalMotionDamping
 import com.zeroui.kit.motion.LocalReducedMotion
 import com.zeroui.kit.motion.rememberSystemAnimationsOff
 import com.zeroui.kit.navigation.LocalPredictiveBackMode
@@ -179,6 +182,16 @@ fun ZeroTheme(
                     LocalGlassMode provides settings.glassMode,
                     LocalBlurEnabled provides (settings.glassMode == GlassMode.Frosted),
                     LocalLiquidIntensity provides settings.glassIntensity / 100f,
+                    LocalGlassTuning provides GlassTuning(
+                        blurRadiusDp = settings.glassBlurRadiusDp,
+                        refractionHeightDp = settings.glassRefractionHeightDp,
+                        refractionAmountDp = settings.glassRefractionAmountDp,
+                        tintAlpha = settings.glassTintAlpha,
+                        borderAlpha = settings.glassBorderAlpha,
+                        vibrancy = settings.glassVibrancy,
+                        chromaticAberration = settings.glassChromatic,
+                    ).clamped(),
+                    LocalMotionDamping provides settings.reboundDamping / 100f,
                     LocalListDensity provides settings.listDensity,
                     LocalTopBarStyle provides settings.topBar,
                     LocalTopBarBlur provides settings.topBarBlur,

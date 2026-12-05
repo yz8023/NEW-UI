@@ -270,6 +270,11 @@ internal fun ThemeSettingsPage(
             }
         }
 
+        item {
+            AppIconPicker()
+            Spacer(Modifier.height(8.dp))
+        }
+
         item { SectionTitle(stringResource(R.string.theme_section_home)) }
         item {
             ThemeCard {
@@ -356,6 +361,16 @@ internal fun ThemeSettingsPage(
                     summary = stringResource(R.string.haptics_sub),
                     checked = extras.haptics,
                     onCheckedChange = { controller.setExtras(extras.copy(haptics = it)) }
+                )
+
+                TuningSlider(
+                    title = stringResource(R.string.rebound_damping),
+                    summary = stringResource(R.string.rebound_damping_sub, controller.reboundDamping),
+                    value = controller.reboundDamping.toFloat(),
+                    valueRange = 0f..100f,
+                    format = { "${it.toInt()}%" },
+                    icon = SettingIcons.reduceMotion,
+                    onValueChange = { controller.setReboundDamping(it.toInt()) },
                 )
 
                 val rates = rememberSupportedRefreshRates()

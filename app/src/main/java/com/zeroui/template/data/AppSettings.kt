@@ -11,6 +11,7 @@ import com.zeroui.kit.theme.UiStyle
 import com.zeroui.template.feature.settings.AppearanceExtras
 import com.zeroui.template.feature.settings.KeyColorFromBackground
 import com.zeroui.template.feature.settings.ThemeMode
+import com.zeroui.template.feature.settings.WallpaperSource
 import kotlinx.serialization.Serializable
 import com.zeroui.kit.theme.PaletteStyle
 
@@ -28,10 +29,24 @@ data class AppSettings(
     val reduceMotion: MotionMode = MotionMode.System,
     val glassMode: GlassMode = GlassMode.Off,
     val glassIntensity: Int = 100,
+    val glassBlurRadiusDp: Float = 8f,
+    val glassRefractionHeightDp: Float = 16f,
+    val glassRefractionAmountDp: Float = 24f,
+    val glassTintAlpha: Float = 0.35f,
+    val glassBorderAlpha: Float = 1f,
+    val glassVibrancy: Boolean = true,
+    val glassChromatic: Boolean = true,
+    val reboundDamping: Int = 50,
     val predictiveBack: PredictiveBackMode = PredictiveBackMode.Custom,
     val iconStyle: SettingIconStyle = SettingIconStyle.Filled,
     val homeBackground: String = "",
     val homeBackgroundDim: Int = 40,
+    val wallpaperSource: WallpaperSource = WallpaperSource.Local,
+    val wallpaperUrl: String = "",
+    val wallpaperCache: Boolean = true,
+    val wallpaperRotate: Boolean = false,
+    val wallpaperRotateMinutes: Int = 30,
+    val wallpaperUrlIndex: Int = 0,
     val extras: AppearanceExtras = AppearanceExtras(),
     val language: Int = 0,
     val crashLog: Boolean = true,
@@ -41,6 +56,11 @@ data class AppSettings(
     val navHidden: String = "",
     val homeOrder: String = "",
     val homeHidden: String = "",
+    /** CSV of SystemInfo section keys shown on the home card; the template's
+     *  final project decides which groups exist — nothing is dumped by default. */
+    val homeInfoSections: String = "device",
+    /** Custom export folder for developer logs; empty uses the default. */
+    val logExportDir: String = "",
 )
 
 /** Returns a copy with default appearance values and every other field unchanged. */
@@ -56,10 +76,24 @@ fun AppSettings.withDefaultAppearance(): AppSettings {
         reduceMotion = defaults.reduceMotion,
         glassMode = defaults.glassMode,
         glassIntensity = defaults.glassIntensity,
+        glassBlurRadiusDp = defaults.glassBlurRadiusDp,
+        glassRefractionHeightDp = defaults.glassRefractionHeightDp,
+        glassRefractionAmountDp = defaults.glassRefractionAmountDp,
+        glassTintAlpha = defaults.glassTintAlpha,
+        glassBorderAlpha = defaults.glassBorderAlpha,
+        glassVibrancy = defaults.glassVibrancy,
+        glassChromatic = defaults.glassChromatic,
+        reboundDamping = defaults.reboundDamping,
         predictiveBack = defaults.predictiveBack,
         iconStyle = defaults.iconStyle,
         homeBackground = defaults.homeBackground,
         homeBackgroundDim = defaults.homeBackgroundDim,
+        wallpaperSource = defaults.wallpaperSource,
+        wallpaperUrl = defaults.wallpaperUrl,
+        wallpaperCache = defaults.wallpaperCache,
+        wallpaperRotate = defaults.wallpaperRotate,
+        wallpaperRotateMinutes = defaults.wallpaperRotateMinutes,
+        wallpaperUrlIndex = defaults.wallpaperUrlIndex,
         extras = defaults.extras,
     )
 }

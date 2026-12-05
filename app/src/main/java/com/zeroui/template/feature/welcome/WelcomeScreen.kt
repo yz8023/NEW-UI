@@ -1,4 +1,5 @@
 package com.zeroui.template.feature.welcome
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 import android.Manifest
 import android.os.Build
@@ -274,6 +275,9 @@ fun WelcomeScreen() {
                 },
             surface = WelcomeSurface,
             isDarkTheme = false,
+            // Tinted with the theme accent so the status-bar/top area follows
+            // the page content instead of staying plain white.
+            tint = MiuixTheme.colorScheme.primary,
         ) {
             Column(
                 modifier = Modifier

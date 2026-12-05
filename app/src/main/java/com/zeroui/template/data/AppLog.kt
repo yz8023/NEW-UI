@@ -1,0 +1,270 @@
+package com.zeroui.template.data
+
+import android.content.Context
+import android.os.Build
+import android.os.Process
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.Executors
+
+/**
+ * In-memory + on-disk runtime log for template developers.
+ *
+ * Everything lands in `logs/app-YYYYMMDD.log` next to the crash files, so a
+ * bug report can ship the operation trail together with the stack trace. The
+ * UI observes [flow]; disk writes happen on a dedicated single thread.
+ */
+object AppLog {
+    enum class Level(val label: String) { DEBUG("D"), INFO("I"), WARN("W"), ERROR("E") }
+
+    data class Entry(
+        val time: Long,
+        val level: Level,
+        val tag: String,
+        val message: String,
+    )
+
+    private const val MaxEntries = 1000
+    private val lock = Any()
+    private val buffer = ArrayDeque<Entry>()
+    private val _flow = MutableStateFlow<List<Entry>>(emptyList())
+    val flow: StateFlow<List<Entry>> = _flow
+
+    private val io = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "app-log").apply { isDaemon = true }
+    }
+
+    @Volatile
+    private var directory: File? = null
+
+    /** Points the logger at `<external>/logs` (same folder as crash files). */
+    fun install(context: Context) {
+        val app = context.applicationContext
+        directory = runCatching {
+            (app.getExternalFilesDir("logs") ?: File(app.filesDir, "logs")).apply { mkdirs() }
+        }.getOrNull()
+        i("log", "AppLog installed pid=${Process.myPid()}")
+    }
+
+    fun d(tag: String, message: String) = log(Level.DEBUG, tag, message)
+    fun i(tag: String, message: String) = log(Level.INFO, tag, message)
+    fun w(tag: String, message: String) = log(Level.WARN, tag, message)
+    fun e(tag: String, message: String) = log(Level.ERROR, tag, message)
+
+    fun log(level: Level, tag: String, message: String) {
+        val entry = Entry(System.currentTimeMillis(), level, tag, message)
+        synchronized(lock) {
+            buffer.addLast(entry)
+            while (buffer.size > MaxEntries) buffer.removeFirst()
+            _flow.value = buffer.toList()
+        }
+        val dir = directory ?: return
+        io.execute {
+            runCatching {
+                val day = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date(entry.time))
+                val time = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date(entry.time))
+                File(dir, "app-$day.log")
+                    .appendText("$time ${level.label} $tag: $message\n")
+            }
+        }
+    }
+
+    fun snapshot(): List<Entry> = synchronized(lock) { buffer.toList() }
+
+    fun clear() {
+        synchronized(lock) {
+            buffer.clear()
+            _flow.value = emptyList()
+        }
+    }
+
+    /** Writes the buffered log to [target] (or the default export folder). */
+    fun export(target: File? = null): File? {
+        val dir = target ?: directory ?: return null
+        return runCatching {
+            dir.mkdirs()
+            val file = File(
+                dir,
+                "app-log-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.txt",
+            )
+            val header = buildString {
+                appendLine("ZeroUI app log export")
+                appendLine("Time: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}")
+                appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
+                appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+                appendLine()
+            }
+            val body = snapshot().joinToString("") { entry ->
+                val time = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date(entry.time))
+                "$time ${entry.level.label} ${entry.tag}: ${entry.message}\n"
+            }
+            file.writeText(header + body)
+            file
+        }.getOrNull()
+    }
+}
+
+/**
+ * Rolling breadcrumb of what the user actually did — settings changes,
+ * navigation, explicit actions. Dumped into crash files so "it crashed but I
+ * don't know when / what I did" becomes answerable, and recorded verbatim
+ * while a repro session is running.
+ */
+object OpLog {
+    private const val MaxOps = 300
+    private val lock = Any()
+    private val ring = ArrayDeque<String>()
+
+    @Volatile
+    private var reproFile: File? = null
+
+    val reproActive: Boolean get() = reproFile != null
+
+    fun record(operation: String) {
+        val stamp = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
+        val line = "$stamp $operation"
+        synchronized(lock) {
+            ring.addLast(line)
+            while (ring.size > MaxOps) ring.removeFirst()
+        }
+        AppLog.d("ops", operation)
+        reproFile?.let { file ->
+            // Repro sessions keep everything, not only the last MaxOps.
+            runCatching { file.appendText(line + "\n") }
+        }
+    }
+
+    fun snapshot(): List<String> = synchronized(lock) { ring.toList() }
+
+    fun dump(): String = snapshot().joinToString("\n")
+
+    fun clear() = synchronized(lock) { ring.clear() }
+
+    /** Starts a detailed recording session; returns the file being written. */
+    fun startRepro(context: Context): File? {
+        if (reproActive) return reproFile
+        val dir = runCatching {
+            (context.getExternalFilesDir("logs") ?: File(context.filesDir, "logs")).apply { mkdirs() }
+        }.getOrNull() ?: return null
+        val file = File(
+            dir,
+            "repro-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.log",
+        )
+        runCatching {
+            file.writeText(
+                "ZeroUI repro session\n" +
+                    "Start: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}\n" +
+                    "Device: ${Build.MANUFACTURER} ${Build.MODEL} / SDK ${Build.VERSION.SDK_INT}\n" +
+                    "\n--- operations ---\n",
+            )
+        }.getOrNull() ?: return null
+        reproFile = file
+        record("repro.start")
+        return file
+    }
+
+    /** Stops the session; returns the finished file (or null when inactive). */
+    fun stopRepro(): File? {
+        val file = reproFile ?: return null
+        record("repro.stop")
+        runCatching {
+            file.appendText("\n--- end ---\nStop: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}\n")
+        }
+        reproFile = null
+        return file
+    }
+}
+
+/** Crash-file helpers for the log viewer UI. */
+object CrashStats {
+    data class Summary(
+        val count: Int,
+        val lastTime: Long,
+        val lastFile: File?,
+        val lastHead: String?,
+    )
+
+    fun directory(context: Context): File? = runCatching {
+        (context.getExternalFilesDir("logs") ?: File(context.filesDir, "logs")).apply { mkdirs() }
+    }.getOrNull()
+
+    fun summary(context: Context): Summary? {
+        val dir = directory(context) ?: return null
+        val files = dir.listFiles { f -> f.isFile && f.name.startsWith("crash_") }
+            ?.sortedByDescending { it.lastModified() }
+            ?: emptyList()
+        val countFile = File(dir, "crash_count.txt")
+        val storedCount = runCatching { countFile.readText().trim().toInt() }.getOrDefault(0)
+        val count = maxOf(storedCount, files.size)
+        val last = files.firstOrNull()
+        val head = last?.let { f ->
+            runCatching { f.readText().lineSequence().take(12).joinToString("\n") }.getOrNull()
+        }
+        return Summary(
+            count = count,
+            lastTime = last?.lastModified() ?: 0L,
+            lastFile = last,
+            lastHead = head,
+        )
+    }
+
+    fun recordCrash(context: Context) {
+        val dir = directory(context) ?: return
+        runCatching {
+            val countFile = File(dir, "crash_count.txt")
+            val current = runCatching { countFile.readText().trim().toInt() }.getOrDefault(0)
+            countFile.writeText((current + 1).toString())
+        }
+    }
+
+    fun clear(context: Context) {
+        val dir = directory(context) ?: return
+        runCatching {
+            dir.listFiles { f -> f.isFile && (f.name.startsWith("crash_") || f.name == "crash_count.txt") }
+                ?.forEach { it.delete() }
+        }
+        AppLog.i("crash", "crash records cleared")
+    }
+}
+
+/** Resolves the export folder: configured path, else the default logs folder. */
+fun resolveExportDir(context: Context, configured: String): File? {
+    val trimmed = configured.trim()
+    if (trimmed.isNotEmpty()) {
+        val custom = File(trimmed)
+        val ok = runCatching { custom.exists() || custom.mkdirs() }.getOrDefault(false)
+        if (ok && custom.isDirectory && custom.canWrite()) return custom
+    }
+    return CrashStats.directory(context)?.let { File(it, "export") }
+}
+
+/**
+ * Names of [AppSettings] fields whose values differ between [old] and [new].
+ * Plain Java reflection — data classes keep their backing fields, and this
+ * avoids a kotlin-reflect dependency just to log a change.
+ */
+fun changedSettings(old: AppSettings, new: AppSettings): List<String> {
+    if (old == new) return emptyList()
+    return AppSettings::class.java.declaredFields.mapNotNull { field ->
+        if (field.isSynthetic || java.lang.reflect.Modifier.isStatic(field.modifiers)) {
+            return@mapNotNull null
+        }
+        runCatching {
+            field.isAccessible = true
+            val a = field.get(old)
+            val b = field.get(new)
+            if (a != b) "${field.name}: ${shortValue(a)} → ${shortValue(b)}" else null
+        }.getOrNull()
+    }
+}
+
+private fun shortValue(value: Any?): String = when (value) {
+    null -> "null"
+    is String -> if (value.length > 48) "\"${value.take(45)}…\"" else "\"$value\""
+    else -> value.toString().take(64)
+}
