@@ -104,7 +104,7 @@ import com.zeroui.kit.components.PressFeedback
 import kotlin.math.roundToInt
 
 /** Repository used for update checks and the source link. */
-const val AppRepository = "Xocio/ZeroUI"
+const val AppRepository = "yz8023/NEW-UI"
 
 private val GlassIntensityRange = 0.25f..2f
 
@@ -120,8 +120,84 @@ fun AppSettingsPage(
 ) {
     val context = LocalContext.current
     val controller = LocalAppController.current
+    // Keyword filter over the entries below; sections with no matching entry hide
+    // themselves so a long list stays navigable in every style.
+    var query by remember { mutableStateOf("") }
+    val q = query.trim()
+    val matches = fun(vararg texts: String): Boolean =
+        q.isBlank() || texts.any { it.contains(q, ignoreCase = true) }
+    val showAppearance = matches(
+        stringResource(R.string.theme_settings),
+        stringResource(R.string.theme_settings_sub),
+    )
+    val showLanguage = matches(
+        stringResource(R.string.language),
+        stringResource(R.string.language_sub),
+    )
+    val showLog = matches(
+        stringResource(R.string.app_log),
+        stringResource(R.string.app_log_sub),
+        stringResource(R.string.log_viewer_title),
+        stringResource(R.string.log_viewer_sub),
+    )
+    val showUpdate = matches(
+        stringResource(R.string.auto_check_update),
+        stringResource(R.string.auto_check_update_sub),
+    )
+    val showPrivacy = matches(
+        stringResource(R.string.hide_launcher_icon),
+        stringResource(R.string.hide_launcher_icon_sub),
+    )
+    val showOthers = matches(
+        stringResource(R.string.about),
+        stringResource(R.string.about_sub),
+    )
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = pad) {
-        item { SectionTitle(stringResource(R.string.appearance)) }
+        item {
+            TextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                label = stringResource(R.string.settings_search_hint),
+                useLabelAsPlaceholder = true,
+                singleLine = true,
+                leadingIcon = {
+                    Icon(
+                        imageVector = Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        Text(
+                            text = "✕",
+                            fontSize = 14.sp,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                            modifier = Modifier
+                                .clickable { query = "" }
+                                .padding(horizontal = 4.dp),
+                        )
+                    }
+                },
+            )
+        }
+        if (q.isNotBlank() && !(showAppearance || showLanguage || showLog || showUpdate || showPrivacy || showOthers)) {
+            item {
+                Text(
+                    text = stringResource(R.string.settings_search_no_results),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 24.dp),
+                    fontSize = 14.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
+        }
+        if (showAppearance) {
+            item { SectionTitle(stringResource(R.string.appearance)) }
         item {
             ListCard(RowCardModifier) {
                 ArrowPreference(
@@ -132,8 +208,10 @@ fun AppSettingsPage(
                 )
             }
         }
+        }
 
-        item { SectionTitle(stringResource(R.string.language)) }
+        if (showLanguage) {
+            item { SectionTitle(stringResource(R.string.language)) }
         item {
             ListCard(RowCardModifier) {
                 DropdownPreference(
@@ -156,8 +234,10 @@ fun AppSettingsPage(
                 )
             }
         }
+        }
 
-        item { SectionTitle(stringResource(R.string.log_section)) }
+        if (showLog) {
+            item { SectionTitle(stringResource(R.string.log_section)) }
         item {
             ListCard(RowCardModifier) {
                 SwitchPreference(
@@ -178,8 +258,10 @@ fun AppSettingsPage(
                 )
             }
         }
+        }
 
-        item { SectionTitle(stringResource(R.string.update_section)) }
+        if (showUpdate) {
+            item { SectionTitle(stringResource(R.string.update_section)) }
         item {
             ListCard(RowCardModifier) {
                 SwitchPreference(
@@ -191,8 +273,10 @@ fun AppSettingsPage(
                 )
             }
         }
+        }
 
-        item { SectionTitle(stringResource(R.string.privacy_section)) }
+        if (showPrivacy) {
+            item { SectionTitle(stringResource(R.string.privacy_section)) }
         item {
             var iconVisible by remember { mutableStateOf(AppIconSwitcher.isVisible(context)) }
             var showHideConfirm by remember { mutableStateOf(false) }
@@ -240,16 +324,19 @@ fun AppSettingsPage(
                 )
             }
         }
+        }
 
-        item { SectionTitle(stringResource(R.string.others)) }
-        item {
-            ListCard(RowCardModifier) {
-                ArrowPreference(
-                    title = stringResource(R.string.about),
-                    startAction = { PreferenceIcon(SettingIcons.about) },
-                    summary = stringResource(R.string.about_sub),
-                    onClick = onAbout,
-                )
+        if (showOthers) {
+            item { SectionTitle(stringResource(R.string.others)) }
+            item {
+                ListCard(RowCardModifier) {
+                    ArrowPreference(
+                        title = stringResource(R.string.about),
+                        startAction = { PreferenceIcon(SettingIcons.about) },
+                        summary = stringResource(R.string.about_sub),
+                        onClick = onAbout,
+                    )
+                }
             }
         }
     }
@@ -634,6 +721,7 @@ fun AboutPage(
     pad: PaddingValues,
     onLicenses: () -> Unit,
     onContributors: () -> Unit,
+    onReferences: () -> Unit,
 ) {
     val context = LocalContext.current
     val controller = LocalAppController.current
@@ -696,6 +784,12 @@ fun AboutPage(
                         fontSize = 14.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "${stringResource(R.string.contributor_role_author)} · Forinxy",
+                        fontSize = 14.sp,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
                     Spacer(Modifier.height(28.dp))
                 }
             }
@@ -744,6 +838,12 @@ fun AboutPage(
                         summary = stringResource(R.string.contributors_sub),
                         onClick = onContributors,
                     )
+                    ArrowPreference(
+                        title = stringResource(R.string.references_title),
+                        startAction = { PreferenceIcon(SettingIcons.licenses) },
+                        summary = stringResource(R.string.references_sub),
+                        onClick = onReferences,
+                    )
                 }
             }
         }
@@ -762,60 +862,6 @@ fun AboutPage(
         message = message,
         onDismiss = { message = null },
     )
-}
-
-private data class Contributor(val name: String, val roleRes: Int, val url: String)
-
-private val Contributors = listOf(
-    Contributor("Xocio", R.string.contributor_role_author, "https://github.com/Xocio"),
-)
-
-/** Contributor list. */
-@Composable
-fun ContributorsPage(pad: PaddingValues) {
-    val context = LocalContext.current
-    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = pad) {
-        item { Spacer(Modifier.height(8.dp)) }
-        items(Contributors, key = { it.name }) { contributor ->
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
-                pressFeedbackType = PressFeedback.Sink,
-                showIndication = true,
-                onClick = { openDownload(context, contributor.url) },
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = contributor.name.take(1).uppercase(),
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MiuixTheme.colorScheme.primary,
-                        )
-                    }
-                    Spacer(Modifier.width(16.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = contributor.name,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MiuixTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        LicenseChip(stringResource(contributor.roleRes))
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable

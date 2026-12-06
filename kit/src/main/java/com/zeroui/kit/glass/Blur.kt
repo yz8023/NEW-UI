@@ -86,10 +86,18 @@ fun rememberChromeBackdrop(): BlurBackdrop? {
     } else {
         MiuixTheme.colorScheme.surface
     }
-    val layer = rememberLayerBackdrop {
-        drawRect(base)
-        page?.let { drawPageBackground(it, base) }
-        drawContent()
+    // Key the recording on the wallpaper bitmap, not the whole page background:
+    // the full-screen layer only needs a fresh record when the image behind the
+    // bars actually changes. Settings ticks that only move alpha/dim (card
+    // opacity, blur sliders) rebuild the page background every frame and would
+    // otherwise re-record the entire screen into the layer — the source of the
+    // dropped frames on the home-background page with a wallpaper everywhere.
+    val layer = remember(page?.bitmap) {
+        rememberLayerBackdrop {
+            drawRect(base)
+            page?.let { drawPageBackground(it, base) }
+            drawContent()
+        }
     }
     return remember(layer) { BlurBackdrop(layer) }
 }

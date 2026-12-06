@@ -1,10 +1,11 @@
-<img src="docs/images/cover.png" alt="ZeroUI">
+<img src="docs/images/cover.png" alt="NEW UI">
 
-# ZeroUI
+# NEW UI
 
 [English](README.md) | 简体中文
 
-ZeroUI 是一套 Jetpack Compose 应用模板：一份页面代码，可切换 Miuix 与 Material 3 两种界面风格。
+NEW UI 是一套 Jetpack Compose 应用模板：一份页面代码，可切换 Miuix 与 Material 3 两种界面风格。
+作者：**Forinxy**。本模板基于 Xocio 的 [ZeroUI](https://github.com/Xocio/ZeroUI)，完整参考项目列表见[参考项目](#参考项目)。
 
 ## 截图
 
@@ -113,14 +114,25 @@ bash tools/ci.sh
 5. 修改 `AppSettingsScreen.kt` 中的 `AppRepository`。
 6. 在 `feature/tools` 添加功能设置，按 [架构说明](docs/ARCHITECTURE.zh-CN.md) 添加功能页。
 
-## 采用 ZeroUI 的项目
+## 采用 NEW UI 的项目
 
 - [CZero](https://github.com/Xocio/CZero)
+
+## 参考项目
+
+本项目建立在以下开源项目之上，每一位作者也都在应用的「关于」页中致谢。
+
+| 项目 | 作者 | 用途 | 许可证 |
+| --- | --- | --- | --- |
+| [ZeroUI](https://github.com/Xocio/ZeroUI) | Xocio | 本项目所基于的 Compose 应用模板 | Apache-2.0 |
+| [SukiSU](https://git.zako.shirkneko.top:20004/shirkneko/SukiSU) | shirkneko | 贡献者墙展示效果参考 | GPL-3.0 |
+| [Miuix](https://github.com/compose-miuix-ui/miuix) | yukonga | Miuix 风格的 Compose 组件 | Apache-2.0 |
+| [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) | kyantm | Liquid Glass 的背景采样与模糊/折射 | Apache-2.0 |
+| [Shapes](https://github.com/Kyant0/AndroidLiquidGlass) | kyantm | 卡片与玻璃组件的连续曲率形状 | Apache-2.0 |
 
 ## 致谢
 
 - [KernelSU](https://github.com/tiann/KernelSU)：ZeroUI 的界面架构高度参考了其管理器的 Miuix 与 Material 双风格实现。
-- [Miuix](https://github.com/compose-miuix-ui/miuix)：Miuix 风格的 Compose 组件。
 - [Jetpack Compose](https://developer.android.com/compose) 与 [Material Design](https://m3.material.io/)。
 
 ## 文档

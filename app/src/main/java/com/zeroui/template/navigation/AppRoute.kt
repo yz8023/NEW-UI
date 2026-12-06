@@ -35,6 +35,9 @@ sealed interface AppRoute : NavKey {
     data object Contributors : AppRoute
 
     @Serializable
+    data object References : AppRoute
+
+    @Serializable
     data object Logs : AppRoute
 
     @Serializable

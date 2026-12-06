@@ -1,10 +1,11 @@
-<img src="docs/images/cover.png" alt="ZeroUI: one page of code, two design languages">
+<img src="docs/images/cover.png" alt="NEW UI: one page of code, two design languages">
 
-# ZeroUI
+# NEW UI
 
 English | [简体中文](README.zh-CN.md)
 
-ZeroUI is a Jetpack Compose app template. Pages are written once and can switch between a Miuix look and a Material 3 look.
+NEW UI is a Jetpack Compose app template. Pages are written once and can switch between a Miuix look and a Material 3 look.
+Author: **Forinxy**. The template is built on [ZeroUI](https://github.com/Xocio/ZeroUI) by Xocio — see [Referenced projects](#referenced-projects) for the full list.
 
 ## Screenshots
 
@@ -42,13 +43,13 @@ ZeroUI is a Jetpack Compose app template. Pages are written once and can switch 
 
 ## Performance
 
-The same 120-line settings page, written once against the plain libraries and once with ZeroUI, release builds, measured on a Pixel 9 Pro emulator (Android 15). ZeroUI serves both styles from one page and costs about the same at runtime as using a library directly.
+The same 120-line settings page, written once against the plain libraries and once with NEW UI, release builds, measured on a Pixel 9 Pro emulator (Android 15). NEW UI serves both styles from one page and costs about the same at runtime as using a library directly.
 
-<img src="docs/images/perf-libraries.png" width="720" alt="ZeroUI against plain Material 3 and plain Miuix">
+<img src="docs/images/perf-libraries.png" width="720" alt="NEW UI against plain Material 3 and plain Miuix">
 
 The template app against the release build of another UI template of the same kind (labelled Other), both on a Miuix-style home page:
 
-<img src="docs/images/perf-templates.png" width="720" alt="ZeroUI template against another UI template">
+<img src="docs/images/perf-templates.png" width="720" alt="NEW UI template against another UI template">
 
 Shipping both styles makes the release APK about 0.2 MB larger than the same page on a single library. Fixing one style with `-Pzeroui.style` brings that back down. Emulator numbers are only good for relative comparison.
 
@@ -113,14 +114,25 @@ To compare cold start and frame timing with and without the profile (on an emula
 5. Change `AppRepository` in `AppSettingsScreen.kt`.
 6. Add feature settings under `feature/tools`, and add feature pages as described in the [architecture notes](docs/ARCHITECTURE.md).
 
-## Projects using ZeroUI
+## Projects using NEW UI
 
 - [CZero](https://github.com/Xocio/CZero)
+
+## Referenced projects
+
+This app stands on the following open-source projects. Every author is credited in the app's About page as well.
+
+| Project | Author | Purpose | License |
+| --- | --- | --- | --- |
+| [ZeroUI](https://github.com/Xocio/ZeroUI) | Xocio | The Compose app template this project is based on | Apache-2.0 |
+| [SukiSU](https://git.zako.shirkneko.top:20004/shirkneko/SukiSU) | shirkneko | Contributor wall display reference | GPL-3.0 |
+| [Miuix](https://github.com/compose-miuix-ui/miuix) | yukonga | Compose components behind the Miuix style | Apache-2.0 |
+| [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) | kyantm | Backdrop sampling and blur/refraction for Liquid Glass | Apache-2.0 |
+| [Shapes](https://github.com/Kyant0/AndroidLiquidGlass) | kyantm | Continuous-curvature shapes for cards and glass | Apache-2.0 |
 
 ## Credits
 
 - [KernelSU](https://github.com/tiann/KernelSU): the UI architecture borrows heavily from its manager's dual Miuix and Material implementation.
-- [Miuix](https://github.com/compose-miuix-ui/miuix): the Compose components behind the Miuix style.
 - [Jetpack Compose](https://developer.android.com/compose) and [Material Design](https://m3.material.io/).
 
 ## Documentation

@@ -111,7 +111,17 @@ fun rememberHomeBackground(): ImageBitmap? {
                 WallpaperSource.Local ->
                     if (name.isEmpty()) null
                     else HomeBackground.file(context, name)?.let { HomeBackground.decode(it) }
-            }?.let { if (blur > 0) HomeBackground.blurred(it, blur).also { b -> b.recycle() } else it }
+            }?.let { src ->
+                if (blur > 0) {
+                    val blurred = HomeBackground.blurred(src, blur)
+                    // Recycle the freshly decoded source, never the bitmap we hand
+                    // back: the blurred copy stays alive for the UI to draw.
+                    if (blurred !== src) src.recycle()
+                    blurred
+                } else {
+                    src
+                }
+            }
                 ?.asImageBitmap()
         }?.also {
             HomeBackgroundCache.name = key

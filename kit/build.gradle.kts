@@ -75,7 +75,7 @@ afterEvaluate {
                 artifactId = "zeroui-kit"
                 version = providers.gradleProperty("zeroui.version").getOrElse("0.1.0")
                 pom {
-                    name.set("ZeroUI Kit")
+                    name.set("NEW UI Kit")
                     description.set("Compose design system with Miuix and Material 3 styles.")
                     licenses {
                         license {

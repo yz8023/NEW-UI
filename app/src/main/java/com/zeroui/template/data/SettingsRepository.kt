@@ -100,7 +100,7 @@ class SettingsRepository(
         SettingsCodec.decode(storage.read()) { raw, cause ->
             storage.backup(raw)
             onCorrupt(cause)
-        }.migratedChrome(),
+        }.migratedChrome().migratedScale(),
     )
 
     val settings: StateFlow<AppSettings> = state.asStateFlow()
@@ -109,11 +109,13 @@ class SettingsRepository(
     fun update(transform: (AppSettings) -> AppSettings) {
         val previous = state.value
         val next = state.updateAndGet(transform)
-        if (next != previous) {
-            // Breadcrumb every settings change so a bug report shows what the
-            // user actually touched right before it happened.
-            changedSettings(previous, next).forEach { OpLog.record("setting $it") }
-        }
+        if (next == previous) return
+        // Breadcrumb every settings change so a bug report shows what the
+        // user actually touched right before it happened, then persist once.
+        // A tick that changes nothing must not re-encode and re-write storage:
+        // the settings screens drag sliders continuously and every redundant
+        // write is disk work on the frame path.
+        changedSettings(previous, next).forEach { OpLog.record("setting $it") }
         storage.write(SettingsCodec.encode(next))
     }
 

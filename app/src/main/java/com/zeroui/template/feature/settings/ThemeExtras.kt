@@ -393,7 +393,7 @@ internal fun ShareAppearanceDialog(show: Boolean, code: String, onDismiss: () ->
                     text = stringResource(if (copied) R.string.share_appearance_copied else R.string.share_appearance_copy),
                     onClick = {
                         context.getSystemService(ClipboardManager::class.java)
-                            ?.setPrimaryClip(ClipData.newPlainText("ZeroUI", code))
+                            ?.setPrimaryClip(ClipData.newPlainText("NEW UI", code))
                         copied = true
                     },
                     enabled = !copied,

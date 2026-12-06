@@ -24,7 +24,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ZeroUI"
+rootProject.name = "NEW-UI"
 
 include(":kit")
 include(":app")

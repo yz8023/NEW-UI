@@ -208,11 +208,14 @@ fun MainScreen(
     val glassMode = LocalGlassMode.current
     val liquid = glassMode == GlassMode.Liquid && isLiquidGlassSupported()
     val docked = glassMode == GlassMode.Off
+    // Liquid draws its own glass over the sampled backdrop; without one (device
+    // without liquid support) fall back to the chrome backdrop so the bars still
+    // float transparently over the wallpaper instead of dropping to opaque.
+    val liquidBackdrop = rememberLiquidBackdrop()
     // Chrome backdrop = base + page wallpaper + content: keeps the dock and
     // top bar transparent over a wallpaper instead of opaque white sheets.
-    val backdrop = if (liquid) null else rememberChromeBackdrop()
+    val backdrop = if (liquid && liquidBackdrop != null) null else rememberChromeBackdrop()
     val bottomBlur = LocalBottomBarBlur.current
-    val liquidBackdrop = rememberLiquidBackdrop()
     val intensity = LocalLiquidIntensity.current
     val selectedTabProvider = remember(pagerState) { { pagerState.targetPage } }
     val navShape = rememberSquircleShape(FloatingToolbarDefaults.CornerRadius)
@@ -330,7 +333,17 @@ fun MainScreen(
         }
     }
     val materialBar: @Composable () -> Unit = {
-        MaterialNavigationBar {
+        // Over a wallpaper the Material bar floats like every other style:
+        // transparent with frost, never an opaque sheet hiding the image.
+        MaterialNavigationBar(
+            color = if (backdrop != null) Color.Transparent else Material.colorScheme.surfaceContainer,
+            modifier = Modifier.frostedGlass(
+                backdrop = backdrop.takeIf { bottomBlur },
+                shape = RectangleShape,
+                tint = Material.colorScheme.surfaceContainer.copy(alpha = 0.55f),
+                gradient = if (bottomBlur) ProgressiveBlur.Bottom else null,
+            ),
+        ) {
             visibleTabs.forEach { entry ->
                 MaterialNavigationBarItem(
                     selected = tab == entry,

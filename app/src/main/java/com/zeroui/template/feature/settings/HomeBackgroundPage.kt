@@ -160,9 +160,10 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                         }
                     }
                 )
-                AnimatedVisibility(visible = current.isNotEmpty()) {
-                    Column {
-                        val dimIndex = DimLevels.indices.minBy { abs(DimLevels[it] - controller.homeBackgroundDim) }
+                // The tuning rows are always reachable: the wallpaper scope and the
+                // background controls must not hide behind an empty background.
+                Column {
+                    val dimIndex = DimLevels.indices.minBy { abs(DimLevels[it] - controller.homeBackgroundDim) }
                         DropdownPreference(
                             title = stringResource(R.string.home_bg_dim),
                             startAction = { PreferenceIcon(SettingIcons.tune) },
@@ -202,12 +203,15 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                             selectedIndex = extras.bgScope.ordinal,
                             onSelectedIndexChange = { controller.setExtras(extras.copy(bgScope = BackgroundScope.entries[it])) }
                         )
-                        ArrowPreference(
-                            title = stringResource(R.string.home_bg_remove),
-                            startAction = { PreferenceIcon(SettingIcons.reset) },
-                            summary = stringResource(R.string.home_bg_remove_sub),
-                            onClick = { controller.setHomeBackground("") }
-                        )
+                        // Removing only makes sense once there is a background.
+                        AnimatedVisibility(visible = current.isNotEmpty()) {
+                            ArrowPreference(
+                                title = stringResource(R.string.home_bg_remove),
+                                startAction = { PreferenceIcon(SettingIcons.reset) },
+                                summary = stringResource(R.string.home_bg_remove_sub),
+                                onClick = { controller.setHomeBackground("") }
+                            )
+                        }
                     }
                 }
             }
@@ -216,9 +220,8 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
         item {
             // Wallpaper extras: how cards sit on the image and how the bars
             // soften what scrolls beneath them.
-            AnimatedVisibility(visible = current.isNotEmpty()) {
-                Column {
-                    val extras = controller.extras
+            Column {
+                val extras = controller.extras
                     TuningSlider(
                         title = stringResource(R.string.home_bg_card_alpha),
                         summary = stringResource(R.string.home_bg_card_alpha_sub),
@@ -254,7 +257,6 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                         )
                     }
                 }
-            }
         }
 
         item {

@@ -26,6 +26,7 @@ import com.zeroui.template.feature.settings.GlassIntensityPage
 import com.zeroui.template.feature.settings.HomeBackgroundPage
 import com.zeroui.template.feature.settings.LicensesPage
 import com.zeroui.template.feature.settings.NavTabsPage
+import com.zeroui.template.feature.settings.ReferencesPage
 import com.zeroui.template.feature.settings.ThemeSettingsPage
 import com.zeroui.template.feature.welcome.WelcomeScreen
 import com.zeroui.template.navigation.AppRoute
@@ -103,7 +104,13 @@ private fun AppNavGraph(pageTransition: PageTransition) {
                     pad = padding,
                     onLicenses = { controller.pushUnique(AppRoute.Licenses) },
                     onContributors = { controller.pushUnique(AppRoute.Contributors) },
+                    onReferences = { controller.pushUnique(AppRoute.References) },
                 )
+            }
+        }
+        page<AppRoute.References>(controller) {
+            SettingsPage(controller, R.string.references_title) { padding ->
+                ReferencesPage(padding)
             }
         }
         page<AppRoute.Licenses>(controller) {

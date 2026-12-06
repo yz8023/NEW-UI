@@ -64,6 +64,8 @@ data class AppSettings(
     val logExportDir: String = "",
     /** One-time v6 chrome migration marker (see [migratedChrome]). */
     val chromeMigrated: Boolean = false,
+    /** One-time v9 UI scale migration marker (see [migratedScale]). */
+    val scaleMigrated: Boolean = false,
 )
 
 /**
@@ -84,6 +86,17 @@ fun AppSettings.migratedChrome(): AppSettings {
         glassMode = migratedGlass,
         chromeMigrated = true,
     )
+}
+
+/**
+ * One-time upgrade pass: the UI scale default used to be 100 and the new default
+ * is 95. Existing installs keep their stored value, so migrate a stored 100 down
+ * to 95 exactly once; any other stored value is the user's own choice and stays.
+ */
+fun AppSettings.migratedScale(): AppSettings {
+    if (scaleMigrated) return this
+    if (extras.uiScale != 100) return copy(scaleMigrated = true)
+    return copy(extras = extras.copy(uiScale = 95), scaleMigrated = true)
 }
 
 /** Returns a copy with default appearance values and every other field unchanged. */

@@ -1,5 +1,8 @@
 package com.zeroui.template.feature.settings
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,12 +45,10 @@ import com.zeroui.template.R
 import com.zeroui.template.data.AppLog
 import com.zeroui.template.data.CrashStats
 import com.zeroui.template.data.OpLog
-import com.zeroui.template.data.resolveExportDir
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -66,6 +67,21 @@ fun LogViewerPage(pad: PaddingValues) {
     var status by remember { mutableStateOf<String?>(null) }
     var reproActive by remember { mutableStateOf(OpLog.reproActive) }
     var exportDirText by remember { mutableStateOf(controller.settings.logExportDir) }
+
+    // SAF tree picker: lets the user pick any visible folder (Downloads, Drive,
+    // a USB mount) for exports and keeps the persistable permission across runs.
+    val safPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+            )
+        }
+        exportDirText = uri.toString()
+        controller.setLogExportDir(uri.toString())
+        status = uri.toString()
+    }
 
     val logs by AppLog.flow.collectAsState()
     val crash by produceState(initialValue = null as CrashStats.Summary?, context) {
@@ -139,19 +155,14 @@ fun LogViewerPage(pad: PaddingValues) {
                             text = stringResource(R.string.log_export),
                             onClick = {
                                 scope.launch(Dispatchers.IO) {
-                                    val dir = resolveExportDir(context, controller.settings.logExportDir)
                                     val file = summary.lastFile
-                                    val result = runCatching {
-                                        if (dir == null || file == null) error("no dir")
-                                        dir.mkdirs()
-                                        file.copyTo(File(dir, file.name), overwrite = true)
-                                    }
-                                    status = if (result.isSuccess) {
-                                        context.getString(R.string.log_exported) +
-                                            " · " + (dir?.absolutePath ?: "")
-                                    } else {
-                                        context.getString(R.string.log_failed)
-                                    }
+                                    val result = AppLog.exportToConfigured(
+                                        context,
+                                        controller.settings.logExportDir,
+                                        file?.name ?: "crash.txt",
+                                        file?.readText().orEmpty(),
+                                    )
+                                    status = result ?: context.getString(R.string.log_failed)
                                 }
                             },
                         )
@@ -206,10 +217,13 @@ fun LogViewerPage(pad: PaddingValues) {
                             text = stringResource(R.string.log_export),
                             onClick = {
                                 scope.launch(Dispatchers.IO) {
-                                    val dir = resolveExportDir(context, controller.settings.logExportDir)
-                                    val file = AppLog.export(dir)
-                                    status = file?.absolutePath
-                                        ?: context.getString(R.string.log_failed)
+                                    val result = AppLog.exportToConfigured(
+                                        context,
+                                        controller.settings.logExportDir,
+                                        AppLog.exportFileName(),
+                                        AppLog.exportText(),
+                                    )
+                                    status = result ?: context.getString(R.string.log_failed)
                                 }
                             },
                         )
@@ -237,6 +251,10 @@ fun LogViewerPage(pad: PaddingValues) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        TextButton(
+                            text = stringResource(R.string.log_export_pick_dir),
+                            onClick = { safPicker.launch(Intent.ACTION_OPEN_DOCUMENT_TREE) },
+                        )
                         TextButton(
                             text = stringResource(R.string.log_save),
                             onClick = {
@@ -351,7 +369,6 @@ private fun LogRow(entry: AppLog.Entry, format: SimpleDateFormat) {
             fontSize = 11.sp,
             fontFamily = FontFamily.Monospace,
             color = MiuixTheme.colorScheme.onSurface,
-            maxLines = 3,
             modifier = Modifier.weight(1f),
         )
     }

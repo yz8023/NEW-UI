@@ -507,10 +507,16 @@ fun CardSlice(
         glass?.liquid != null -> {
             val shape = rememberSliceShape(position, radius)
             val tuning = LocalGlassTuning.current
+            // The lens effect only accepts corner-based shapes; give it the same
+            // corner radii as the slice silhouette and keep the real slice shape
+            // for clipping, so the glass keeps its continuous-curvature outline.
+            val lensShape = remember(position, radius) {
+                RoundedCornerShape(top, top, bottom, bottom)
+            }
             Modifier
                 .liquidGlassOver(
                     backdrop = glass.liquid.sampled,
-                    shape = { shape },
+                    shape = { lensShape },
                     tint = base,
                     blurRadius = tuning.blurRadius,
                     refractionHeight = tuning.refractionHeightDp.dp,

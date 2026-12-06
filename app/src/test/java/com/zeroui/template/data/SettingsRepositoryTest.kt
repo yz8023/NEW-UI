@@ -50,8 +50,8 @@ class SettingsRepositoryTest {
 
         val repository = SettingsRepository(storage) { cause = it }
 
-        // Corruption falls back to defaults, then the one-time v6 chrome pass runs.
-        assertEquals(AppSettings().migratedChrome(), repository.settings.value)
+        // Corruption falls back to defaults, then the one-time migration passes run.
+        assertEquals(AppSettings().migratedChrome().migratedScale(), repository.settings.value)
         assertEquals("{broken", storage.backup)
         assertTrue(cause != null)
     }

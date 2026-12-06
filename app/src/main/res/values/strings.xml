@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">ZeroUI</string>
+    <string name="app_name" translatable="false">NEW UI</string>
     <string name="about">About</string>
     <string name="about_sub">Version and open source information</string>
     <string name="action_checking">Checking</string>
@@ -15,6 +15,20 @@
     <string name="app_log">App log</string>
     <string name="app_log_sub">Save crash logs in the app data directory</string>
     <string name="app_settings">App settings</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_no_results">No settings match your search</string>
+    <string name="references_title">Referenced projects</string>
+    <string name="references_sub">Projects this app is built on or directly references</string>
+    <string name="reference_role_base">Base project</string>
+    <string name="reference_role_style">Style reference</string>
+    <string name="contributor_role_original_author">Original author</string>
+    <string name="contributor_wall_hint">Pinch to zoom, drag to pan; tap an avatar to open the profile</string>
+    <string name="log_export_pick_dir">Choose folder</string>
+    <string name="reference_purpose_zeroui">The Compose app template this project is based on: one codebase switching between Miuix and Material 3 styles.</string>
+    <string name="reference_purpose_sukisu">The contributor wall display on the About page is modelled on its contributor wall.</string>
+    <string name="reference_purpose_miuix">The Compose component library behind the Miuix style and its blur utilities.</string>
+    <string name="reference_purpose_backdrop">The backdrop sampling and blur/refraction effects behind the Liquid Glass surfaces.</string>
+    <string name="reference_purpose_shapes">The continuous-curvature shape library used by cards and glass surfaces.</string>
     <string name="appearance">Appearance</string>
     <string name="apply_appearance">Apply appearance code</string>
     <string name="apply_appearance_action">Apply</string>
@@ -93,10 +107,10 @@
     <string name="haptics">Haptic feedback</string>
     <string name="haptics_sub">Vibrate on toggles, long presses, and reordering</string>
     <string name="hide_launcher_icon">Hide desktop icon</string>
-    <string name="hide_launcher_icon_confirm_msg">The launcher icon will be removed. Open the app again from the "Open ZeroUI" Quick Settings tile or system settings.</string>
+    <string name="hide_launcher_icon_confirm_msg">The launcher icon will be removed. Open the app again from the "Open NEW UI" Quick Settings tile or system settings.</string>
     <string name="hide_launcher_icon_do">Hide</string>
-    <string name="hide_launcher_icon_sub">Removes the launcher icon; add the "Open ZeroUI" Quick Settings tile first so you can still get back in</string>
-    <string name="quick_settings_tile">Open ZeroUI</string>
+    <string name="hide_launcher_icon_sub">Removes the launcher icon; add the "Open NEW UI" Quick Settings tile first so you can still get back in</string>
+    <string name="quick_settings_tile">Open NEW UI</string>
     <string name="quick_settings_tile_sub">Get back in after hiding the launcher icon</string>
     <string name="home_bg_blur">Background blur</string>
     <string name="home_bg_blur_light">Light</string>
@@ -299,7 +313,7 @@
     <string name="welcome_status_subtitle">Review the items below before continuing</string>
     <string name="welcome_status_title">Setup status</string>
     <string name="welcome_subtitle">A starting point for your next Android app</string>
-    <string name="welcome_title">Welcome to ZeroUI</string>
+    <string name="welcome_title">Welcome to NEW UI</string>
     <string name="wide_nav">Wide-screen navigation</string>
     <string name="wide_nav_bottom">Bottom bar</string>
     <string name="wide_nav_rail">Side rail</string>

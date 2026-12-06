@@ -132,7 +132,7 @@ object NetworkWallpaper {
             connection.readTimeout = ReadTimeout
             connection.requestMethod = "GET"
             connection.setRequestProperty("Accept", "application/json")
-            connection.setRequestProperty("User-Agent", "ZeroUI-Wallpaper/1.0")
+            connection.setRequestProperty("User-Agent", "NEW-UI-Wallpaper/1.0")
             connection.setRequestProperty("timestamp", timestampHeader())
             connection.connect()
             require(connection.responseCode in 200..299) { "HTTP ${connection.responseCode}" }
@@ -169,7 +169,7 @@ object NetworkWallpaper {
                 connection.instanceFollowRedirects = false
                 connection.requestMethod = "GET"
                 connection.setRequestProperty("Accept", "image/*")
-                connection.setRequestProperty("User-Agent", "ZeroUI-Wallpaper/1.0")
+                connection.setRequestProperty("User-Agent", "NEW-UI-Wallpaper/1.0")
                 connection.connect()
                 val code = connection.responseCode
                 if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {

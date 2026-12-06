@@ -1,8 +1,10 @@
 package com.zeroui.template.data
 
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import android.os.Process
+import android.provider.DocumentsContract
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -83,28 +85,61 @@ object AppLog {
         }
     }
 
+    /** Name of a fresh export file. */
+    fun exportFileName(): String =
+        "app-log-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.txt"
+
+    /** Full export text: header with device info plus every buffered entry. */
+    fun exportText(): String {
+        val header = buildString {
+            appendLine("NEW UI app log export")
+            appendLine("Time: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}")
+            appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
+            appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+            appendLine()
+        }
+        return header + snapshot().joinToString("") { entry ->
+            val time = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date(entry.time))
+            "$time ${entry.level.label} ${entry.tag}: ${entry.message}\n"
+        }
+    }
+
     /** Writes the buffered log to [target] (or the default export folder). */
     fun export(target: File? = null): File? {
         val dir = target ?: directory ?: return null
         return runCatching {
             dir.mkdirs()
-            val file = File(
-                dir,
-                "app-log-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.txt",
-            )
-            val header = buildString {
-                appendLine("ZeroUI app log export")
-                appendLine("Time: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}")
-                appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
-                appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
-                appendLine()
-            }
-            val body = snapshot().joinToString("") { entry ->
-                val time = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date(entry.time))
-                "$time ${entry.level.label} ${entry.tag}: ${entry.message}\n"
-            }
-            file.writeText(header + body)
+            val file = File(dir, exportFileName())
+            file.writeText(exportText())
             file
+        }.getOrNull()
+    }
+
+    /** Creates [name] with [content] inside the SAF tree [treeUri]. */
+    fun exportToTree(context: Context, treeUri: Uri, name: String, content: String): Uri? =
+        runCatching {
+            val doc = DocumentsContract.createDocument(
+                context.contentResolver, treeUri, "text/plain", name
+            ) ?: return@runCatching null
+            context.contentResolver.openOutputStream(doc)?.use { it.write(content.toByteArray()) }
+            doc
+        }.getOrNull()
+
+    /**
+     * Exports [content] as [name] under the configured directory: a SAF tree uri
+     * (content://…) is written through the DocumentsProvider, anything else is a
+     * filesystem path resolved by [resolveExportDir]. Returns the written location.
+     */
+    fun exportToConfigured(context: Context, configured: String, name: String, content: String): String? {
+        val trimmed = configured.trim()
+        if (trimmed.startsWith("content://")) {
+            val uri = Uri.parse(trimmed)
+            return exportToTree(context, uri, name, content)?.toString()
+        }
+        val dir = resolveExportDir(context, trimmed) ?: return null
+        return runCatching {
+            dir.mkdirs()
+            File(dir, name).writeText(content).absolutePath
         }.getOrNull()
     }
 }
@@ -157,7 +192,7 @@ object OpLog {
         )
         runCatching {
             file.writeText(
-                "ZeroUI repro session\n" +
+                "NEW UI repro session\n" +
                     "Start: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}\n" +
                     "Device: ${Build.MANUFACTURER} ${Build.MODEL} / SDK ${Build.VERSION.SDK_INT}\n" +
                     "\n--- operations ---\n",
