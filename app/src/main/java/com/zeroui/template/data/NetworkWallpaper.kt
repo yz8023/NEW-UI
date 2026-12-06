@@ -88,9 +88,17 @@ object NetworkWallpaper {
             val file = File(context.cacheDir, "wallpaper_download.tmp")
             try {
                 // Callers show a toast on null; a failed download (HTTP error,
-                // empty body, junk payload) must never escape as a crash.
+                // empty body, junk payload) must never escape as a crash. The
+                // reason lands in the app log so failures are diagnosable.
                 val downloaded = runCatching { download(URL(url.trim()), file) }
-                if (downloaded.isFailure) null else HomeBackground.importWallpaper(context, file, keep)
+                    .onFailure { OpLog.record("wallpaper download failed: ${it.message}") }
+                if (downloaded.isFailure) {
+                    null
+                } else {
+                    runCatching { HomeBackground.importWallpaper(context, file, keep) }
+                        .onFailure { OpLog.record("wallpaper decode failed: ${it.message}") }
+                        .getOrNull()
+                }
             } finally {
                 file.delete()
             }
@@ -177,7 +185,14 @@ object NetworkWallpaper {
                 if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                     val location = connection.getHeaderField("Location")
                         ?: error("redirect without location")
-                    current = URL(current, location)
+                    // Random-wallpaper APIs redirect in odd shapes: protocol-
+                    // relative ("//host/img") and absolute paths both appear.
+                    current = when {
+                        location.startsWith("//") -> URL("$current".substringBefore("//") + location)
+                        location.startsWith("http") -> URL(location)
+                        else -> URL(current, location)
+                    }
+                    OpLog.record("wallpaper redirect -> ${current.host}")
                     return@repeat
                 }
                 require(code in 200..299) { "HTTP $code" }

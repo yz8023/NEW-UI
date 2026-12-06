@@ -37,6 +37,12 @@ data class AppSettings(
     val glassBorderAlpha: Float = 1f,
     val glassVibrancy: Boolean = true,
     val glassChromatic: Boolean = true,
+    /** Micro-dye of the theme colour into glass surfaces (0..0.5). */
+    val glassPrimaryMix: Float = 0.12f,
+    /** Press feedback strength; scale 1f = off. */
+    val pressFeedbackScale: Float = 0.96f,
+    /** Shake feedback on rejected interactions. */
+    val shakeFeedback: Boolean = true,
     val reboundDamping: Int = 50,
     val predictiveBack: PredictiveBackMode = PredictiveBackMode.Custom,
     val iconStyle: SettingIconStyle = SettingIconStyle.Filled,
@@ -119,6 +125,9 @@ fun AppSettings.withDefaultAppearance(): AppSettings {
         glassBorderAlpha = defaults.glassBorderAlpha,
         glassVibrancy = defaults.glassVibrancy,
         glassChromatic = defaults.glassChromatic,
+        glassPrimaryMix = defaults.glassPrimaryMix,
+        pressFeedbackScale = defaults.pressFeedbackScale,
+        shakeFeedback = defaults.shakeFeedback,
         reboundDamping = defaults.reboundDamping,
         predictiveBack = defaults.predictiveBack,
         iconStyle = defaults.iconStyle,

@@ -61,9 +61,11 @@ fun LiquidToggle(
     // refracts the page background without each call site threading it through.
     val backdrop = backdrop ?: LocalCardGlass.current?.liquid
     val accentColor = MiuixTheme.colorScheme.primary
-    val trackColor =
-        if (!LocalIsDark.current) Color(0xFF787878).copy(0.2f)
-        else Color(0xFF787880).copy(0.36f)
+    // Palette-derived track greys instead of hard-coded values that clash
+    // with custom colour schemes.
+    val trackColor = MiuixTheme.colorScheme.onSurface.copy(
+        alpha = if (!LocalIsDark.current) 0.18f else 0.30f,
+    )
 
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr

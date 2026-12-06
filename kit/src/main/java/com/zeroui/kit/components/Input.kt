@@ -148,22 +148,17 @@ fun TextField(
     cursorBrush: Brush = SolidColor(TextFieldDefaults.textFieldColors().borderColor),
 ) {
     if (!isMaterial()) {
-        // On a glass card the field stays transparent so the card's
-        // refraction shows through instead of a dyed slab inside the card.
-        val inGlass = LocalCardGlass.current != null
+        // No inner dye in any style: fields sit on the card surface itself
+        // (reference behaviour), the label keeps the palette's summary colour.
         MiuixTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = modifier,
             insideMargin = insideMargin,
-            colors = if (inGlass) {
-                TextFieldDefaults.textFieldColors(
-                    backgroundColor = Color.Transparent,
-                    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            } else {
-                TextFieldDefaults.textFieldColors()
-            },
+            colors = TextFieldDefaults.textFieldColors(
+                backgroundColor = Color.Transparent,
+                labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            ),
             cornerRadius = cornerRadius,
             label = label,
             useLabelAsPlaceholder = useLabelAsPlaceholder,
@@ -230,22 +225,17 @@ fun TextField(
     cursorBrush: Brush = SolidColor(TextFieldDefaults.textFieldColors().borderColor),
 ) {
     if (!isMaterial()) {
-        // On a glass card the field stays transparent so the card's
-        // refraction shows through instead of a dyed slab inside the card.
-        val inGlass = LocalCardGlass.current != null
+        // No inner dye in any style: fields sit on the card surface itself
+        // (reference behaviour), the label keeps the palette's summary colour.
         MiuixTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = modifier,
             insideMargin = insideMargin,
-            colors = if (inGlass) {
-                TextFieldDefaults.textFieldColors(
-                    backgroundColor = Color.Transparent,
-                    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            } else {
-                TextFieldDefaults.textFieldColors()
-            },
+            colors = TextFieldDefaults.textFieldColors(
+                backgroundColor = Color.Transparent,
+                labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            ),
             cornerRadius = cornerRadius,
             label = label,
             useLabelAsPlaceholder = useLabelAsPlaceholder,

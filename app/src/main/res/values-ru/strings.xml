@@ -454,4 +454,15 @@
     <string name="log_exported">Экспортировано</string>
     <string name="log_failed">Ошибка экспорта</string>
     <string name="ui_style_liquid">Жидкое стекло</string>
+    <string name="glass_param_primary_mix">Окраска темы</string>
+    <string name="glass_param_primary_mix_sub">Насколько сильно цвет темы подкрашивает стекло</string>
+    <string name="hide_launcher_mode">Способ скрытия</string>
+    <string name="hide_launcher_mode_plain">Обычное</string>
+    <string name="hide_launcher_mode_plain_sub">Скрыть сразу; открыть приложение для возврата</string>
+    <string name="hide_launcher_mode_tile">Через плитку</string>
+    <string name="hide_launcher_mode_tile_sub">Сначала добавить плитку в шторку, потом скрыть</string>
+    <string name="setting_press_feedback">Отклик нажатия</string>
+    <string name="setting_press_feedback_sub">Кнопки слегка сжимаются при нажатии</string>
+    <string name="setting_shake_feedback">Тряска</string>
+    <string name="setting_shake_feedback_sub">Отклонённые действия трясутся вместо закрытия</string>
 </resources>

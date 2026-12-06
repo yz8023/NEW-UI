@@ -82,6 +82,9 @@ import com.zeroui.template.data.NetworkWallpaper
 import com.zeroui.template.data.ShareLink
 import com.zeroui.template.data.SystemWallpaper
 import com.zeroui.kit.theme.isMaterial
+import com.zeroui.kit.motion.impactShake
+import com.zeroui.kit.components.TextButton
+import androidx.compose.ui.text.style.TextOverflow
 import com.zeroui.kit.glass.isLiquidGlassSupported
 import com.zeroui.kit.components.Badge
 import com.zeroui.kit.components.PreferenceIcon
@@ -317,6 +320,9 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                     WallpaperSource.Network -> {
                         var urlText by remember { mutableStateOf(controller.wallpaperUrl) }
                         var busy by remember { mutableStateOf(false) }
+                        // Failure page effect: a failed fetch leaves a visible
+                        // state with a retry action instead of only a toast.
+                        var lastFailedUrl by remember { mutableStateOf<String?>(null) }
 
                         // Applies a resolved URL list. Every image lands in the
                         // history (so a favourite can be kept later); cached
@@ -403,7 +409,9 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                                 if (imported != null) {
                                     controller.setHomeBackground(imported)
                                     historyVersion++
+                                    lastFailedUrl = null
                                 } else {
+                                    lastFailedUrl = url
                                     toast(msgFailed)
                                 }
                             }
@@ -466,6 +474,39 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                                         fontSize = 12.sp,
                                         maxLines = 1,
                                         color = MiuixTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                        if (lastFailedUrl != null) {
+                            ListCard(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .impactShake(lastFailedUrl)
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    PreferenceIcon(SettingIcons.reset)
+                                    Spacer(Modifier.size(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(R.string.wallpaper_busy),
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MiuixTheme.colorScheme.onSurface,
+                                        )
+                                        Text(
+                                            text = lastFailedUrl.orEmpty(),
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        )
+                                    }
+                                    TextButton(
+                                        text = stringResource(R.string.retry),
+                                        onClick = { applyPreset(lastFailedUrl.orEmpty()) },
                                     )
                                 }
                             }
@@ -654,6 +695,13 @@ private fun HistoryCard(
             val ratio = minOf(configuration.screenWidthDp, configuration.screenHeightDp).toFloat() /
                 maxOf(configuration.screenWidthDp, configuration.screenHeightDp).toFloat()
             val listState = rememberLazyListState()
+            // The selected wallpaper sits in the middle of the strip, not up
+            // front: whenever the selection changes the strip scrolls it to
+            // the centred focus slot.
+            LaunchedEffect(current, history.size) {
+                val index = history.indexOfFirst { it.name == current }
+                if (index >= 0) listState.animateScrollToItem(index)
+            }
             // The card nearest the middle of the strip is the focused one;
             // sliding the strip moves the focus, and only the focused card
             // lifts out of the stack.

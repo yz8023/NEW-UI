@@ -15,10 +15,22 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import com.zeroui.kit.theme.ProvideContentColor
+import com.zeroui.kit.motion.LocalPressFeedbackScale
+import com.zeroui.kit.motion.pressScale
 import com.zeroui.kit.glass.LocalCardGlass
 import com.zeroui.kit.glass.LocalGlassTuning
 import com.zeroui.kit.glass.blurRadius
 import com.zeroui.kit.glass.liquidGlassOver
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.zeroui.kit.theme.isMaterial
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.IconButtonDefaults
@@ -59,41 +71,45 @@ fun Button(
         } else {
             ButtonDefaults.buttonColors()
         }
-        // Secondary buttons refract the shell backdrop on liquid glass instead
-        // of dropping a solid slab, matching how cards render in that style.
-        val liquid = if (variant == ButtonVariant.Secondary && !containerColor.isSpecified) {
-            LocalCardGlass.current?.liquid
-        } else {
-            null
-        }
-        val glassModifier = if (liquid != null) {
-            val tuning = LocalGlassTuning.current
-            modifier.liquidGlassOver(
-                backdrop = liquid.sampled,
-                shape = { RoundedCornerShape(cornerRadius) },
-                tint = base.color,
-                blurRadius = tuning.blurRadius,
-                refractionHeight = tuning.refractionHeightDp.dp,
-                refractionAmount = tuning.refractionAmountDp.dp,
-                intensity = 1f,
-                vibrancy = tuning.vibrancy,
-                chromaticAberration = tuning.chromaticAberration,
-                tintAlpha = tuning.tintAlpha,
-                highlightAlpha = tuning.borderAlpha,
-                shadow = null,
-            )
-        } else {
-            modifier
+        // Glass buttons (reference style): secondary refracts the backdrop
+        // neutral, primary carries a light primary dye — tinted glass, never a
+        // solid slab. Press weight comes from pressScale, no ripple.
+        val liquid = if (!containerColor.isSpecified) LocalCardGlass.current?.liquid else null
+        if (liquid != null) {
+            val interaction = remember { MutableInteractionSource() }
+            Row(
+                modifier = modifier
+                    .pressScale(interaction, LocalPressFeedbackScale.current, enabled)
+                    .glassButton(variant, cornerRadius)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        enabled = enabled,
+                        onClick = onClick,
+                    )
+                    .defaultMinSize(minWidth = minWidth, minHeight = minHeight)
+                    .padding(insideMargin),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val scheme = MiuixTheme.colorScheme
+                ProvideContentColor(
+                    if (variant == ButtonVariant.Primary) scheme.onPrimary else scheme.onSurface,
+                ) {
+                    content()
+                }
+            }
+            return
         }
         MiuixButton(
             onClick = onClick,
-            modifier = glassModifier,
+            modifier = modifier,
             enabled = enabled,
             cornerRadius = cornerRadius,
             minWidth = minWidth,
             minHeight = minHeight,
             colors = base.copy(
-                color = if (liquid != null) Color.Transparent else containerColor.takeOrElse { base.color },
+                color = containerColor.takeOrElse { base.color },
                 contentColor = contentColor.takeOrElse { base.contentColor },
             ),
             insideMargin = insideMargin,
@@ -148,6 +164,38 @@ fun TextButton(
             ButtonDefaults.textButtonColorsPrimary()
         } else {
             ButtonDefaults.textButtonColors()
+        }
+        val liquid = if (!containerColor.isSpecified) LocalCardGlass.current?.liquid else null
+        if (liquid != null) {
+            val interaction = remember { MutableInteractionSource() }
+            val scheme = MiuixTheme.colorScheme
+            Row(
+                modifier = modifier
+                    .heightIn(min = minHeight)
+                    .pressScale(interaction, LocalPressFeedbackScale.current, enabled)
+                    .glassButton(variant, cornerRadius)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        enabled = enabled,
+                        onClick = onClick,
+                    )
+                    .defaultMinSize(minWidth = minWidth)
+                    .padding(insideMargin),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = text,
+                    style = textStyle ?: MiuixTheme.textStyles.main,
+                    color = contentColor.takeOrElse {
+                        if (variant == ButtonVariant.Primary) scheme.onPrimary else scheme.onSurface
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            return
         }
         MiuixTextButton(
             text = text,
@@ -236,4 +284,35 @@ fun IconButton(
     } else {
         MaterialIconButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
     }
+}
+
+/**
+ * Glass surface for buttons: secondary neutral, primary lightly dyed with
+ * the theme colour (adjustable micro-mix through [GlassTuning.primaryMix]).
+ */
+@Composable
+private fun Modifier.glassButton(variant: ButtonVariant, cornerRadius: Dp): Modifier {
+    val liquid = LocalCardGlass.current?.liquid ?: return this
+    val tuning = LocalGlassTuning.current
+    val scheme = MiuixTheme.colorScheme
+    val tint = if (variant == ButtonVariant.Primary) scheme.primary else scheme.surface
+    val tintAlpha = if (variant == ButtonVariant.Primary) {
+        (0.30f + tuning.primaryMix).coerceAtMost(0.55f)
+    } else {
+        tuning.tintAlpha
+    }
+    return liquidGlassOver(
+        backdrop = liquid.sampled,
+        shape = { RoundedCornerShape(cornerRadius) },
+        tint = tint,
+        blurRadius = tuning.blurRadius,
+        refractionHeight = tuning.refractionHeightDp.dp,
+        refractionAmount = tuning.refractionAmountDp.dp,
+        intensity = 1f,
+        vibrancy = tuning.vibrancy,
+        chromaticAberration = tuning.chromaticAberration,
+        tintAlpha = tintAlpha,
+        highlightAlpha = tuning.borderAlpha,
+        shadow = null,
+    )
 }

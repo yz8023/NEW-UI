@@ -454,4 +454,15 @@
     <string name="log_exported">已导出</string>
     <string name="log_failed">导出失败</string>
     <string name="ui_style_liquid">液态玻璃</string>
+    <string name="glass_param_primary_mix">主题染色</string>
+    <string name="glass_param_primary_mix_sub">主题色渗入玻璃的程度</string>
+    <string name="hide_launcher_mode">隐藏方式</string>
+    <string name="hide_launcher_mode_plain">普通隐藏</string>
+    <string name="hide_launcher_mode_plain_sub">直接隐藏图标，重新打开应用即可恢复</string>
+    <string name="hide_launcher_mode_tile">磁贴控制</string>
+    <string name="hide_launcher_mode_tile_sub">先将开关添加到控制中心磁贴，再隐藏</string>
+    <string name="setting_press_feedback">点击反馈</string>
+    <string name="setting_press_feedback_sub">按压时按钮轻微收缩</string>
+    <string name="setting_shake_feedback">抖动反馈</string>
+    <string name="setting_shake_feedback_sub">不可关闭的操作以抖动提示，需点击确认或取消</string>
 </resources>

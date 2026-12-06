@@ -1,5 +1,13 @@
 package com.zeroui.template.data
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import android.content.Context
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -105,21 +113,57 @@ class SettingsRepository(
 
     val settings: StateFlow<AppSettings> = state.asStateFlow()
 
+    /**
+     * Live sliders commit every frame, so writes are coalesced: outside the
+     * quiet window the write lands synchronously (persist-once semantics the
+     * tests rely on), inside it the latest value trails once the window ends.
+     */
+    private val writeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private companion object {
+        const val WriteQuietMs = 250L
+    }
+    private val writeLock = Any()
+    private var lastWriteAt = 0L
+    private var pendingWrite: String? = null
+    private var trailing: Job? = null
+
     /** Applies [transform] and persists the result. */
     fun update(transform: (AppSettings) -> AppSettings) {
         val previous = state.value
         val next = state.updateAndGet(transform)
         if (next == previous) return
         // Breadcrumb every settings change so a bug report shows what the
-        // user actually touched right before it happened, then persist once.
-        // A tick that changes nothing must not re-encode and re-write storage:
-        // the settings screens drag sliders continuously and every redundant
-        // write is disk work on the frame path.
+        // user actually touched right before it happened.
         changedSettings(previous, next).forEach { OpLog.record("setting $it") }
-        storage.write(SettingsCodec.encode(next))
+        val encoded = SettingsCodec.encode(next)
+        synchronized(writeLock) {
+            val now = System.currentTimeMillis()
+            val quiet = now - lastWriteAt
+            if (quiet >= WriteQuietMs) {
+                lastWriteAt = now
+                pendingWrite = null
+                runCatching { storage.write(encoded) }
+            } else {
+                pendingWrite = encoded
+                if (trailing?.isActive != true) {
+                    trailing = writeScope.launch {
+                        delay(WriteQuietMs - quiet)
+                        synchronized(writeLock) {
+                            val toWrite = pendingWrite
+                            if (toWrite != null) {
+                                pendingWrite = null
+                                lastWriteAt = System.currentTimeMillis()
+                                runCatching { storage.write(toWrite) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
-    /** Restores every appearance value. */
+        /** Restores every appearance value. */
     fun resetAppearance() {
         update { it.withDefaultAppearance() }
     }

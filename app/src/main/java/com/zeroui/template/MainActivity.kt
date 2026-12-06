@@ -10,6 +10,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.Box
+import com.zeroui.kit.components.GlassDialogHost
+import com.zeroui.kit.motion.LocalPressFeedbackScale
+import com.zeroui.kit.motion.LocalShakeFeedback
+import com.zeroui.kit.components.LocalGlassDialogHost
 import com.zeroui.kit.components.HighRefreshRateEffect
 import com.zeroui.kit.components.LocalCardAlpha
 import com.zeroui.kit.components.LocalRefreshRatePreference
@@ -95,18 +100,30 @@ class MainActivity : ComponentActivity() {
                             borderAlpha = settings.extras.dockTuning.borderAlpha,
                             vibrancy = settings.extras.dockTuning.vibrancy,
                             chromaticAberration = settings.extras.dockTuning.chromaticAberration,
+                            primaryMix = settings.glassPrimaryMix,
                         ).clamped(),
+                        LocalPressFeedbackScale provides settings.pressFeedbackScale,
+                        LocalShakeFeedback provides settings.shakeFeedback,
                     ) {
+                        val glassDialogHost = remember { GlassDialogHost() }
                         ShellGlassHost(
                             page = pageBackground,
                             liquidEnabled = settings.glassMode == GlassMode.Liquid &&
                                 isLiquidGlassSupported(),
                             frostedEnabled = settings.glassMode == GlassMode.Frosted,
                         ) {
-                            AppRoot(
-                                welcomeCompleted = settings.welcomeCompleted,
-                                pageTransition = settings.extras.pageTransition,
-                            )
+                            // Same-window overlay root: glass dialogs and bottom
+                            // sheets must live in THIS window or their backdrop
+                            // sampling degrades to a tint.
+                            CompositionLocalProvider(LocalGlassDialogHost provides glassDialogHost) {
+                                Box {
+                                    AppRoot(
+                                        welcomeCompleted = settings.welcomeCompleted,
+                                        pageTransition = settings.extras.pageTransition,
+                                    )
+                                    glassDialogHost.items.forEach { it() }
+                                }
+                            }
                         }
                     }
                 }

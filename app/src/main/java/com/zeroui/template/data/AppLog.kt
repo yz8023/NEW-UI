@@ -95,15 +95,24 @@ object AppLog {
      * are what make an export actually analyzable. Empty when logcat refuses
      * (some rooted setups restrict it).
      */
-    fun logcatTail(lines: Int = 300): String = runCatching {
+    fun logcatTail(lines: Int = 2000): String = runCatching {
         val pid = Process.myPid()
-        val process = ProcessBuilder("logcat", "-d", "-v", "time", "--pid=$pid", "-t", lines.toString())
+        // main+system+crash buffers, thread time format: the export must show
+        // the whole picture (crashes live in their own buffer).
+        val process = ProcessBuilder(
+            "logcat", "-d", "-v", "threadtime",
+            "-b", "main", "-b", "system", "-b", "crash",
+            "--pid=$pid", "-t", lines.toString(),
+        )
             .redirectErrorStream(true)
             .start()
         process.inputStream.bufferedReader().use { it.readText() }.trim()
     }.getOrDefault("").ifEmpty {
         runCatching {
-            ProcessBuilder("logcat", "-d", "-v", "time", "-t", lines.toString())
+            ProcessBuilder(
+                "logcat", "-d", "-v", "threadtime",
+                "-b", "main", "-b", "system", "-b", "crash", "-t", lines.toString(),
+            )
                 .redirectErrorStream(true)
                 .start()
                 .inputStream.bufferedReader().use { it.readText() }.trim()

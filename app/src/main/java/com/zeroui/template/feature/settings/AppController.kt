@@ -37,6 +37,9 @@ class AppController(
     val glassBorderAlpha: Float get() = settings.glassBorderAlpha
     val glassVibrancy: Boolean get() = settings.glassVibrancy
     val glassChromatic: Boolean get() = settings.glassChromatic
+    val glassPrimaryMix: Float get() = settings.glassPrimaryMix
+    val pressFeedbackScale: Float get() = settings.pressFeedbackScale
+    val shakeFeedback: Boolean get() = settings.shakeFeedback
     val reboundDamping: Int get() = settings.reboundDamping
     val wallpaperSource: WallpaperSource get() = settings.wallpaperSource
     val wallpaperUrl: String get() = settings.wallpaperUrl
@@ -66,6 +69,9 @@ class AppController(
     fun setGlassBorderAlpha(value: Float) = update { it.copy(glassBorderAlpha = value) }
     fun setGlassVibrancy(value: Boolean) = update { it.copy(glassVibrancy = value) }
     fun setGlassChromatic(value: Boolean) = update { it.copy(glassChromatic = value) }
+    fun setGlassPrimaryMix(value: Float) = update { it.copy(glassPrimaryMix = value.coerceIn(0f, 0.5f)) }
+    fun setPressFeedbackScale(value: Float) = update { it.copy(pressFeedbackScale = value.coerceIn(1f, 0.92f)) }
+    fun setShakeFeedback(value: Boolean) = update { it.copy(shakeFeedback = value) }
     fun setReboundDamping(value: Int) = update { it.copy(reboundDamping = value) }
     fun setWallpaperSource(value: WallpaperSource) = update { it.copy(wallpaperSource = value) }
     fun setWallpaperUrl(value: String) = update { it.copy(wallpaperUrl = value) }

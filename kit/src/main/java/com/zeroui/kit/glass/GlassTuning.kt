@@ -21,6 +21,8 @@ data class GlassTuning(
     val borderAlpha: Float = 1f,
     val vibrancy: Boolean = true,
     val chromaticAberration: Boolean = true,
+    /** How much the theme colour tints the glass; 0 is neutral. */
+    val primaryMix: Float = 0.12f,
 ) {
     /** Values coerced into the settings ranges; NaN falls back to the default. */
     fun clamped(): GlassTuning = GlassTuning(
@@ -31,6 +33,7 @@ data class GlassTuning(
         borderAlpha = clampedOrDefault(borderAlpha, 0f, 1f, Default.borderAlpha),
         vibrancy = vibrancy,
         chromaticAberration = chromaticAberration,
+        primaryMix = clampedOrDefault(primaryMix, 0f, 0.5f, Default.primaryMix),
     )
 
     companion object {

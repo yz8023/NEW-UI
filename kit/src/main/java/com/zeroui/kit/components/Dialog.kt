@@ -29,12 +29,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.tween
+import com.zeroui.kit.motion.LocalShakeFeedback
+import com.zeroui.kit.motion.reboundDampingRatio
+import com.zeroui.kit.motion.impactShake
 import com.zeroui.kit.R
 import com.zeroui.kit.glass.LocalCardGlass
 import com.zeroui.kit.glass.LocalGlassTuning
@@ -45,11 +58,91 @@ import com.zeroui.kit.theme.LocalDialogPosition
 import com.zeroui.kit.theme.ProvideContentColor
 import com.zeroui.kit.theme.isMaterial
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import androidx.compose.material3.Text as MaterialText
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowBottomSheet as MiuixWindowBottomSheet
 import top.yukonga.miuix.kmp.window.WindowDialog as MiuixWindowDialog
+
+
+/**
+ * Hoists full-window overlays (dialogs, bottom sheets) to the app root, so
+ * they render in the SAME window as the glass backdrop — a Compose `Dialog`
+ * opens its own window and cannot sample layers recorded in the main window,
+ * which would degrade glass to a flat tint (ported from the reference
+ * project's GlassDialogHost).
+ */
+class GlassDialogHost {
+    val items = mutableStateListOf<@Composable () -> Unit>()
+
+    fun push(overlay: @Composable () -> Unit) {
+        items.add(overlay)
+    }
+
+    fun remove(overlay: @Composable () -> Unit) {
+        items.remove(overlay)
+    }
+}
+
+/** Host of same-window glass overlays; provided once at the app root. */
+val LocalGlassDialogHost = staticCompositionLocalOf { GlassDialogHost() }
+
+/**
+ * Renders [content] as a same-window overlay through [LocalGlassDialogHost]
+ * while [show] is true; [onDismissFinished] fires once the overlay left the
+ * host. Content is re-read every frame through rememberUpdatedState, so the
+ * overlay always sees current state.
+ */
+@Composable
+private fun GlassOverlayPresence(
+    show: Boolean,
+    onDismissFinished: (() -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    val host = LocalGlassDialogHost.current
+    var wasShown by remember { mutableStateOf(false) }
+    val finished by rememberUpdatedState(onDismissFinished)
+    val currentContent by rememberUpdatedState(content)
+    LaunchedEffect(show) {
+        if (show) {
+            wasShown = true
+        } else if (wasShown) {
+            wasShown = false
+            finished?.invoke()
+        }
+    }
+    if (!show) return
+    DisposableEffect(Unit) {
+        val overlay: @Composable () -> Unit = { currentContent() }
+        host.push(overlay)
+        onDispose { host.remove(overlay) }
+    }
+}
+
+/** Dimmed dismiss scrim for same-window overlays. */
+@Composable
+private fun Modifier.overlayScrim(enabled: Boolean, onReject: () -> Unit): Modifier =
+    this.clickable(
+        interactionSource = remember { MutableInteractionSource() },
+        indication = null,
+        enabled = enabled,
+        onClick = onReject,
+    )
+
+private class OverlayShake { var trigger by mutableStateOf<Any?>(null) }
+
+/** Entrance scale/alpha for glass windows. */
+@Composable
+private fun rememberWindowEntrance(): Pair<Animatable<Float, *>, Animatable<Float, *>> {
+    val scale = remember { Animatable(0.88f) }
+    val alpha = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        launch { alpha.animateTo(1f, tween(180)) }
+        launch { scale.animateTo(1f, spring(reboundDampingRatio(0.7f, 0.5f), 320f, 0.63f)) }
+    }
+    return scale to alpha
+}
 
 /** Dialog controlled by [show]; [onDismissFinished] runs after the exit animation. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,70 +152,86 @@ fun WindowDialog(
     modifier: Modifier = Modifier,
     title: String? = null,
     summary: String? = null,
+    dismissible: Boolean = true,
     onDismissRequest: (() -> Unit)? = null,
     onDismissFinished: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     if (!isMaterial()) {
         val liquid = LocalCardGlass.current?.liquid
-        if (liquid == null) {
-            // Explicit theme colors: the library defaults do not follow the
-            // custom palette, which left dialogs stuck on stock white.
-            MiuixWindowDialog(
-                show = show,
-                modifier = modifier,
-                title = title,
-                titleColor = MiuixTheme.colorScheme.onSurface,
-                summary = summary,
-                summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                backgroundColor = MiuixTheme.colorScheme.surface,
-                onDismissRequest = onDismissRequest,
-                onDismissFinished = onDismissFinished,
-                largeScreen = if (LocalDialogPosition.current == DialogPosition.Center) true else null,
-                content = {
-                    HighRefreshRateEffect()
-                    content()
-                },
-            )
+        val hostAvailable = liquid != null
+        if (hostAvailable) {
+            // Same-window glass overlay (reference implementation): a Compose
+            // Dialog window cannot sample the main window's backdrop, so the
+            // card would degrade to a tint. Rendered through the host at the
+            // app root instead.
+            val shake = remember { OverlayShake() }
+            val entrance = rememberWindowEntrance()
+            GlassOverlayPresence(show = show, onDismissFinished = onDismissFinished) {
+                var requestedClose by remember { mutableStateOf(false) }
+                BackHandler(enabled = !dismissible) { shake.trigger = System.nanoTime() }
+                Box(Modifier.fillMaxWidth()) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .overlayScrim(enabled = dismissible) { onDismissRequest?.invoke() },
+                    )
+                    Column(
+                        modifier = modifier
+                            .align(Alignment.Center)
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp)
+                            .graphicsLayer {
+                                scaleX = entrance.first.value
+                                scaleY = entrance.first.value
+                                alpha = entrance.second.value
+                            }
+                            .impactShake(if (LocalShakeFeedback.current) shake.trigger else null)
+                            .dialogGlass(24.dp)
+                            .padding(24.dp),
+                    ) {
+                        if (!title.isNullOrEmpty()) {
+                            MiuixText(
+                                text = title,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MiuixTheme.colorScheme.onSurface,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                        }
+                        if (!summary.isNullOrEmpty()) {
+                            MiuixText(
+                                text = summary,
+                                fontSize = 14.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                            Spacer(Modifier.height(14.dp))
+                        }
+                        ProvideContentColor(MiuixTheme.colorScheme.onSurface) {
+                            HighRefreshRateEffect()
+                            content()
+                        }
+                    }
+                }
+            }
             return
         }
-        // Liquid glass: the stock surface goes transparent and our own
-        // refracting card carries title, summary and content, so the whole
-        // dialog bends light like every other glass surface.
+        // Explicit theme colors: the library defaults do not follow the
+        // custom palette, which left dialogs stuck on stock white.
         MiuixWindowDialog(
             show = show,
             modifier = modifier,
-            backgroundColor = Color.Transparent,
+            title = title,
+            titleColor = MiuixTheme.colorScheme.onSurface,
+            summary = summary,
+            summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            backgroundColor = MiuixTheme.colorScheme.surface,
             onDismissRequest = onDismissRequest,
             onDismissFinished = onDismissFinished,
             largeScreen = if (LocalDialogPosition.current == DialogPosition.Center) true else null,
             content = {
                 HighRefreshRateEffect()
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .dialogGlass(24.dp)
-                        .padding(24.dp),
-                ) {
-                    if (!title.isNullOrEmpty()) {
-                        MiuixText(
-                            text = title,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MiuixTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                    }
-                    if (!summary.isNullOrEmpty()) {
-                        MiuixText(
-                            text = summary,
-                            fontSize = 14.sp,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                        Spacer(Modifier.height(14.dp))
-                    }
-                    content()
-                }
+                content()
             },
         )
         return
@@ -181,6 +290,7 @@ fun WindowBottomSheet(
     title: String? = null,
     startAction: @Composable (() -> Unit)? = null,
     endAction: @Composable (() -> Unit)? = null,
+    dismissible: Boolean = true,
     onDismissRequest: (() -> Unit)? = null,
     onDismissFinished: (() -> Unit)? = null,
     allowDismiss: Boolean = true,
@@ -188,79 +298,80 @@ fun WindowBottomSheet(
 ) {
     if (!isMaterial()) {
         val liquid = LocalCardGlass.current?.liquid
-        if (liquid == null) {
-            // Theme colors + a navigation-bar inset: without it the sheet
-            // content sits low and its buttons end up under the gesture area.
-            MiuixWindowBottomSheet(
-                show = show,
-                modifier = modifier,
-                title = title,
-                startAction = startAction,
-                endAction = endAction,
-                backgroundColor = MiuixTheme.colorScheme.surface,
-                onDismissRequest = onDismissRequest,
-                onDismissFinished = onDismissFinished,
-                allowDismiss = allowDismiss,
-            ) {
-                Column(modifier = Modifier.navigationBarsPadding()) {
-                    HighRefreshRateEffect()
-                    content()
+        if (liquid != null) {
+            // Same-window glass sheet: slides up through the app-root host so
+            // it refracts the real backdrop, lifted above the gesture area.
+            val shake = remember { OverlayShake() }
+            GlassOverlayPresence(show = show, onDismissFinished = onDismissFinished) {
+                BackHandler(enabled = !dismissible) { shake.trigger = System.nanoTime() }
+                Box(Modifier.fillMaxWidth()) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .overlayScrim(enabled = dismissible) { onDismissRequest?.invoke() },
+                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .impactShake(if (LocalShakeFeedback.current) shake.trigger else null)
+                            .dialogGlassSheet()
+                            .navigationBarsPadding()
+                            .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 28.dp),
+                    ) {
+                        HighRefreshRateEffect()
+                        if (title != null || startAction != null || endAction != null) {
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { startAction?.invoke() }
+                                if (title != null) {
+                                    MiuixText(
+                                        text = title,
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MiuixTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
+                                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { endAction?.invoke() }
+                            }
+                            Spacer(Modifier.height(14.dp))
+                        }
+                        ProvideContentColor(MiuixTheme.colorScheme.onSurface) {
+                            content()
+                        }
+                    }
                 }
             }
             return
         }
-        // Liquid glass sheet: transparent stock surface, our own refracting
-        // container holds the header and content, lifted well above the
-        // gesture area.
+        // Theme colors + a navigation-bar inset: without it the sheet
+        // content sits low and its buttons end up under the gesture area.
         MiuixWindowBottomSheet(
             show = show,
             modifier = modifier,
-            backgroundColor = Color.Transparent,
+            title = title,
+            startAction = startAction,
+            endAction = endAction,
+            backgroundColor = MiuixTheme.colorScheme.surface,
             onDismissRequest = onDismissRequest,
             onDismissFinished = onDismissFinished,
             allowDismiss = allowDismiss,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .dialogGlassSheet()
-                    .navigationBarsPadding()
-                    .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 28.dp),
-            ) {
+            Column(modifier = Modifier.navigationBarsPadding()) {
                 HighRefreshRateEffect()
-                if (title != null || startAction != null || endAction != null) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { startAction?.invoke() }
-                        if (title != null) {
-                            MiuixText(
-                                text = title,
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MiuixTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { endAction?.invoke() }
-                    }
-                    Spacer(Modifier.height(14.dp))
-                }
                 content()
             }
         }
         return
     }
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
+    // Basic state for the stock Material sheet.
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     var visible by remember { mutableStateOf(false) }
     val finished by rememberUpdatedState(onDismissFinished)
     LaunchedEffect(show) {
         if (show) {
             visible = true
         } else if (visible) {
-            // Leave the composition only after the slide down has played; dropping
-            // the sheet at once would cut the animation.
             sheetState.hide()
             visible = false
             finished?.invoke()
@@ -358,6 +469,7 @@ fun ManagedDialog(
         show = presence.show,
         title = title,
         summary = summary,
+        dismissible = dismissible,
         onDismissRequest = if (dismissible) ({ presence.dismiss() }) else null,
         onDismissFinished = { presence.finished() },
     ) {
@@ -377,6 +489,7 @@ fun ManagedBottomSheet(
     WindowBottomSheet(
         show = presence.show,
         title = title,
+        dismissible = dismissible,
         onDismissRequest = { presence.dismiss() },
         onDismissFinished = { presence.finished() },
         allowDismiss = dismissible,
@@ -413,10 +526,11 @@ fun ConfirmDialog(
     title: String,
     message: String,
     confirmText: String = stringResource(R.string.ok),
+    dismissible: Boolean = true,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    ManagedDialog(onDismiss = onDismiss, title = title, summary = message) {
+    ManagedDialog(onDismiss = onDismiss, title = title, summary = message, dismissible = dismissible) {
         DialogButtons(
             confirmText = confirmText,
             onConfirm = { close(onConfirm) },

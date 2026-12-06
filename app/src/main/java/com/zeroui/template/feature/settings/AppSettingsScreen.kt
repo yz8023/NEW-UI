@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import com.kyant.shapes.Capsule
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
+import com.zeroui.kit.motion.StaggeredReveal
 import com.zeroui.kit.components.ArrowPreference
 import com.zeroui.kit.components.Card
 import com.zeroui.kit.components.ConfirmDialog
@@ -220,6 +221,7 @@ fun AppSettingsPage(
     )
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = pad) {
         item {
+            StaggeredReveal(index = 0) {
             // Card wrap: the field inherits the same themed surface as every
             // other row, so it matches all three styles instead of floating raw.
             ListCard(RowCardModifier) {
@@ -260,6 +262,7 @@ fun AppSettingsPage(
                 },
                 )
             }
+                    }
         }
         // Cross-page results: the query also matches entries that live on the
         // theme, glass-intensity and home-background pages, so the search
@@ -268,6 +271,7 @@ fun AppSettingsPage(
             // stringResource calls must stay inside a composable scope, so the
             // whole hit computation lives in the item block.
             item {
+            StaggeredReveal(index = 1) {
                 val pageHits = SearchablePages.mapNotNull { page ->
                     val titles = page.keywords.map { stringResource(it) }
                     val count = titles.count { it.contains(q, ignoreCase = true) }
@@ -297,11 +301,13 @@ fun AppSettingsPage(
                         }
                     }
                 }
-            }
+                        }
+        }
         }
 
         if (q.isNotBlank() && !(showAppearance || showLanguage || showLog || showUpdate || showPrivacy || showOthers)) {
             item {
+            StaggeredReveal(index = 2) {
                 Text(
                     text = stringResource(R.string.settings_search_no_results),
                     modifier = Modifier
@@ -310,11 +316,15 @@ fun AppSettingsPage(
                     fontSize = 14.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
-            }
+                        }
+        }
         }
         if (showAppearance) {
-            item { SectionTitle(stringResource(R.string.appearance)) }
+            item {
+            StaggeredReveal(index = 3) { SectionTitle(stringResource(R.string.appearance))             }
+        }
         item {
+            StaggeredReveal(index = 4) {
             ListCard(RowCardModifier) {
                 ArrowPreference(
                     title = stringResource(R.string.theme_settings),
@@ -323,12 +333,16 @@ fun AppSettingsPage(
                     onClick = onTheme,
                 )
             }
+                    }
         }
         }
 
         if (showLanguage) {
-            item { SectionTitle(stringResource(R.string.language)) }
+            item {
+            StaggeredReveal(index = 5) { SectionTitle(stringResource(R.string.language))             }
+        }
         item {
+            StaggeredReveal(index = 6) {
             ListCard(RowCardModifier) {
                 DropdownPreference(
                     title = stringResource(R.string.language),
@@ -349,12 +363,16 @@ fun AppSettingsPage(
                     },
                 )
             }
+                    }
         }
         }
 
         if (showLog) {
-            item { SectionTitle(stringResource(R.string.log_section)) }
+            item {
+            StaggeredReveal(index = 7) { SectionTitle(stringResource(R.string.log_section))             }
+        }
         item {
+            StaggeredReveal(index = 8) {
             ListCard(RowCardModifier) {
                 SwitchPreference(
                     title = stringResource(R.string.app_log),
@@ -373,12 +391,16 @@ fun AppSettingsPage(
                     onClick = onLogs,
                 )
             }
+                    }
         }
         }
 
         if (showUpdate) {
-            item { SectionTitle(stringResource(R.string.update_section)) }
+            item {
+            StaggeredReveal(index = 9) { SectionTitle(stringResource(R.string.update_section))             }
+        }
         item {
+            StaggeredReveal(index = 10) {
             ListCard(RowCardModifier) {
                 SwitchPreference(
                     title = stringResource(R.string.auto_check_update),
@@ -388,14 +410,59 @@ fun AppSettingsPage(
                     onCheckedChange = { controller.setAutoCheckUpdate(it) },
                 )
             }
+                    }
         }
         }
 
         if (showPrivacy) {
-            item { SectionTitle(stringResource(R.string.privacy_section)) }
+            item {
+            StaggeredReveal(index = 11) { SectionTitle(stringResource(R.string.privacy_section))             }
+        }
         item {
+            StaggeredReveal(index = 12) {
             var iconVisible by remember { mutableStateOf(AppIconSwitcher.isVisible(context)) }
             var showHideConfirm by remember { mutableStateOf(false) }
+            // Two ways to hide: plain, or tile-assisted — the Quick Settings
+            // tile is requested FIRST so a guaranteed entry stays reachable.
+            var hideMode by rememberSaveable { mutableIntStateOf(0) }
+            ListCard(RowCardModifier) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PreferenceIcon(SettingIcons.hideLauncher)
+                        Spacer(Modifier.size(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.hide_launcher_mode),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MiuixTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (hideMode == 0) R.string.hide_launcher_mode_plain_sub
+                                    else R.string.hide_launcher_mode_tile_sub
+                                ),
+                                fontSize = 13.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                    }
+                    TabRow(
+                        tabs = listOf(
+                            stringResource(R.string.hide_launcher_mode_plain),
+                            stringResource(R.string.hide_launcher_mode_tile),
+                        ),
+                        selectedTabIndex = hideMode,
+                        onTabSelected = { hideMode = it },
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
             ListCard(RowCardModifier) {
                 SwitchPreference(
                     title = stringResource(R.string.hide_launcher_icon),
@@ -421,9 +488,10 @@ fun AppSettingsPage(
                     onConfirm = {
                         showHideConfirm = false
                         iconVisible = false
-                        // Offer the Quick Settings tile first: it is the only
-                        // guaranteed entry once every launcher alias is off.
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        // Tile mode offers the Quick Settings tile first: it
+                        // is the only guaranteed entry once every launcher
+                        // alias is off. Plain mode hides immediately.
+                        if (hideMode == 1 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             runCatching {
                                 context.getSystemService(StatusBarManager::class.java)
                                     ?.requestAddTileService(
@@ -439,12 +507,16 @@ fun AppSettingsPage(
                     },
                 )
             }
+                    }
         }
         }
 
         if (showOthers) {
-            item { SectionTitle(stringResource(R.string.others)) }
             item {
+            StaggeredReveal(index = 13) { SectionTitle(stringResource(R.string.others))             }
+        }
+            item {
+            StaggeredReveal(index = 14) {
                 ListCard(RowCardModifier) {
                     ArrowPreference(
                         title = stringResource(R.string.about),
@@ -453,7 +525,8 @@ fun AppSettingsPage(
                         onClick = onAbout,
                     )
                 }
-            }
+                        }
+        }
         }
     }
 }
@@ -481,6 +554,7 @@ fun GlassIntensityPage(pad: PaddingValues) {
         borderAlpha = controller.extras.dockTuning.borderAlpha,
         vibrancy = controller.extras.dockTuning.vibrancy,
         chromaticAberration = controller.extras.dockTuning.chromaticAberration,
+        primaryMix = controller.glassPrimaryMix,
     ).clamped()
     val tuning = if (glassTab == 0) globalTuning else dockTuning
     val iconTint = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -591,8 +665,9 @@ fun GlassIntensityPage(pad: PaddingValues) {
                         GlassScaleIcon(filled = false, tint = iconTint)
                         LiquidSlider(
                             value = intensityProvider,
-                            onValueChange = { draft = (it * 100f).roundToInt() },
-                            onValueChangeFinished = { controller.setGlassIntensity(draft) },
+                            // Live commit: the knob follows the finger and the
+                            // preview updates per frame (disk writes coalesce).
+                            onValueChange = { controller.setGlassIntensity((it * 100f).roundToInt()) },
                             modifier = Modifier.weight(1f),
                             valueRange = GlassIntensityRange,
                             trackHeight = 8.dp,
@@ -678,6 +753,19 @@ fun GlassIntensityPage(pad: PaddingValues) {
                 format = { "${(100 * it).toInt()}%" },
                 icon = SettingIcons.layers,
                 onValueChange = { controller.setGlassBorderAlpha(it) },
+            )
+            }
+        }
+        item {
+            if (glassTab == 0) {
+            TuningSlider(
+                title = stringResource(R.string.glass_param_primary_mix),
+                summary = stringResource(R.string.glass_param_primary_mix_sub),
+                value = controller.glassPrimaryMix,
+                valueRange = 0f..0.5f,
+                format = { "${(100 * it).toInt()}%" },
+                icon = SettingIcons.monet,
+                onValueChange = { controller.setGlassPrimaryMix(it) },
             )
             }
         }
@@ -867,16 +955,11 @@ fun TuningSlider(
     icon: SettingIcon,
     onValueChange: (Float) -> Unit,
 ) {
-    // No draft keyed on value: remember(value) recreated the state after every
-    // commit and severed LiquidSlider's echo loop, so the second drag became
-    // tap-only. The slider follows the controller value; commits are throttled
-    // so dragging never re-encodes settings storage on every frame, and the
-    // finish callback lands the authoritative final write (previews follow
-    // while dragging instead of only updating after release).
+    // Stateless, reference-style: the slider reads the controller value and
+    // commits every drag frame (the repository coalesces the disk writes), so
+    // previews follow the knob live and no echo loop can freeze the gesture.
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val currentFormat by rememberUpdatedState(format)
-    var lastCommit by remember { mutableLongStateOf(0L) }
-    var pending by remember { mutableStateOf<Float?>(null) }
     ListCard(RowCardModifier) {
         ArrowPreference(
             title = title,
@@ -890,24 +973,9 @@ fun TuningSlider(
                 )
             },
             bottomAction = {
-                // LiquidSlider consumes its drags fully, so moving a knob never
-                // scrolls the page underneath (the wrapped library sliders let
-                // the vertical component through).
                 LiquidSlider(
                     value = { value },
-                    onValueChange = {
-                        pending = it
-                        val now = System.currentTimeMillis()
-                        if (now - lastCommit > 60) {
-                            lastCommit = now
-                            currentOnValueChange(it)
-                        }
-                    },
-                    onValueChangeFinished = {
-                        pending?.let { currentOnValueChange(it) }
-                        pending = null
-                        lastCommit = System.currentTimeMillis()
-                    },
+                    onValueChange = { currentOnValueChange(it) },
                     modifier = Modifier.fillMaxWidth(),
                     valueRange = valueRange,
                 )

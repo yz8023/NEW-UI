@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.lerp
 import com.zeroui.kit.glass.CardGlass
 import com.zeroui.kit.glass.LocalCardGlass
 import com.zeroui.kit.glass.LocalLiquidIntensity
@@ -223,7 +224,9 @@ private fun GlassCard(
         liquid != null -> modifier.liquidGlassOver(
             backdrop = liquid.sampled,
             shape = { RoundedCornerShape(cornerRadius) },
-            tint = base,
+            // Micro-dye: a tiny, adjustable mix of the theme colour into the
+            // surface tint keeps glass neutral-looking on any palette.
+            tint = lerp(base, MiuixTheme.colorScheme.primary, tuning.primaryMix),
             blurRadius = tuning.blurRadius,
             refractionHeight = tuning.refractionHeightDp.dp,
             refractionAmount = tuning.refractionAmountDp.dp,

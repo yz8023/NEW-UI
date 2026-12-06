@@ -41,7 +41,9 @@ import com.zeroui.kit.theme.LocalListDensity
 import com.zeroui.kit.theme.ProvideContentColor
 import com.zeroui.kit.theme.isMaterial
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import com.zeroui.kit.glass.LocalCardGlass
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.extended.Ok
 import androidx.compose.material3.Icon as MaterialIcon
 import androidx.compose.material3.Text as MaterialText
@@ -345,6 +347,72 @@ fun DropdownPreference(
     enabled: Boolean = true,
 ) {
     if (!isMaterial()) {
+        // Liquid glass: the stock dropdown bubble is a white sheet; expand the
+        // choices in a same-window glass dialog instead so the panel refracts
+        // the shell backdrop like every other surface.
+        if (isLiquidEnabled() && LocalCardGlass.current?.liquid != null) {
+            var expanded by remember { mutableStateOf(false) }
+            val safeIndex = selectedIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))
+            MiuixBasicComponent(
+                title = title,
+                summary = summary,
+                startAction = startAction,
+                insideMargin = insideMargin,
+                enabled = enabled,
+                onClick = if (enabled) ({ expanded = true }) else null,
+                endActions = if (items.isNotEmpty()) {
+                    {
+                        Text(
+                            text = items[safeIndex],
+                            color = MiuixTheme.colorScheme.primary,
+                            fontSize = MiuixTheme.textStyles.body1.fontSize,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else {
+                    null
+                },
+            )
+            WindowDialog(
+                show = expanded,
+                title = title,
+                onDismissRequest = { expanded = false },
+                onDismissFinished = { expanded = false },
+            ) {
+                Column {
+                    items.forEachIndexed { index, text ->
+                        val selected = index == safeIndex
+                        MiuixBasicComponent(
+                            title = text,
+                            titleColor = BasicComponentDefaults.titleColor(
+                                color = if (selected) {
+                                    MiuixTheme.colorScheme.primary
+                                } else {
+                                    MiuixTheme.colorScheme.onSurface
+                                },
+                            ),
+                            onClick = {
+                                onSelectedIndexChange(index)
+                                expanded = false
+                            },
+                            endActions = if (selected) {
+                                {
+                                    Icon(
+                                        imageVector = MiuixIcons.Ok,
+                                        contentDescription = null,
+                                        tint = MiuixTheme.colorScheme.primary,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+            }
+            return
+        }
         MiuixDropdownPreference(
             items = items,
             selectedIndex = selectedIndex,

@@ -1,5 +1,7 @@
 package com.zeroui.kit.glass
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -12,8 +14,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -43,11 +45,12 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
-import com.zeroui.kit.theme.LocalIsDark
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import com.zeroui.kit.theme.LocalIsDark
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.zeroui.kit.motion.LocalMotionDamping
 import kotlin.math.roundToInt
+import com.zeroui.kit.motion.reboundDampingRatio
 
 @Composable
 fun LiquidSlider(
@@ -82,161 +85,175 @@ fun LiquidSlider(
     )
     val tickColor = MiuixTheme.colorScheme.onSurface.copy(alpha = if (isLight) 0.16f else 0.24f)
 
-    val trackBackdrop = rememberLayerBackdrop()
-
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
         val trackWidth = constraints.maxWidth
 
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
-        val animationScope = rememberCoroutineScope()
         val tuning = LocalGlassTuning.current
-        val damping = LocalMotionDamping.current
 
         val currentOnValueChange by rememberUpdatedState(onValueChange)
         val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
-        // Latest value lambda: a stale capture killed the echo loop after the
-        // first commit, freezing every drag that followed (tap-only symptom).
         val currentValue by rememberUpdatedState(value)
-        var didDrag by remember { mutableStateOf(false) }
-        val dampedDragAnimation = remember(animationScope, damping) {
-            DampedDragAnimation(
-                animationScope = animationScope,
-                initialValue = value(),
-                valueRange = valueRange,
-                visibilityThreshold = visibilityThreshold,
-                initialScale = 1f,
-                pressedScale = 1.5f,
-                onDragStarted = {},
-                onDragStopped = {
-                    if (didDrag) currentOnValueChange(targetValue)
-                    currentOnFinished?.invoke()
-                    // Reset so the next press starts a fresh drag; a stale flag
-                    // made every drag after the first a tap-only gesture.
-                    didDrag = false
-                },
-                onDrag = { _, dragAmount ->
-                    if (!didDrag) didDrag = dragAmount.x != 0f
-                    val delta =
-                        (valueRange.endInclusive - valueRange.start) * (dragAmount.x / trackWidth)
-                    currentOnValueChange(
-                        if (isLtr) (targetValue + delta).coerceIn(valueRange)
-                        else (targetValue - delta).coerceIn(valueRange)
-                    )
-                },
-                damping = damping,
-            )
-        }
-        LaunchedEffect(dampedDragAnimation) {
-            snapshotFlow { currentValue() }.collectLatest {
-                if (dampedDragAnimation.targetValue != it) dampedDragAnimation.updateValue(it)
-            }
+
+        // Stateless drag core (ported from the reference project): the shown
+        // value follows the finger one-to-one while dragging and every frame
+        // commits outward, so previews update live. The external echo only
+        // drives the animation while idle. No draft state, no fighting loop —
+        // the second drag can never lock up.
+        var dragging by remember { mutableStateOf(false) }
+        val dragScope = rememberCoroutineScope()
+        val pressProgress = remember { Animatable(0f, 0.001f) }
+        val knobAnim = remember(valueRange) {
+            Animatable(currentValue().coerceIn(valueRange), visibilityThreshold)
         }
 
+        LaunchedEffect(knobAnim) {
+            snapshotFlow { currentValue() }.collectLatest { external ->
+                if (!dragging && knobAnim.targetValue != external) {
+                    knobAnim.animateTo(external)
+                }
+            }
+        }
+        LaunchedEffect(dragging) {
+            pressProgress.animateTo(
+                if (dragging) 1f else 0f,
+                spring(reboundDampingRatio(1f, 0.5f), 300f, 0.001f),
+            )
+        }
+        val progress = (knobAnim.value - valueRange.start) /
+            (valueRange.endInclusive - valueRange.start)
+
+        val trackBackdrop = rememberLayerBackdrop()
         val knobBackdrop = rememberBackdrop(trackBackdrop) { drawBackdrop ->
-            val progress = dampedDragAnimation.pressProgress
-            scale(lerp(2f / 3f, 1f, progress), lerp(0f, 1f, progress)) { drawBackdrop() }
+            scale(lerp(2f / 3f, 1f, pressProgress.value), lerp(0f, 1f, pressProgress.value)) {
+                drawBackdrop()
+            }
         }
         val effectiveBackdrop =
             if (backdrop != null) rememberCombinedBackdrop(backdrop.sampled, knobBackdrop) else knobBackdrop
 
-        Box(Modifier.layerBackdrop(trackBackdrop)) {
-            Box(
-                Modifier
-                    .clip(Capsule())
-                    .background(trackColor)
-                    .pointerInput(animationScope) {
-                        detectTapGestures { position ->
-                            val delta = (valueRange.endInclusive - valueRange.start) *
-                                    (position.x / trackWidth)
-                            val target = (if (isLtr) valueRange.start + delta
-                            else valueRange.endInclusive - delta).coerceIn(valueRange)
-                            dampedDragAnimation.animateToValue(target)
-                            currentOnValueChange(target)
-                            currentOnFinished?.invoke()
-                        }
-                    }
-                    .height(trackHeight)
-                    .fillMaxWidth()
+        val dragModifier = Modifier.pointerInput(valueRange) {
+            inspectDragGestures(
+                onDragStart = { _ ->
+                    dragging = true
+                    dragScope.launch { knobAnim.snapTo(currentValue().coerceIn(valueRange)) }
+                },
+                onDragEnd = {
+                    dragging = false
+                    currentOnValueChange(knobAnim.value)
+                    currentOnFinished?.invoke()
+                },
+                onDragCancel = {
+                    dragging = false
+                    currentOnValueChange(knobAnim.value)
+                    currentOnFinished?.invoke()
+                },
+                onDrag = { _, dragAmount ->
+                    if (dragAmount == Offset.Zero) return@inspectDragGestures
+                    val span = valueRange.endInclusive - valueRange.start
+                    val delta = span * (dragAmount.x / size.width)
+                    val next = (if (isLtr) knobAnim.value + delta else knobAnim.value - delta)
+                        .coerceIn(valueRange)
+                    dragScope.launch { knobAnim.snapTo(next) }
+                    currentOnValueChange(next)
+                },
             )
-
-            Box(
-                Modifier
-                    .clip(Capsule())
-                    .background(accentColor)
-                    .height(trackHeight)
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints)
-                        val width =
-                            (constraints.maxWidth * dampedDragAnimation.progress).roundToInt()
-                        layout(width, placeable.height) { placeable.place(0, 0) }
-                    }
-            )
-
-            if (tickCount > 0) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .drawBehind {
-                            val r = 1.5f.dp.toPx()
-                            val inset = size.width / (tickCount * 2f)
-                            val step =
-                                if (tickCount > 1) (size.width - inset * 2f) / (tickCount - 1) else 0f
-                            repeat(tickCount) { i ->
-                                drawCircle(
-                                    color = tickColor,
-                                    radius = r,
-                                    center = Offset(inset + step * i, size.height / 2f)
-                                )
-                            }
-                        }
-                )
-            }
         }
 
-        Box(
-            Modifier
-                .graphicsLayer {
-                    translationX = (-size.width / 2f + trackWidth * dampedDragAnimation.progress)
-                        .coerceIn(-size.width / 4f, trackWidth - size.width * 3f / 4f) *
-                            if (isLtr) 1f else -1f
-                }
-                .then(dampedDragAnimation.modifier)
-                .drawBackdrop(
-                    backdrop = effectiveBackdrop,
-                    shape = { Capsule() },
-                    effects = {
-                        val progress = dampedDragAnimation.pressProgress
-                        blur(tuning.scaledBlur(8f.dp).toPx() * (1f - progress) * intensity)
-                        lens(
-                            tuning.scaledRefractionHeight(10f.dp).toPx() * progress * intensity,
-                            tuning.scaledRefractionAmount(14f.dp).toPx() * progress * intensity,
-                            chromaticAberration = tuning.chromaticAberration
-                        )
-                    },
-                    highlight = {
-                        Highlight.Ambient.copy(
-                            width = Highlight.Ambient.width / 1.5f,
-                            blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-                            alpha = tuning.borderAlpha * dampedDragAnimation.pressProgress
-                        )
-                    },
-                    shadow = { Shadow(radius = 4f.dp, color = Color.Black.copy(alpha = 0.05f)) },
-                    innerShadow = {
-                        val progress = dampedDragAnimation.pressProgress
-                        InnerShadow(radius = 4f.dp * progress, alpha = progress)
-                    },
-                    layerBlock = {
-                        scaleX = dampedDragAnimation.scaleX
-                        scaleY = dampedDragAnimation.scaleY
-                        val velocity = dampedDragAnimation.velocity / 10f
-                        scaleX /= 1f - (velocity * 0.75f).coerceIn(-0.2f, 0.2f)
-                        scaleY *= 1f - (velocity * 0.25f).coerceIn(-0.2f, 0.2f)
-                    },
-                    onDrawSurface = {
-                        drawRect(Color.White.copy(alpha = 1f - dampedDragAnimation.pressProgress))
-                    }
+        Box(Modifier.fillMaxWidth().then(dragModifier)) {
+            Box(Modifier.layerBackdrop(trackBackdrop)) {
+                Box(
+                    Modifier
+                        .clip(Capsule())
+                        .background(trackColor)
+                        .pointerInput(valueRange, isLtr) {
+                            detectTapGestures { position ->
+                                val span = valueRange.endInclusive - valueRange.start
+                                val delta = span * (position.x / trackWidth)
+                                val target = (if (isLtr) valueRange.start + delta
+                                else valueRange.endInclusive - delta).coerceIn(valueRange)
+                                currentOnValueChange(target)
+                                currentOnFinished?.invoke()
+                            }
+                        }
+                        .height(trackHeight)
+                        .fillMaxWidth()
                 )
-                .size(knobWidth, knobHeight)
-        )
+
+                Box(
+                    Modifier
+                        .clip(Capsule())
+                        .background(accentColor)
+                        .height(trackHeight)
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            val width = (constraints.maxWidth * progress).roundToInt()
+                            layout(width, placeable.height) { placeable.place(0, 0) }
+                        }
+                )
+
+                if (tickCount > 0) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .drawBehind {
+                                val r = 1.5f.dp.toPx()
+                                val inset = size.width / (tickCount * 2f)
+                                val step =
+                                    if (tickCount > 1) (size.width - inset * 2f) / (tickCount - 1) else 0f
+                                repeat(tickCount) { i ->
+                                    drawCircle(
+                                        color = tickColor,
+                                        radius = r,
+                                        center = Offset(inset + step * i, size.height / 2f)
+                                    )
+                                }
+                            }
+                    )
+                }
+            }
+
+            Box(
+                Modifier
+                    .graphicsLayer {
+                        translationX = (-size.width / 2f + trackWidth * progress)
+                            .coerceIn(-size.width / 4f, trackWidth - size.width * 3f / 4f) *
+                                if (isLtr) 1f else -1f
+                    }
+                    .drawBackdrop(
+                        backdrop = effectiveBackdrop,
+                        shape = { Capsule() },
+                        effects = {
+                            val press = pressProgress.value
+                            blur(tuning.scaledBlur(8f.dp).toPx() * (1f - press) * intensity)
+                            lens(
+                                tuning.scaledRefractionHeight(10f.dp).toPx() * press * intensity,
+                                tuning.scaledRefractionAmount(14f.dp).toPx() * press * intensity,
+                                chromaticAberration = tuning.chromaticAberration,
+                            )
+                        },
+                        highlight = {
+                            Highlight.Ambient.copy(
+                                width = Highlight.Ambient.width / 1.5f,
+                                blurRadius = Highlight.Ambient.blurRadius / 1.5f,
+                                alpha = tuning.borderAlpha * pressProgress.value
+                            )
+                        },
+                        shadow = { Shadow(radius = 4f.dp, color = Color.Black.copy(alpha = 0.05f)) },
+                        innerShadow = {
+                            InnerShadow(radius = 4f.dp * pressProgress.value, alpha = pressProgress.value)
+                        },
+                        layerBlock = {
+                            val press = pressProgress.value
+                            scaleX = 1f + 0.06f * press
+                            scaleY = 1f + 0.06f * press
+                        },
+                        onDrawSurface = {
+                            drawRect(Color.White.copy(alpha = 1f - pressProgress.value))
+                        }
+                    )
+                    .size(knobWidth, knobHeight)
+            )
+        }
     }
 }

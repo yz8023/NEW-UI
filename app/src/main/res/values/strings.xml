@@ -455,4 +455,15 @@
     <string name="log_exported">Exported</string>
     <string name="log_failed">Export failed</string>
     <string name="ui_style_liquid">Liquid Glass</string>
+    <string name="glass_param_primary_mix">Theme dye</string>
+    <string name="glass_param_primary_mix_sub">How strongly the theme colour tints the glass</string>
+    <string name="hide_launcher_mode">Hide mode</string>
+    <string name="hide_launcher_mode_plain">Plain hide</string>
+    <string name="hide_launcher_mode_plain_sub">Hide directly, restore by reopening the app</string>
+    <string name="hide_launcher_mode_tile">Tile-assisted</string>
+    <string name="hide_launcher_mode_tile_sub">Add the Quick Settings tile first, then hide</string>
+    <string name="setting_press_feedback">Press feedback</string>
+    <string name="setting_press_feedback_sub">Shrink buttons slightly while pressed</string>
+    <string name="setting_shake_feedback">Shake feedback</string>
+    <string name="setting_shake_feedback_sub">Rejected actions shake instead of dismissing</string>
 </resources>

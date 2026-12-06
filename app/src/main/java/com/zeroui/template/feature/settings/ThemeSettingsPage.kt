@@ -9,6 +9,7 @@ import com.zeroui.kit.theme.LocalIsDark
 import com.zeroui.kit.theme.TopBarStyle
 import com.zeroui.kit.motion.LocalReducedMotion
 import androidx.compose.animation.AnimatedVisibility
+import com.zeroui.kit.components.ListCard
 import com.zeroui.kit.components.SwitchPreference
 import com.zeroui.kit.theme.PaletteStyle
 import androidx.compose.foundation.background
@@ -319,6 +320,26 @@ internal fun ThemeSettingsPage(
                         }
                     )
                 }
+            }
+        }
+        item {
+            ListCard(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                SwitchPreference(
+                    title = stringResource(R.string.setting_press_feedback),
+                    summary = stringResource(R.string.setting_press_feedback_sub),
+                    startAction = { PreferenceIcon(SettingIcons.tune) },
+                    checked = controller.pressFeedbackScale < 1f,
+                    onCheckedChange = { on ->
+                        controller.setPressFeedbackScale(if (on) 0.96f else 1f)
+                    },
+                )
+                SwitchPreference(
+                    title = stringResource(R.string.setting_shake_feedback),
+                    summary = stringResource(R.string.setting_shake_feedback_sub),
+                    startAction = { PreferenceIcon(SettingIcons.tune) },
+                    checked = controller.shakeFeedback,
+                    onCheckedChange = { controller.setShakeFeedback(it) },
+                )
             }
         }
 
