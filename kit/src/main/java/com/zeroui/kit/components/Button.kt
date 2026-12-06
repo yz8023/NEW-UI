@@ -3,6 +3,7 @@ package com.zeroui.kit.components
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.runtime.Composable
@@ -13,6 +14,11 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.zeroui.kit.glass.LocalCardGlass
+import com.zeroui.kit.glass.LocalGlassTuning
+import com.zeroui.kit.glass.blurRadius
+import com.zeroui.kit.glass.liquidGlassOver
 import com.zeroui.kit.theme.isMaterial
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.IconButtonDefaults
@@ -53,15 +59,41 @@ fun Button(
         } else {
             ButtonDefaults.buttonColors()
         }
+        // Secondary buttons refract the shell backdrop on liquid glass instead
+        // of dropping a solid slab, matching how cards render in that style.
+        val liquid = if (variant == ButtonVariant.Secondary && !containerColor.isSpecified) {
+            LocalCardGlass.current?.liquid
+        } else {
+            null
+        }
+        val glassModifier = if (liquid != null) {
+            val tuning = LocalGlassTuning.current
+            modifier.liquidGlassOver(
+                backdrop = liquid.sampled,
+                shape = { RoundedCornerShape(cornerRadius) },
+                tint = base.color,
+                blurRadius = tuning.blurRadius,
+                refractionHeight = tuning.refractionHeightDp.dp,
+                refractionAmount = tuning.refractionAmountDp.dp,
+                intensity = 1f,
+                vibrancy = tuning.vibrancy,
+                chromaticAberration = tuning.chromaticAberration,
+                tintAlpha = tuning.tintAlpha,
+                highlightAlpha = tuning.borderAlpha,
+                shadow = null,
+            )
+        } else {
+            modifier
+        }
         MiuixButton(
             onClick = onClick,
-            modifier = modifier,
+            modifier = glassModifier,
             enabled = enabled,
             cornerRadius = cornerRadius,
             minWidth = minWidth,
             minHeight = minHeight,
             colors = base.copy(
-                color = containerColor.takeOrElse { base.color },
+                color = if (liquid != null) Color.Transparent else containerColor.takeOrElse { base.color },
                 contentColor = contentColor.takeOrElse { base.contentColor },
             ),
             insideMargin = insideMargin,

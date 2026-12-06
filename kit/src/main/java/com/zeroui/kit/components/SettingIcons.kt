@@ -23,6 +23,7 @@ import top.yukonga.miuix.kmp.icon.extended.Pause
 import top.yukonga.miuix.kmp.icon.extended.Play
 import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.icon.extended.Rename
+import top.yukonga.miuix.kmp.icon.extended.Search
 import top.yukonga.miuix.kmp.icon.extended.Reset
 import top.yukonga.miuix.kmp.icon.extended.Share
 import top.yukonga.miuix.kmp.icon.extended.Sidebar
@@ -47,6 +48,10 @@ object SettingIcons {
 
 
     val apps = SettingIcon({ MiuixIcons.GridView }, { RoundedIcons.Apps }, IconHue.Indigo)
+
+    // Search; keep every new icon dual-variant (line + filled) so all four
+    // SettingIconStyle render correctly — future icon additions must do the same.
+    val search = SettingIcon({ MiuixIcons.Search }, { RoundedIcons.Search }, IconHue.Blue)
 
 
 

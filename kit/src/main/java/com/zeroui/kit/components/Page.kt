@@ -17,6 +17,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.zeroui.kit.R
 import com.zeroui.kit.glass.LocalCardGlass
 import com.zeroui.kit.glass.BlurredTopBar
@@ -80,7 +81,9 @@ fun ZeroPageFrame(
                         .fillMaxWidth()
                         .liquidGlass(
                             backdrop = shellLiquid,
-                            shape = { RectangleShape },
+                            // Lens effects only support corner-based shapes;
+                            // RectangleShape crashes at draw time.
+                            shape = { RoundedCornerShape(0.dp) },
                             tint = MiuixTheme.colorScheme.surface,
                             tintAlpha = 0.34f,
                             blurRadius = 10.dp,

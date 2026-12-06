@@ -51,7 +51,15 @@ object SystemWallpaper {
             .setData(Uri.parse("package:${context.packageName}"))
 
     fun toBitmap(drawable: Drawable): Bitmap? {
-        if (drawable is BitmapDrawable) return drawable.bitmap
+        // The system hands out drawables whose bitmap it still owns and may
+        // recycle at any time (wallpaper updates) — drawing it later crashes
+        // with "trying to use a recycled bitmap". Always return our own copy.
+        if (drawable is BitmapDrawable) {
+            val src = drawable.bitmap ?: return null
+            if (!src.isRecycled) {
+                runCatching { return src.copy(Bitmap.Config.ARGB_8888, false) }
+            }
+        }
         val width = max(drawable.intrinsicWidth, 1)
         val height = max(drawable.intrinsicHeight, 1)
         return try {

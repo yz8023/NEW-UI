@@ -14,10 +14,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
+import com.zeroui.kit.glass.LocalPageBackground
+import com.zeroui.kit.glass.drawPageBackground
 import com.zeroui.kit.theme.LocalIsDark
 import com.zeroui.kit.motion.LocalReducedMotion
 import kotlinx.coroutines.delay
@@ -78,23 +81,39 @@ fun BgEffectBackground(
             }
         }
 
-        Spacer(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(bgModifier)
-                .bgEffectDraw(
-                    painter = painter,
-                    preset = preset,
-                    deviceType = deviceType,
-                    isDarkTheme = isDarkTheme,
-                    surface = surface,
-                    effectBackground = effectBackground,
-                    isFullSize = isFullSize,
-                    playing = playing,
-                    colorStage = { colorStage.value },
-                    alpha = alpha,
-                ),
-        )
+        // A page wallpaper replaces the aurora: draw it cover-cropped behind
+        // the content so pushed pages (About, licenses…) show the same
+        // background as the rest of the app instead of an effect sheet.
+        val page = LocalPageBackground.current
+        if (page != null) {
+            Spacer(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(bgModifier)
+                    .drawBehind {
+                        drawRect(surface)
+                        drawPageBackground(page, surface)
+                    },
+            )
+        } else {
+            Spacer(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(bgModifier)
+                    .bgEffectDraw(
+                        painter = painter,
+                        preset = preset,
+                        deviceType = deviceType,
+                        isDarkTheme = isDarkTheme,
+                        surface = surface,
+                        effectBackground = effectBackground,
+                        isFullSize = isFullSize,
+                        playing = playing,
+                        colorStage = { colorStage.value },
+                        alpha = alpha,
+                    ),
+            )
+        }
         content()
     }
 }

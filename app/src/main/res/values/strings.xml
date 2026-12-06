@@ -330,7 +330,11 @@
     <string name="glass_param_ref_amount_sub">Displacement of the refracting edge, 0-60 dp</string>
     <string name="glass_param_ref_height">Refraction height</string>
     <string name="glass_param_ref_height_sub">Width of the refracting edge, 0-40 dp</string>
-    <string name="glass_param_reset">Restore glass defaults</string>
+            <string name="settings_other_pages">Other settings pages</string>
+    <string name="glass_scope_global">Global components</string>
+<string name="glass_dock_section">Dock bar</string>
+    <string name="glass_dock_section_sub">Independent glass tuning for the liquid bottom bar</string>
+<string name="glass_param_reset">Restore glass defaults</string>
     <string name="glass_param_reset_sub">Reset intensity, all detail knobs and rebound damping</string>
     <string name="glass_param_tint">Surface tint</string>
     <string name="glass_param_tint_sub">Opacity of the translucent fill on glass panels</string>
@@ -338,7 +342,8 @@
     <string name="glass_param_vibrancy_sub">Boost saturation before blur so colors stay lively</string>
     <string name="glass_tuning">Glass tuning</string>
     <string name="icon_label_coral">Coral</string>
-    <string name="icon_label_default">Default</string>
+        <string name="icon_label_motion">Motion (animated)</string>
+<string name="icon_label_default">Default</string>
     <string name="icon_label_galaxy">Galaxy</string>
     <string name="icon_label_onyx">Onyx</string>
     <string name="icon_label_aurora">Aurora</string>

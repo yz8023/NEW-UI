@@ -69,6 +69,7 @@ private fun AppNavGraph(pageTransition: PageTransition) {
                     onTheme = { controller.pushUnique(AppRoute.Theme) },
                     onAbout = { controller.pushUnique(AppRoute.About) },
                     onLogs = { controller.pushUnique(AppRoute.Logs) },
+                    onOpenPage = { controller.pushUnique(it) },
                 )
             }
         }

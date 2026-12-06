@@ -84,6 +84,8 @@ class AppController(
     fun setPureBlack(value: Boolean) = update { it.copy(pureBlack = value) }
     fun setReduceMotionMode(value: MotionMode) = update { it.copy(reduceMotion = value) }
     fun setExtras(value: AppearanceExtras) = update { it.copy(extras = value) }
+    fun updateDockTuning(transform: (DockGlassTuning) -> DockGlassTuning) =
+        update { it.copy(extras = it.extras.copy(dockTuning = transform(it.extras.dockTuning))) }
     fun setLanguage(value: Int) = update { it.copy(language = value) }
     fun setCrashLog(value: Boolean) = update { it.copy(crashLog = value) }
     fun setAutoCheckUpdate(value: Boolean) = update { it.copy(autoCheckUpdate = value) }

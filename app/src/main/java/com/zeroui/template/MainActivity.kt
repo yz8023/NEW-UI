@@ -13,8 +13,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zeroui.kit.components.HighRefreshRateEffect
 import com.zeroui.kit.components.LocalCardAlpha
 import com.zeroui.kit.components.LocalRefreshRatePreference
+import com.zeroui.kit.glass.GlassTuning
 import com.zeroui.kit.glass.LocalBottomBarBlur
+import com.zeroui.kit.glass.LocalDockGlassTuning
 import com.zeroui.kit.glass.LocalPageBackground
+import com.zeroui.kit.glass.LocalShellBackground
 import com.zeroui.kit.glass.ShellGlassHost
 import com.zeroui.kit.glass.isLiquidGlassSupported
 import com.zeroui.kit.theme.GlassMode
@@ -81,8 +84,18 @@ class MainActivity : ComponentActivity() {
                         // wallpaper, so a pushed page covers the entry below it
                         // instead of showing through a transparent scaffold.
                         LocalPageBackground provides pageBackground,
+                        LocalShellBackground provides (pageBackground != null),
                         LocalCardAlpha provides settings.extras.bgCardAlpha / 100f,
                         LocalBottomBarBlur provides settings.extras.bottomBarBlur,
+                        LocalDockGlassTuning provides GlassTuning(
+                            blurRadiusDp = settings.extras.dockTuning.blurRadiusDp,
+                            refractionHeightDp = settings.extras.dockTuning.refractionHeightDp,
+                            refractionAmountDp = settings.extras.dockTuning.refractionAmountDp,
+                            tintAlpha = settings.extras.dockTuning.tintAlpha,
+                            borderAlpha = settings.extras.dockTuning.borderAlpha,
+                            vibrancy = settings.extras.dockTuning.vibrancy,
+                            chromaticAberration = settings.extras.dockTuning.chromaticAberration,
+                        ).clamped(),
                     ) {
                         ShellGlassHost(
                             page = pageBackground,

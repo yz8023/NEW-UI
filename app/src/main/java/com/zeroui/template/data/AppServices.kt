@@ -116,6 +116,16 @@ object CrashLogger {
             appendLine()
             appendLine("--- last operations (what the user did) ---")
             appendLine(OpLog.dump())
+            appendLine("--- last app log entries ---")
+            appendLine(AppLog.snapshot().takeLast(60).joinToString("") { entry ->
+                val t = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date(entry.time))
+                "$t ${entry.level.label} ${entry.tag}: ${entry.message}\n"
+            })
+            val logcat = AppLog.logcatTail()
+            if (logcat.isNotEmpty()) {
+                appendLine("--- device logcat for this process (recent) ---")
+                appendLine(logcat)
+            }
         }
         runCatching { File(dir, "crash_$time.log").writeText(text) }
         // Crash counter + breadcrumb trail for the developer log page.

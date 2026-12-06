@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 
@@ -46,7 +47,9 @@ class DrawablePainter(private val drawable: Drawable) : Painter() {
 @Composable
 fun rememberDrawablePainter(id: Int): Painter {
     val context = LocalContext.current
-    val configuration = context.resources.configuration
+    // Read the Configuration from LocalConfiguration so the read is
+    // configuration-aware and recomposes on density/locale changes.
+    val configuration = LocalConfiguration.current
     return remember(id, configuration) {
         val drawable = ContextCompat.getDrawable(context, id)?.mutate()
             ?: ColorDrawable(0)

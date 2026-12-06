@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zeroui.kit.theme.ZeroTheme
+import com.zeroui.kit.glass.LocalCardGlass
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.zeroui.kit.theme.isMaterial
 import top.yukonga.miuix.kmp.basic.SmallTitleDefaults
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
@@ -61,12 +63,22 @@ fun TabRow(
     modifier: Modifier = Modifier,
 ) {
     if (!isMaterial()) {
+        // On glass the selection bubble turns translucent so the card's
+        // refraction reads through it instead of a dyed thumb.
+        val inGlass = LocalCardGlass.current?.liquid != null
         MiuixTabRow(
             tabs = tabs,
             selectedTabIndex = selectedTabIndex,
             onTabSelected = onTabSelected,
             modifier = modifier,
-            colors = TabRowDefaults.tabRowColors(backgroundColor = Color.Transparent),
+            colors = TabRowDefaults.tabRowColors(
+                backgroundColor = Color.Transparent,
+                selectedBackgroundColor = if (inGlass) {
+                    MiuixTheme.colorScheme.surface.copy(alpha = 0.55f)
+                } else {
+                    MiuixTheme.colorScheme.surfaceContainer
+                },
+            ),
         )
         return
     }

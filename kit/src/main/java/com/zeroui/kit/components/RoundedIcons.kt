@@ -1604,4 +1604,29 @@ internal object RoundedIcons {
             }
         }
     }
+
+    val Search: ImageVector by lazy {
+        roundedIcon("Search") {
+            roundedPath {
+                // Filled magnifier: ring plus a rounded handle.
+                moveTo(10.5f, 3.0f)
+                curveTo(6.36f, 3.0f, 3.0f, 6.36f, 3.0f, 10.5f)
+                curveTo(3.0f, 14.64f, 6.36f, 18.0f, 10.5f, 18.0f)
+                curveTo(12.21f, 18.0f, 13.78f, 17.43f, 15.04f, 16.46f)
+                lineTo(19.29f, 20.71f)
+                curveTo(19.68f, 21.1f, 20.32f, 21.1f, 20.71f, 20.71f)
+                curveTo(21.1f, 20.32f, 21.1f, 19.68f, 20.71f, 19.29f)
+                lineTo(16.46f, 15.04f)
+                curveTo(17.43f, 13.78f, 18.0f, 12.21f, 18.0f, 10.5f)
+                curveTo(18.0f, 6.36f, 14.64f, 3.0f, 10.5f, 3.0f)
+                close()
+                moveTo(10.5f, 5.0f)
+                curveTo(13.54f, 5.0f, 16.0f, 7.46f, 16.0f, 10.5f)
+                curveTo(16.0f, 13.54f, 13.54f, 16.0f, 10.5f, 16.0f)
+                curveTo(7.46f, 16.0f, 5.0f, 13.54f, 5.0f, 10.5f)
+                curveTo(5.0f, 7.46f, 7.46f, 5.0f, 10.5f, 5.0f)
+                close()
+            }
+        }
+    }
 }

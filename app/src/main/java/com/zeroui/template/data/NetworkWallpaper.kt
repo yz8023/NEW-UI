@@ -87,8 +87,10 @@ object NetworkWallpaper {
         withContext(Dispatchers.IO) {
             val file = File(context.cacheDir, "wallpaper_download.tmp")
             try {
-                download(URL(url.trim()), file)
-                HomeBackground.importWallpaper(context, file, keep)
+                // Callers show a toast on null; a failed download (HTTP error,
+                // empty body, junk payload) must never escape as a crash.
+                val downloaded = runCatching { download(URL(url.trim()), file) }
+                if (downloaded.isFailure) null else HomeBackground.importWallpaper(context, file, keep)
             } finally {
                 file.delete()
             }

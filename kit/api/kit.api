@@ -14,6 +14,7 @@ public final class com.zeroui.kit.components.ButtonVariant extends java.lang.Enu
   public static kotlin.enums.EnumEntries<com.zeroui.kit.components.ButtonVariant> getEntries();
 }
 public final class com.zeroui.kit.components.CardKt {
+  public static final androidx.compose.runtime.ProvidableCompositionLocal<java.lang.Float> getLocalCardAlpha();
   public static final void Card-48jXXOw(androidx.compose.ui.Modifier, long, long, float, androidx.compose.foundation.layout.PaddingValues, com.zeroui.kit.components.PressFeedback, boolean, boolean, kotlin.jvm.functions.Function0<kotlin.Unit>, kotlin.jvm.functions.Function0<kotlin.Unit>, kotlin.jvm.functions.Function3<? super androidx.compose.foundation.layout.ColumnScope, ? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, androidx.compose.runtime.Composer, int, int, int);
   public static final void ListCard(androidx.compose.ui.Modifier, kotlin.jvm.functions.Function3<? super androidx.compose.foundation.layout.ColumnScope, ? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, androidx.compose.runtime.Composer, int, int);
   public static final void ListSection(java.lang.String, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function3<? super androidx.compose.foundation.layout.ColumnScope, ? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, androidx.compose.runtime.Composer, int, int);
@@ -54,6 +55,22 @@ public final class com.zeroui.kit.components.DragDropState {
   public static final int $stable;
   public final java.lang.Integer getDraggingItemIndex();
   public final java.lang.Integer getSettlingItemIndex();
+}
+public final class com.zeroui.kit.components.DrawablePainter extends androidx.compose.ui.graphics.painter.Painter {
+  public static final int $stable;
+  public com.zeroui.kit.components.DrawablePainter(android.graphics.drawable.Drawable);
+  public long getIntrinsicSize-NH-jbRc();
+}
+public final class com.zeroui.kit.components.DrawablePainterKt {
+  public static final androidx.compose.ui.graphics.painter.Painter rememberDrawablePainter(int, androidx.compose.runtime.Composer, int);
+}
+public final class com.zeroui.kit.components.FeedbackKt {
+  public static final void EmptyState-uDo3WH8(java.lang.String, java.lang.String, androidx.compose.ui.Modifier, long, kotlin.jvm.functions.Function3<? super androidx.compose.foundation.layout.ColumnScope, ? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, androidx.compose.runtime.Composer, int, int);
+  public static final void LoadingState(java.lang.String, java.lang.String, androidx.compose.ui.Modifier, androidx.compose.runtime.Composer, int, int);
+  public static final void ErrorState(java.lang.String, java.lang.String, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function3<? super androidx.compose.foundation.layout.ColumnScope, ? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, androidx.compose.runtime.Composer, int, int);
+  public static final void InfoBanner-FNF3uiM(java.lang.String, androidx.compose.ui.Modifier, long, androidx.compose.runtime.Composer, int, int);
+  public static final void SuccessBanner(java.lang.String, androidx.compose.ui.Modifier, androidx.compose.runtime.Composer, int, int);
+  public static final void OfflineBanner(java.lang.String, androidx.compose.ui.Modifier, androidx.compose.runtime.Composer, int, int);
 }
 public final class com.zeroui.kit.components.HighRefreshRate {
   public static final com.zeroui.kit.components.HighRefreshRate INSTANCE;
@@ -188,6 +205,9 @@ public final class com.zeroui.kit.components.ScaffoldKt {
   public static final com.zeroui.kit.components.TopBarScroll rememberTopBarScrollBehavior(androidx.compose.runtime.Composer, int);
   public static final void TopAppBar-aFHLww0(java.lang.String, androidx.compose.ui.Modifier, long, java.lang.String, java.lang.String, kotlin.jvm.functions.Function2<? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, kotlin.jvm.functions.Function3<? super androidx.compose.foundation.layout.RowScope, ? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, com.zeroui.kit.components.TopBarScroll, float, kotlin.jvm.functions.Function2<? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, androidx.compose.runtime.Composer, int, int);
 }
+public final class com.zeroui.kit.components.SegmentedKt {
+  public static final void SegmentedTabs(java.util.List<java.lang.String>, int, kotlin.jvm.functions.Function1<? super java.lang.Integer, kotlin.Unit>, androidx.compose.ui.Modifier, androidx.compose.runtime.Composer, int, int);
+}
 public final class com.zeroui.kit.components.SettingIcon {
   public static final int $stable;
   public com.zeroui.kit.components.SettingIcon(kotlin.jvm.functions.Function0<androidx.compose.ui.graphics.vector.ImageVector>, kotlin.jvm.functions.Function0<androidx.compose.ui.graphics.vector.ImageVector>, com.zeroui.kit.components.IconHue);
@@ -210,6 +230,7 @@ public final class com.zeroui.kit.components.SettingIcons {
   public static final int $stable;
   public final com.zeroui.kit.components.SettingIcon getLayers();
   public final com.zeroui.kit.components.SettingIcon getApps();
+  public final com.zeroui.kit.components.SettingIcon getSearch();
   public final com.zeroui.kit.components.SettingIcon getTune();
   public final com.zeroui.kit.components.SettingIcon getShare();
   public final com.zeroui.kit.components.SettingIcon getReset();
@@ -303,19 +324,28 @@ public final class com.zeroui.kit.effect.OS2BgFragKt {
 public final class com.zeroui.kit.effect.OS3BgFragKt {
   public static final java.lang.String OS3_BG_FRAG;
 }
+public final class com.zeroui.kit.glass.AuroraKt {
+  public static final float rememberAuroraPhase(androidx.compose.runtime.Composer, int);
+  public static final void drawAurora(androidx.compose.ui.graphics.drawscope.DrawScope, float, boolean);
+}
+public final class com.zeroui.kit.glass.BackdropsKt {
+  public static final com.zeroui.kit.glass.LiquidBackdrop plus(com.zeroui.kit.glass.LiquidBackdrop, com.zeroui.kit.glass.LiquidBackdrop, androidx.compose.runtime.Composer, int);
+}
 public final class com.zeroui.kit.glass.BlurBackdrop {
   public static final int $stable;
 }
 public final class com.zeroui.kit.glass.BlurKt {
   public static final boolean shaderUsable();
+  public static final androidx.compose.runtime.ProvidableCompositionLocal<java.lang.Boolean> getLocalBottomBarBlur();
   public static final com.zeroui.kit.glass.BlurBackdrop rememberBlurBackdrop(androidx.compose.runtime.Composer, int);
+  public static final com.zeroui.kit.glass.BlurBackdrop rememberChromeBackdrop(androidx.compose.runtime.Composer, int);
   public static final com.zeroui.kit.glass.BlurBackdrop rememberTopBarBackdrop(androidx.compose.runtime.Composer, int);
   public static final long topBarColor(com.zeroui.kit.glass.BlurBackdrop);
   public static final androidx.compose.ui.Modifier topBarBlurSource(androidx.compose.ui.Modifier, com.zeroui.kit.glass.BlurBackdrop);
   public static final androidx.compose.ui.Modifier blurSource(androidx.compose.ui.Modifier, com.zeroui.kit.glass.BlurBackdrop);
   public static final void BlurredTopBar(com.zeroui.kit.glass.BlurBackdrop, com.zeroui.kit.components.TopBarScroll, kotlin.jvm.functions.Function2<? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, androidx.compose.runtime.Composer, int);
-  public static final androidx.compose.ui.Modifier frostedGlass-42QJj7c(androidx.compose.ui.Modifier, com.zeroui.kit.glass.BlurBackdrop, androidx.compose.ui.graphics.Shape, long, float);
-  public static androidx.compose.ui.Modifier frostedGlass-42QJj7c$default(androidx.compose.ui.Modifier, com.zeroui.kit.glass.BlurBackdrop, androidx.compose.ui.graphics.Shape, long, float, int, java.lang.Object);
+  public static final androidx.compose.ui.Modifier frostedGlass-Bx497Mc(androidx.compose.ui.Modifier, com.zeroui.kit.glass.BlurBackdrop, androidx.compose.ui.graphics.Shape, long, float, top.yukonga.miuix.kmp.blur.ProgressiveBlur);
+  public static androidx.compose.ui.Modifier frostedGlass-Bx497Mc$default(androidx.compose.ui.Modifier, com.zeroui.kit.glass.BlurBackdrop, androidx.compose.ui.graphics.Shape, long, float, top.yukonga.miuix.kmp.blur.ProgressiveBlur, int, java.lang.Object);
   public static final androidx.compose.ui.graphics.Shape rememberSquircleShape-8Feqmps(float, androidx.compose.runtime.Composer, int);
 }
 public final class com.zeroui.kit.glass.CardGlass {
@@ -325,6 +355,45 @@ public final class com.zeroui.kit.glass.CardGlass {
   public final com.zeroui.kit.glass.BlurBackdrop getBlur();
   public final com.zeroui.kit.glass.LiquidBackdrop getLiquid();
   public com.zeroui.kit.glass.CardGlass();
+}
+public final class com.zeroui.kit.glass.GlassTuning {
+  public static final com.zeroui.kit.glass.GlassTuning$Companion Companion;
+  public static final int $stable;
+  public com.zeroui.kit.glass.GlassTuning(float, float, float, float, float, boolean, boolean);
+  public com.zeroui.kit.glass.GlassTuning(float, float, float, float, float, boolean, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
+  public final float getBlurRadiusDp();
+  public final float getRefractionHeightDp();
+  public final float getRefractionAmountDp();
+  public final float getTintAlpha();
+  public final float getBorderAlpha();
+  public final boolean getVibrancy();
+  public final boolean getChromaticAberration();
+  public final com.zeroui.kit.glass.GlassTuning clamped();
+  public final float component1();
+  public final float component2();
+  public final float component3();
+  public final float component4();
+  public final float component5();
+  public final boolean component6();
+  public final boolean component7();
+  public final com.zeroui.kit.glass.GlassTuning copy(float, float, float, float, float, boolean, boolean);
+  public static com.zeroui.kit.glass.GlassTuning copy$default(com.zeroui.kit.glass.GlassTuning, float, float, float, float, float, boolean, boolean, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+  public com.zeroui.kit.glass.GlassTuning();
+}
+public final class com.zeroui.kit.glass.GlassTuning$Companion {
+  public final com.zeroui.kit.glass.GlassTuning getDefault();
+  public com.zeroui.kit.glass.GlassTuning$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class com.zeroui.kit.glass.GlassTuningKt {
+  public static final androidx.compose.runtime.ProvidableCompositionLocal<com.zeroui.kit.glass.GlassTuning> getLocalGlassTuning();
+  public static final androidx.compose.runtime.ProvidableCompositionLocal<com.zeroui.kit.glass.GlassTuning> getLocalDockGlassTuning();
+  public static final float getBlurRadius(com.zeroui.kit.glass.GlassTuning);
+  public static final float scaledBlur-3ABfNKs(com.zeroui.kit.glass.GlassTuning, float);
+  public static final float scaledRefractionHeight-3ABfNKs(com.zeroui.kit.glass.GlassTuning, float);
+  public static final float scaledRefractionAmount-3ABfNKs(com.zeroui.kit.glass.GlassTuning, float);
 }
 public final class com.zeroui.kit.glass.LiquidBackdrop {
   public static final int $stable;
@@ -344,8 +413,10 @@ public final class com.zeroui.kit.glass.LiquidGlassKt {
   public static final boolean isLiquidEnabled(androidx.compose.runtime.Composer, int);
   public static final com.zeroui.kit.glass.LiquidBackdrop rememberLiquidBackdrop(boolean, androidx.compose.runtime.Composer, int, int);
   public static final androidx.compose.ui.Modifier liquidSource(androidx.compose.ui.Modifier, com.zeroui.kit.glass.LiquidBackdrop);
-  public static final androidx.compose.ui.Modifier liquidGlass-zPHY1aw(androidx.compose.ui.Modifier, com.zeroui.kit.glass.LiquidBackdrop, kotlin.jvm.functions.Function0<? extends androidx.compose.ui.graphics.Shape>, long, float, float, float, float);
-  public static androidx.compose.ui.Modifier liquidGlass-zPHY1aw$default(androidx.compose.ui.Modifier, com.zeroui.kit.glass.LiquidBackdrop, kotlin.jvm.functions.Function0, long, float, float, float, float, int, java.lang.Object);
+  public static final androidx.compose.ui.Modifier liquidGlass-SoFnis4(androidx.compose.ui.Modifier, com.zeroui.kit.glass.LiquidBackdrop, kotlin.jvm.functions.Function0<? extends androidx.compose.ui.graphics.Shape>, long, float, float, float, float, boolean, boolean, java.lang.Float, java.lang.Float);
+  public static androidx.compose.ui.Modifier liquidGlass-SoFnis4$default(androidx.compose.ui.Modifier, com.zeroui.kit.glass.LiquidBackdrop, kotlin.jvm.functions.Function0, long, float, float, float, float, boolean, boolean, java.lang.Float, java.lang.Float, int, java.lang.Object);
+  public static final androidx.compose.ui.Modifier liquidGlassOver-E-tTFmM(androidx.compose.ui.Modifier, com.kyant.backdrop.Backdrop, kotlin.jvm.functions.Function0<? extends androidx.compose.ui.graphics.Shape>, long, float, float, float, float, boolean, boolean, java.lang.Float, java.lang.Float, com.kyant.backdrop.highlight.Highlight, com.kyant.backdrop.shadow.Shadow);
+  public static androidx.compose.ui.Modifier liquidGlassOver-E-tTFmM$default(androidx.compose.ui.Modifier, com.kyant.backdrop.Backdrop, kotlin.jvm.functions.Function0, long, float, float, float, float, boolean, boolean, java.lang.Float, java.lang.Float, com.kyant.backdrop.highlight.Highlight, com.kyant.backdrop.shadow.Shadow, int, java.lang.Object);
 }
 public final class com.zeroui.kit.glass.LiquidMotionKt {
 }
@@ -364,8 +435,16 @@ public final class com.zeroui.kit.glass.PageBackground {
 }
 public final class com.zeroui.kit.glass.PageBackgroundKt {
   public static final androidx.compose.runtime.ProvidableCompositionLocal<com.zeroui.kit.glass.PageBackground> getLocalPageBackground();
+  public static final androidx.compose.runtime.ProvidableCompositionLocal<java.lang.Boolean> getLocalShellBackground();
   public static final androidx.compose.runtime.ProvidableCompositionLocal<com.zeroui.kit.glass.CardGlass> getLocalCardGlass();
   public static final void drawPageBackground-mxwnekA(androidx.compose.ui.graphics.drawscope.DrawScope, com.zeroui.kit.glass.PageBackground, long);
+}
+public final class com.zeroui.kit.glass.ShellGlassHostKt {
+  public static final void ShellGlassHost(com.zeroui.kit.glass.PageBackground, boolean, boolean, kotlin.jvm.functions.Function2<? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, androidx.compose.runtime.Composer, int);
+}
+public final class com.zeroui.kit.motion.ReboundKt {
+  public static final androidx.compose.runtime.ProvidableCompositionLocal<java.lang.Float> getLocalMotionDamping();
+  public static final float reboundDampingRatio(float, float);
 }
 public final class com.zeroui.kit.motion.ZeroMotion {
   public static final com.zeroui.kit.motion.ZeroMotion INSTANCE;
@@ -401,6 +480,7 @@ public final class com.zeroui.kit.navigation.ZeroNavHostKt {
   public static final void pushUnique(top.yukonga.miuix.kmp.nav.core.NavController, top.yukonga.miuix.kmp.nav.core.NavKey);
   public static final void ZeroNavHost(top.yukonga.miuix.kmp.nav.core.NavController, androidx.compose.ui.Modifier, com.zeroui.kit.navigation.PageTransition, kotlin.jvm.functions.Function1<? super top.yukonga.miuix.kmp.nav.core.NavEntryBuilder, kotlin.Unit>, androidx.compose.runtime.Composer, int, int);
   public static final void PlainBackHandler(top.yukonga.miuix.kmp.nav.core.NavController, top.yukonga.miuix.kmp.nav.core.NavKey, androidx.compose.runtime.Composer, int);
+  public static final androidx.compose.runtime.ProvidableCompositionLocal<java.lang.Integer> getLocalNavDepth();
   public static final <T extends top.yukonga.miuix.kmp.nav.core.NavKey> void page(top.yukonga.miuix.kmp.nav.core.NavEntryBuilder, top.yukonga.miuix.kmp.nav.core.NavController, kotlin.jvm.functions.Function3<? super T, ? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>);
   public static final void DeferUntilSettled(kotlin.jvm.functions.Function2<? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, kotlin.jvm.functions.Function2<? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, androidx.compose.runtime.Composer, int, int);
 }
@@ -480,8 +560,8 @@ public final class com.zeroui.kit.theme.PureBlackKt {
 }
 public final class com.zeroui.kit.theme.ThemeSettings {
   public static final int $stable;
-  public com.zeroui.kit.theme.ThemeSettings(com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode);
-  public com.zeroui.kit.theme.ThemeSettings(com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode, int, kotlin.jvm.internal.DefaultConstructorMarker);
+  public com.zeroui.kit.theme.ThemeSettings(com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, float, float, float, float, float, boolean, boolean, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode);
+  public com.zeroui.kit.theme.ThemeSettings(com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, float, float, float, float, float, boolean, boolean, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode, int, kotlin.jvm.internal.DefaultConstructorMarker);
   public final com.zeroui.kit.theme.UiStyle getStyle();
   public final com.zeroui.kit.theme.DarkMode getDarkMode();
   public final boolean getDynamicColor();
@@ -491,6 +571,14 @@ public final class com.zeroui.kit.theme.ThemeSettings {
   public final int getUiScale();
   public final com.zeroui.kit.theme.GlassMode getGlassMode();
   public final int getGlassIntensity();
+  public final float getGlassBlurRadiusDp();
+  public final float getGlassRefractionHeightDp();
+  public final float getGlassRefractionAmountDp();
+  public final float getGlassTintAlpha();
+  public final float getGlassBorderAlpha();
+  public final boolean getGlassVibrancy();
+  public final boolean getGlassChromatic();
+  public final int getReboundDamping();
   public final com.zeroui.kit.theme.ListDensity getListDensity();
   public final com.zeroui.kit.theme.TopBarStyle getTopBar();
   public final boolean getTopBarBlur();
@@ -510,17 +598,25 @@ public final class com.zeroui.kit.theme.ThemeSettings {
   public final int component8();
   public final com.zeroui.kit.theme.GlassMode component9();
   public final int component10();
-  public final com.zeroui.kit.theme.ListDensity component11();
-  public final com.zeroui.kit.theme.TopBarStyle component12();
-  public final boolean component13();
-  public final boolean component14();
-  public final boolean component15();
+  public final float component11();
+  public final float component12();
+  public final float component13();
+  public final float component14();
+  public final float component15();
   public final boolean component16();
-  public final com.zeroui.kit.theme.DialogPosition component17();
-  public final com.zeroui.kit.components.SettingIconStyle component18();
-  public final com.zeroui.kit.navigation.PredictiveBackMode component19();
-  public final com.zeroui.kit.theme.ThemeSettings copy(com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode);
-  public static com.zeroui.kit.theme.ThemeSettings copy$default(com.zeroui.kit.theme.ThemeSettings, com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode, int, java.lang.Object);
+  public final boolean component17();
+  public final int component18();
+  public final com.zeroui.kit.theme.ListDensity component19();
+  public final com.zeroui.kit.theme.TopBarStyle component20();
+  public final boolean component21();
+  public final boolean component22();
+  public final boolean component23();
+  public final boolean component24();
+  public final com.zeroui.kit.theme.DialogPosition component25();
+  public final com.zeroui.kit.components.SettingIconStyle component26();
+  public final com.zeroui.kit.navigation.PredictiveBackMode component27();
+  public final com.zeroui.kit.theme.ThemeSettings copy(com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, float, float, float, float, float, boolean, boolean, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode);
+  public static com.zeroui.kit.theme.ThemeSettings copy$default(com.zeroui.kit.theme.ThemeSettings, com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, float, float, float, float, float, boolean, boolean, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode, int, java.lang.Object);
   public java.lang.String toString();
   public int hashCode();
   public boolean equals(java.lang.Object);

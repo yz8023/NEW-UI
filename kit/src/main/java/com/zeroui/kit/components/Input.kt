@@ -22,6 +22,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,7 @@ import com.zeroui.kit.theme.isMaterial
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Ok
+import com.zeroui.kit.glass.LocalCardGlass
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.material3.Icon as MaterialIcon
 import androidx.compose.material3.Slider as MaterialSlider
@@ -146,12 +148,22 @@ fun TextField(
     cursorBrush: Brush = SolidColor(TextFieldDefaults.textFieldColors().borderColor),
 ) {
     if (!isMaterial()) {
+        // On a glass card the field stays transparent so the card's
+        // refraction shows through instead of a dyed slab inside the card.
+        val inGlass = LocalCardGlass.current != null
         MiuixTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = modifier,
             insideMargin = insideMargin,
-            colors = TextFieldDefaults.textFieldColors(),
+            colors = if (inGlass) {
+                TextFieldDefaults.textFieldColors(
+                    backgroundColor = Color.Transparent,
+                    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            } else {
+                TextFieldDefaults.textFieldColors()
+            },
             cornerRadius = cornerRadius,
             label = label,
             useLabelAsPlaceholder = useLabelAsPlaceholder,
@@ -218,12 +230,22 @@ fun TextField(
     cursorBrush: Brush = SolidColor(TextFieldDefaults.textFieldColors().borderColor),
 ) {
     if (!isMaterial()) {
+        // On a glass card the field stays transparent so the card's
+        // refraction shows through instead of a dyed slab inside the card.
+        val inGlass = LocalCardGlass.current != null
         MiuixTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = modifier,
             insideMargin = insideMargin,
-            colors = TextFieldDefaults.textFieldColors(),
+            colors = if (inGlass) {
+                TextFieldDefaults.textFieldColors(
+                    backgroundColor = Color.Transparent,
+                    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            } else {
+                TextFieldDefaults.textFieldColors()
+            },
             cornerRadius = cornerRadius,
             label = label,
             useLabelAsPlaceholder = useLabelAsPlaceholder,

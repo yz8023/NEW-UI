@@ -105,7 +105,9 @@ fun LiquidBottomTabs(
 
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val animationScope = rememberCoroutineScope()
-        val tuning = LocalGlassTuning.current
+        // The dock reads its own tuning (LocalDockGlassTuning) so the bottom bar
+        // can be tuned independently from every other glass component.
+        val tuning = LocalDockGlassTuning.current
         val bottomBlur = LocalBottomBarBlur.current
         val damping = LocalMotionDamping.current
 

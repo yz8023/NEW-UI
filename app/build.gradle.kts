@@ -19,8 +19,11 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // R8 stays on by default; verification builds disable it with
+            // -Pzeroui.minify=false (resource shrinking requires minification).
+            val minify = providers.gradleProperty("zeroui.minify").orElse("true").get().toBoolean()
+            isMinifyEnabled = minify
+            isShrinkResources = minify
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

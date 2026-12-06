@@ -46,6 +46,7 @@ import com.zeroui.kit.glass.LocalLiquidIntensity
 import com.zeroui.kit.glass.LocalCardGlass
 import com.zeroui.kit.glass.LocalBottomBarBlur
 import com.zeroui.kit.glass.LocalPageBackground
+import com.zeroui.kit.glass.LocalShellBackground
 import com.zeroui.kit.glass.frostedGlass
 import com.zeroui.kit.glass.isLiquidGlassSupported
 import com.zeroui.kit.glass.liquidSource
@@ -96,6 +97,7 @@ import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import androidx.compose.material3.Badge as MaterialBadge
 import androidx.compose.material3.BadgedBox as MaterialBadgedBox
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Icon as MaterialIcon
 import androidx.compose.material3.MaterialTheme as Material
 import androidx.compose.material3.NavigationBar as MaterialNavigationBar
@@ -336,7 +338,7 @@ fun MainScreen(
         // Over a wallpaper the Material bar floats like every other style:
         // transparent with frost, never an opaque sheet hiding the image.
         MaterialNavigationBar(
-            color = if (backdrop != null) Color.Transparent else Material.colorScheme.surfaceContainer,
+            containerColor = if (backdrop != null) Color.Transparent else Material.colorScheme.surfaceContainer,
             modifier = Modifier.frostedGlass(
                 backdrop = backdrop.takeIf { bottomBlur },
                 shape = RectangleShape,
@@ -378,7 +380,10 @@ fun MainScreen(
 
     val pageBackground = rememberPageBackground()
         ?.takeIf { LocalAppearanceExtras.current.bgScope == BackgroundScope.All }
-    CompositionLocalProvider(LocalPageBackground provides pageBackground) {
+    CompositionLocalProvider(
+        LocalPageBackground provides pageBackground,
+        LocalShellBackground provides (pageBackground != null),
+    ) {
         val shellGlass = LocalCardGlass.current
         BoxWithConstraints(
             modifier = Modifier
@@ -394,7 +399,13 @@ fun MainScreen(
                 }
                 material -> Box(modifier = Modifier.fillMaxSize()) {
                     tabs(MaterialNavBottomPadding)
-                    Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(bottomRetreat)) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .then(bottomRetreat),
+                    ) {
                         materialBar()
                     }
                 }
@@ -403,6 +414,7 @@ fun MainScreen(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
                             .padding(bottom = LiquidNavBottomGap)
                             .retreatWhenCovered(navTransition, NavEdge.Bottom, reducedMotion, LiquidNavBottomGap),
                     ) {
@@ -439,7 +451,13 @@ fun MainScreen(
                     ) {
                         tabs(if (docked) DockedNavBottomPadding else NavBottomPadding)
                     }
-                    Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(bottomRetreat)) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .then(bottomRetreat),
+                    ) {
                         if (docked) dockedBar() else floatingBar()
                     }
                 }

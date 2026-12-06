@@ -7,6 +7,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -26,6 +33,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,7 +48,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -164,54 +178,53 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                 // background controls must not hide behind an empty background.
                 Column {
                     val dimIndex = DimLevels.indices.minBy { abs(DimLevels[it] - controller.homeBackgroundDim) }
-                        DropdownPreference(
-                            title = stringResource(R.string.home_bg_dim),
-                            startAction = { PreferenceIcon(SettingIcons.tune) },
-                            summary = stringResource(R.string.home_bg_dim_sub),
-                            items = DimLabels.map { stringResource(it) },
-                            selectedIndex = dimIndex,
-                            onSelectedIndexChange = { controller.setHomeBackgroundDim(DimLevels[it]) }
-                        )
-                        val extras = controller.extras
-                        DropdownPreference(
-                            title = stringResource(R.string.home_bg_blur),
-                            startAction = { PreferenceIcon(SettingIcons.material) },
-                            summary = stringResource(R.string.home_bg_blur_sub),
-                            items = BlurLabels.map { stringResource(it) },
-                            selectedIndex = extras.bgBlur,
-                            onSelectedIndexChange = { controller.setExtras(extras.copy(bgBlur = it)) }
-                        )
+                    DropdownPreference(
+                        title = stringResource(R.string.home_bg_dim),
+                        startAction = { PreferenceIcon(SettingIcons.tune) },
+                        summary = stringResource(R.string.home_bg_dim_sub),
+                        items = DimLabels.map { stringResource(it) },
+                        selectedIndex = dimIndex,
+                        onSelectedIndexChange = { controller.setHomeBackgroundDim(DimLevels[it]) }
+                    )
+                    val extras = controller.extras
+                    DropdownPreference(
+                        title = stringResource(R.string.home_bg_blur),
+                        startAction = { PreferenceIcon(SettingIcons.material) },
+                        summary = stringResource(R.string.home_bg_blur_sub),
+                        items = BlurLabels.map { stringResource(it) },
+                        selectedIndex = extras.bgBlur,
+                        onSelectedIndexChange = { controller.setExtras(extras.copy(bgBlur = it)) }
+                    )
 
-                        val materials = CardMaterial.entries.filter {
-                            it != CardMaterial.Liquid || (isLiquidGlassSupported() && !isMaterial())
-                        }
-                        DropdownPreference(
-                            title = stringResource(R.string.home_bg_cards),
-                            startAction = { PreferenceIcon(SettingIcons.layers) },
-                            summary = stringResource(
-                                if (isMaterial()) R.string.home_bg_cards_sub_material else R.string.home_bg_cards_sub
-                            ),
-                            items = materials.map { stringResource(it.labelRes) },
-                            selectedIndex = materials.indexOf(extras.bgCards).coerceAtLeast(0),
-                            onSelectedIndexChange = { controller.setExtras(extras.copy(bgCards = materials[it])) }
+                    val materials = CardMaterial.entries.filter {
+                        it != CardMaterial.Liquid || (isLiquidGlassSupported() && !isMaterial())
+                    }
+                    DropdownPreference(
+                        title = stringResource(R.string.home_bg_cards),
+                        startAction = { PreferenceIcon(SettingIcons.layers) },
+                        summary = stringResource(
+                            if (isMaterial()) R.string.home_bg_cards_sub_material else R.string.home_bg_cards_sub
+                        ),
+                        items = materials.map { stringResource(it.labelRes) },
+                        selectedIndex = materials.indexOf(extras.bgCards).coerceAtLeast(0),
+                        onSelectedIndexChange = { controller.setExtras(extras.copy(bgCards = materials[it])) }
+                    )
+                    DropdownPreference(
+                        title = stringResource(R.string.home_bg_scope),
+                        startAction = { PreferenceIcon(SettingIcons.apps) },
+                        summary = stringResource(R.string.home_bg_scope_sub),
+                        items = BackgroundScope.entries.map { stringResource(it.labelRes) },
+                        selectedIndex = extras.bgScope.ordinal,
+                        onSelectedIndexChange = { controller.setExtras(extras.copy(bgScope = BackgroundScope.entries[it])) }
+                    )
+                    // Removing only makes sense once there is a background.
+                    AnimatedVisibility(visible = current.isNotEmpty()) {
+                        ArrowPreference(
+                            title = stringResource(R.string.home_bg_remove),
+                            startAction = { PreferenceIcon(SettingIcons.reset) },
+                            summary = stringResource(R.string.home_bg_remove_sub),
+                            onClick = { controller.setHomeBackground("") }
                         )
-                        DropdownPreference(
-                            title = stringResource(R.string.home_bg_scope),
-                            startAction = { PreferenceIcon(SettingIcons.apps) },
-                            summary = stringResource(R.string.home_bg_scope_sub),
-                            items = BackgroundScope.entries.map { stringResource(it.labelRes) },
-                            selectedIndex = extras.bgScope.ordinal,
-                            onSelectedIndexChange = { controller.setExtras(extras.copy(bgScope = BackgroundScope.entries[it])) }
-                        )
-                        // Removing only makes sense once there is a background.
-                        AnimatedVisibility(visible = current.isNotEmpty()) {
-                            ArrowPreference(
-                                title = stringResource(R.string.home_bg_remove),
-                                startAction = { PreferenceIcon(SettingIcons.reset) },
-                                summary = stringResource(R.string.home_bg_remove_sub),
-                                onClick = { controller.setHomeBackground("") }
-                            )
-                        }
                     }
                 }
             }
@@ -222,41 +235,41 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
             // soften what scrolls beneath them.
             Column {
                 val extras = controller.extras
-                    TuningSlider(
-                        title = stringResource(R.string.home_bg_card_alpha),
-                        summary = stringResource(R.string.home_bg_card_alpha_sub),
-                        value = extras.bgCardAlpha.toFloat(),
-                        valueRange = 0f..100f,
-                        format = { "${it.toInt()}%" },
-                        icon = SettingIcons.layers,
-                        onValueChange = { controller.setExtras(extras.copy(bgCardAlpha = it.toInt())) },
+                TuningSlider(
+                    title = stringResource(R.string.home_bg_card_alpha),
+                    summary = stringResource(R.string.home_bg_card_alpha_sub),
+                    value = extras.bgCardAlpha.toFloat(),
+                    valueRange = 0f..100f,
+                    format = { "${it.toInt()}%" },
+                    icon = SettingIcons.layers,
+                    onValueChange = { controller.setExtras(extras.copy(bgCardAlpha = it.toInt())) },
+                )
+                TuningSlider(
+                    title = stringResource(R.string.glass_param_blur),
+                    summary = stringResource(R.string.glass_param_blur_sub),
+                    value = controller.glassBlurRadiusDp,
+                    valueRange = 0f..40f,
+                    format = { "${it.toInt()} dp" },
+                    icon = SettingIcons.material,
+                    onValueChange = { controller.setGlassBlurRadiusDp(it) },
+                )
+                ListCard(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    SwitchPreference(
+                        title = stringResource(R.string.top_bar_blur),
+                        summary = stringResource(R.string.top_bar_blur_sub),
+                        startAction = { PreferenceIcon(SettingIcons.topBar) },
+                        checked = extras.topBarBlur,
+                        onCheckedChange = { controller.setExtras(extras.copy(topBarBlur = it)) },
                     )
-                    TuningSlider(
-                        title = stringResource(R.string.glass_param_blur),
-                        summary = stringResource(R.string.glass_param_blur_sub),
-                        value = controller.glassBlurRadiusDp,
-                        valueRange = 0f..40f,
-                        format = { "${it.toInt()} dp" },
-                        icon = SettingIcons.material,
-                        onValueChange = { controller.setGlassBlurRadiusDp(it) },
+                    SwitchPreference(
+                        title = stringResource(R.string.bottom_bar_blur),
+                        summary = stringResource(R.string.bottom_bar_blur_sub),
+                        startAction = { PreferenceIcon(SettingIcons.wideNav) },
+                        checked = extras.bottomBarBlur,
+                        onCheckedChange = { controller.setExtras(extras.copy(bottomBarBlur = it)) },
                     )
-                    ListCard(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        SwitchPreference(
-                            title = stringResource(R.string.top_bar_blur),
-                            summary = stringResource(R.string.top_bar_blur_sub),
-                            startAction = { PreferenceIcon(SettingIcons.topBar) },
-                            checked = extras.topBarBlur,
-                            onCheckedChange = { controller.setExtras(extras.copy(topBarBlur = it)) },
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.bottom_bar_blur),
-                            summary = stringResource(R.string.bottom_bar_blur_sub),
-                            startAction = { PreferenceIcon(SettingIcons.wideNav) },
-                            checked = extras.bottomBarBlur,
-                            onCheckedChange = { controller.setExtras(extras.copy(bottomBarBlur = it)) },
-                        )
-                    }
                 }
+            }
         }
 
         item {
@@ -314,17 +327,22 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                             controller.setWallpaperUrl(urlText)
                             scope.launch {
                                 toast(msgDownloading)
-                                val last = withContext(Dispatchers.IO) {
-                                    var result: String? = null
-                                    for (u in parsed) {
-                                        val imported = NetworkWallpaper.import(
-                                            context, u,
-                                            keep = controller.homeBackground,
-                                        )
-                                        if (imported != null) result = imported
+                                // Network failures must degrade to a toast, not
+                                // kill the process: a dead preset API used to
+                                // crash the app on tap.
+                                val last = runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        var result: String? = null
+                                        for (u in parsed) {
+                                            val imported = NetworkWallpaper.import(
+                                                context, u,
+                                                keep = controller.homeBackground,
+                                            )
+                                            if (imported != null) result = imported
+                                        }
+                                        result
                                     }
-                                    result
-                                }
+                                }.getOrNull()
                                 busy = false
                                 if (last == null) {
                                     toast(msgFailed)
@@ -363,12 +381,17 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                             busy = true
                             toast(msgDownloading)
                             scope.launch {
-                                val imported = withContext(Dispatchers.IO) {
-                                    NetworkWallpaper.import(
-                                        context, url,
-                                        keep = controller.homeBackground,
-                                    )
-                                }
+                                // A failing random API (5xx, rate limit, junk
+                                // body) throws inside the downloader; catch it
+                                // here so the tap degrades to a toast.
+                                val imported = runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        NetworkWallpaper.import(
+                                            context, url,
+                                            keep = controller.homeBackground,
+                                        )
+                                    }
+                                }.getOrNull()
                                 val list = NetworkWallpaper.urls(controller.wallpaperUrl).toMutableList()
                                 val index = list.indexOf(url).takeIf { it >= 0 }
                                     ?: list.size.also { list.add(url) }
@@ -585,65 +608,117 @@ private fun HistoryCard(
     onApply: (File) -> Unit,
     onDelete: (File) -> Unit,
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(top = 12.dp),
-        contentPadding = PaddingValues(0.dp)
-    ) {
-        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.home_bg_history),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MiuixTheme.colorScheme.onSurface,
-                )
-                if (history.isNotEmpty()) {
-                    Spacer(Modifier.size(8.dp))
-                    Badge(text = "${history.size}/${HomeBackground.MAX_HISTORY}", accent = false)
+    Column(Modifier.padding(vertical = 6.dp)) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
+            contentPadding = PaddingValues(0.dp)
+        ) {
+            Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.home_bg_history),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MiuixTheme.colorScheme.onSurface,
+                    )
+                    if (history.isNotEmpty()) {
+                        Spacer(Modifier.size(8.dp))
+                        Badge(text = "${history.size}/${HomeBackground.MAX_HISTORY}", accent = false)
+                    }
                 }
-            }
-            Spacer(Modifier.height(3.dp))
-            Text(
-                text = stringResource(R.string.home_bg_history_sub),
-                fontSize = 13.sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-
-            Spacer(Modifier.height(14.dp))
-            HorizontalDivider(thickness = 0.5.dp, color = MiuixTheme.colorScheme.dividerLine)
-            Spacer(Modifier.height(14.dp))
-
-            if (history.isEmpty()) {
+                Spacer(Modifier.height(3.dp))
                 Text(
-                    text = stringResource(R.string.home_bg_history_empty),
+                    text = stringResource(R.string.home_bg_history_sub),
                     fontSize = 13.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
-            } else {
-                val configuration = LocalConfiguration.current
-                val ratio = minOf(configuration.screenWidthDp, configuration.screenHeightDp).toFloat() /
-                    maxOf(configuration.screenWidthDp, configuration.screenHeightDp).toFloat()
-                val listState = rememberLazyListState()
-                // The card nearest the middle of the strip is the focused one;
-                // sliding the strip moves the focus, and only the focused card
-                // lifts out of the stack.
-                val focusIndex by remember {
-                    derivedStateOf {
-                        val info = listState.layoutInfo
-                        val center = (info.viewportStartOffset + info.viewportEndOffset) / 2
-                        info.visibleItemsInfo.minByOrNull { item ->
-                            abs(item.offset + item.size / 2 - center)
-                        }?.index ?: 0
-                    }
+
+                Spacer(Modifier.height(14.dp))
+                HorizontalDivider(thickness = 0.5.dp, color = MiuixTheme.colorScheme.dividerLine)
+                Spacer(Modifier.height(14.dp))
+
+                if (history.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.home_bg_history_empty),
+                        fontSize = 13.sp,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
                 }
-                val edgePad = (configuration.screenWidthDp / 2 - 52).coerceAtLeast(48)
+            }
+        }
+
+        if (history.isNotEmpty()) {
+            val configuration = LocalConfiguration.current
+            val ratio = minOf(configuration.screenWidthDp, configuration.screenHeightDp).toFloat() /
+                maxOf(configuration.screenWidthDp, configuration.screenHeightDp).toFloat()
+            val listState = rememberLazyListState()
+            // The card nearest the middle of the strip is the focused one;
+            // sliding the strip moves the focus, and only the focused card
+            // lifts out of the stack.
+            val focusIndex by remember {
+                derivedStateOf {
+                    val info = listState.layoutInfo
+                    val center = (info.viewportStartOffset + info.viewportEndOffset) / 2
+                    info.visibleItemsInfo.minByOrNull { item ->
+                        abs(item.offset + item.size / 2 - center)
+                    }?.index ?: 0
+                }
+            }
+            // PhotoStack/SukiSU-style 3D feel: the focused card tilts with
+            // the scroll direction and springs back upright when the strip
+            // settles.
+            var tiltTarget by remember { mutableFloatStateOf(0f) }
+            var lastScroll by remember { mutableIntStateOf(0) }
+            LaunchedEffect(Unit) {
+                snapshotFlow { listState.firstVisibleItemIndex * 4096 + listState.firstVisibleItemScrollOffset }
+                    .collect { value ->
+                        val delta = (value - lastScroll).coerceIn(-48, 48)
+                        lastScroll = value
+                        if (delta != 0) tiltTarget = delta * 0.9f
+                    }
+            }
+            LaunchedEffect(listState.isScrollInProgress) {
+                if (!listState.isScrollInProgress) tiltTarget = 0f
+            }
+            val tilt by animateFloatAsState(
+                targetValue = tiltTarget,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessLow,
+                ),
+                label = "stackTilt",
+            )
+            val edgePad = (configuration.screenWidthDp / 2 - 52).coerceAtLeast(48)
+            // Open stack: it lives outside the card so a lifted/tilted thumb
+            // can rise above it, with generous vertical bounds and a soft fade
+            // at the left/right edges instead of a hard clip.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp)
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        val fade = 44.dp.toPx()
+                        val w = size.width
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                0f to Color.Transparent,
+                                (fade / w) to Color.Black,
+                                ((w - fade) / w) to Color.Black,
+                                1f to Color.Transparent,
+                            ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    },
+            ) {
                 LazyRow(
                     state = listState,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = edgePad.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy((-24).dp),
                 ) {
                     itemsIndexed(history, key = { _, file -> file.path }) { index, file ->
@@ -652,6 +727,7 @@ private fun HistoryCard(
                             selected = file.name == current,
                             focused = index == focusIndex,
                             ratio = ratio,
+                            tilt = tilt,
                             onClick = { onApply(file) },
                             onLongClick = { onDelete(file) },
                             modifier = Modifier.width(104.dp),
@@ -670,6 +746,7 @@ private fun HistoryThumb(
     selected: Boolean,
     focused: Boolean,
     ratio: Float,
+    tilt: Float = 0f,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -705,6 +782,49 @@ private fun HistoryThumb(
         ),
         label = "thumbElevation",
     )
+    // Press-and-drag tilts the card in 3D following the finger (PhotoStack
+    // style) and springs back upright on release. The gesture is never
+    // consumed: the strip keeps scrolling and taps still apply the wallpaper.
+    val dragTilt = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val dragScope = rememberCoroutineScope()
+    var dragging by remember { mutableStateOf(false) }
+    val dragTiltModifier = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            dragging = true
+            var current = down.position
+            try {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) break
+                    val delta = change.positionChange()
+                    if (delta != Offset.Zero) {
+                        current += delta
+                        dragScope.launch {
+                            dragTilt.snapTo(
+                                Offset(
+                                    ((current.x - down.position.x) * 0.45f).coerceIn(-28f, 28f),
+                                    ((current.y - down.position.y) * 0.45f).coerceIn(-28f, 28f),
+                                ),
+                            )
+                        }
+                    }
+                }
+            } finally {
+                dragging = false
+                dragScope.launch {
+                    dragTilt.animateTo(
+                        Offset.Zero,
+                        spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    )
+                }
+            }
+        }
+    }
     Box(
         modifier = modifier
             .aspectRatio(ratio)
@@ -715,12 +835,20 @@ private fun HistoryThumb(
                 shape = thumbShape
                 shadowElevation = elevation.toPx()
                 clip = false
+                cameraDistance = 14f * density
+                // 3D tilt: the focused card leans with the strip and the
+                // pressed card leans with the finger; both spring upright.
+                val stripTilt = if (focused) tilt else 0f
+                rotationY = stripTilt + dragTilt.value.x
+                rotationX = dragTilt.value.y
+                rotationZ = (stripTilt + dragTilt.value.x) * 0.12f
             }
             .clip(thumbShape)
             .background(primary.copy(alpha = 0.08f))
+            .then(dragTiltModifier)
             .then(if (selected) Modifier.border(2.dp, primary, thumbShape) else Modifier)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .zIndex(if (focused) 1f else 0f)
+            .zIndex(if (dragging) 2f else if (focused) 1f else 0f)
     ) {
         thumb?.let {
             Image(

@@ -1,5 +1,6 @@
 package com.zeroui.template.feature.settings
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -45,7 +46,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
+import java.io.File
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -146,7 +149,7 @@ fun ContributorWall(
                         }
                         .clip(CircleShape)
                         .background(MiuixTheme.colorScheme.surface)
-                        .border(BorderStroke(1.dp, MiuixTheme.colorScheme.outlineVariant), CircleShape)
+                        .border(BorderStroke(1.dp, MiuixTheme.colorScheme.dividerLine), CircleShape)
                         .clickable { onSelect(contributor) }
                         .semantics { contentDescription = contributor.login },
                     contentAlignment = Alignment.Center,
@@ -163,7 +166,7 @@ fun ContributorWall(
                             text = contributor.login.first().uppercase(),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MiuixTheme.colorScheme.onSurfaceVariant,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                     }
                 }
@@ -205,24 +208,62 @@ private val Contributors = listOf(
     Contributor("Xocio", R.string.contributor_role_original_author, "https://github.com/Xocio"),
 )
 
+/**
+ * Avatar cache: memory hits are instant, disk entries stay valid for seven
+ * days — opening the wall repeatedly no longer refetches from GitHub.
+ */
+private object AvatarCache {
+    private const val TtlMs = 7 * 24 * 60 * 60 * 1000L
+    private val memory = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+    private var dir: File? = null
+
+    fun directory(context: android.content.Context): File =
+        dir ?: File(context.cacheDir, "avatars").apply { mkdirs() }.also { dir = it }
+
+    fun get(login: String, context: android.content.Context): ImageBitmap? {
+        memory[login]?.let { return it }
+        val file = File(directory(context), "$login.png")
+        if (!file.isFile || System.currentTimeMillis() - file.lastModified() > TtlMs) return null
+        return runCatching {
+            BitmapFactory.decodeFile(file.path)?.asImageBitmap()
+        }.getOrNull()?.also { memory[login] = it }
+    }
+
+    fun put(login: String, bitmap: ImageBitmap, context: android.content.Context) {
+        memory[login] = bitmap
+        runCatching {
+            val src = bitmap.asAndroidBitmap()
+            val copy = src.copy(Bitmap.Config.ARGB_8888, false)
+            File(directory(context), "$login.png")
+                .outputStream().use { copy.compress(Bitmap.CompressFormat.PNG, 92, it) }
+            copy.recycle()
+        }
+    }
+}
+
 /** Loads a GitHub avatar for [login]; null keeps the initial-letter fallback. */
 @Composable
-private fun rememberContributorAvatar(login: String): ImageBitmap? =
-    produceState<ImageBitmap?>(initialValue = null, login) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val connection = URL("https://github.com/$login.png").openConnection()
-                    as HttpURLConnection
-                connection.connectTimeout = 6000
-                connection.readTimeout = 8000
-                try {
-                    BitmapFactory.decodeStream(connection.inputStream)?.asImageBitmap()
-                } finally {
-                    connection.disconnect()
-                }
-            }.getOrNull()
+private fun rememberContributorAvatar(login: String): ImageBitmap? {
+    val context = LocalContext.current
+    return produceState<ImageBitmap?>(initialValue = AvatarCache.get(login, context), login) {
+        if (value == null) {
+            value = withContext(Dispatchers.IO) {
+                runCatching {
+                    val connection = URL("https://github.com/$login.png").openConnection()
+                        as HttpURLConnection
+                    connection.connectTimeout = 6000
+                    connection.readTimeout = 8000
+                    try {
+                        BitmapFactory.decodeStream(connection.inputStream)?.asImageBitmap()
+                            ?.also { AvatarCache.put(login, it, context) }
+                    } finally {
+                        connection.disconnect()
+                    }
+                }.getOrNull()
+            }
         }
     }.value
+}
 
 private fun Modifier.wallEdgeFade(): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }

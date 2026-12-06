@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import com.zeroui.kit.motion.reboundDampingRatio
+import kotlinx.coroutines.CancellationException
 
 internal suspend fun PointerInputScope.inspectDragGestures(
     onDragStart: (down: PointerInputChange) -> Unit = {},
@@ -43,14 +44,22 @@ internal suspend fun PointerInputScope.inspectDragGestures(
     onDragCancel: () -> Unit = {},
     onDrag: (change: PointerInputChange, dragAmount: Offset) -> Unit
 ) {
-    awaitEachGesture {
-        val initialDown = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        val down = awaitFirstDown(requireUnconsumed = false)
+    try {
+        awaitEachGesture {
+            val initialDown = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val down = awaitFirstDown(requireUnconsumed = false)
 
-        onDragStart(down)
-        onDrag(initialDown, Offset.Zero)
-        val upEvent = drag(initialDown.id) { onDrag(it, it.positionChange()) }
-        if (upEvent == null) onDragCancel() else onDragEnd(upEvent)
+            onDragStart(down)
+            onDrag(initialDown, Offset.Zero)
+            val upEvent = drag(initialDown.id) { onDrag(it, it.positionChange()) }
+            if (upEvent == null) onDragCancel() else onDragEnd(upEvent)
+        }
+    } catch (e: CancellationException) {
+        // A cancelled gesture (parent scrolled away, pointer stolen) never
+        // reaches onDragEnd: without this the knob stays pressed/scaled and
+        // the slider feels locked until a tap resets it.
+        onDragCancel()
+        throw e
     }
 }
 
@@ -63,8 +72,13 @@ private suspend inline fun AwaitPointerEventScope.drag(
     while (true) {
         val change = awaitDragOrUp(pointer) ?: return null
         if (change.isConsumed) return null
+        // The up change must stay unconsumed: eating it leaves upstream
+        // recognizers stuck and the control only reacts to taps afterwards.
         if (change.changedToUpIgnoreConsumed()) return change
         onDrag(change)
+        // Consume real movement only: a scrollable parent must not react to a
+        // knob drag, but taps and the release stay untouched.
+        if (change.positionChange() != Offset.Zero) change.consume()
         pointer = change.id
     }
 }

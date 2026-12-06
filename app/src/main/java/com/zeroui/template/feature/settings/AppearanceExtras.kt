@@ -61,6 +61,22 @@ const val BackgroundBlurLevels = 4
 /** Key color value that follows the background image. */
 const val KeyColorFromBackground: Int = 1
 
+/**
+ * Independent glass parameters for the dock (liquid bottom bar). Defaults mirror
+ * [com.zeroui.kit.glass.GlassTuning] so an untouched dock looks identical.
+ */
+@Immutable
+@Serializable
+data class DockGlassTuning(
+    val blurRadiusDp: Float = 8f,
+    val refractionHeightDp: Float = 16f,
+    val refractionAmountDp: Float = 24f,
+    val tintAlpha: Float = 0.35f,
+    val borderAlpha: Float = 1f,
+    val vibrancy: Boolean = true,
+    val chromaticAberration: Boolean = true,
+)
+
 /** Secondary appearance settings. */
 @Immutable
 @Serializable
@@ -73,7 +89,7 @@ data class AppearanceExtras(
     val listDensity: ListDensity = ListDensity.Standard,
     val bgBlur: Int = 0,
     val bgCards: CardMaterial = CardMaterial.Liquid,
-    val bgScope: BackgroundScope = BackgroundScope.Home,
+    val bgScope: BackgroundScope = BackgroundScope.All,
     val bgCardAlpha: Int = 100,
     val topBar: TopBarStyle = TopBarStyle.Large,
     val topBarBlur: Boolean = true,
@@ -83,6 +99,7 @@ data class AppearanceExtras(
     val wideNav: WideNav = WideNav.Rail,
     val dialogPosition: DialogPosition = DialogPosition.Bottom,
     val refreshRate: Int = HighRefreshRate.MAX,
+    val dockTuning: DockGlassTuning = DockGlassTuning(),
 )
 
 /** Current secondary appearance settings. */

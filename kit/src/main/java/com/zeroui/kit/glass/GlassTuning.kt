@@ -45,6 +45,14 @@ private fun clampedOrDefault(value: Float, min: Float, max: Float, fallback: Flo
 val LocalGlassTuning: ProvidableCompositionLocal<GlassTuning> =
     staticCompositionLocalOf { GlassTuning.Default }
 
+/**
+ * Glass tuning for the dock (liquid bottom bar), independent from
+ * [LocalGlassTuning]; falls back to the stock values when the host does not
+ * provide a dock-specific one.
+ */
+val LocalDockGlassTuning: ProvidableCompositionLocal<GlassTuning> =
+    staticCompositionLocalOf { GlassTuning.Default }
+
 /** Effective blur radius as a [Dp]. */
 val GlassTuning.blurRadius: Dp get() = blurRadiusDp.dp
 

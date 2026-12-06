@@ -1,5 +1,6 @@
 package com.zeroui.kit.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,16 +28,26 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.zeroui.kit.R
+import com.zeroui.kit.glass.LocalCardGlass
+import com.zeroui.kit.glass.LocalGlassTuning
+import com.zeroui.kit.glass.blurRadius
+import com.zeroui.kit.glass.liquidGlassOver
 import com.zeroui.kit.theme.DialogPosition
 import com.zeroui.kit.theme.LocalDialogPosition
 import com.zeroui.kit.theme.ProvideContentColor
 import com.zeroui.kit.theme.isMaterial
 import kotlinx.coroutines.CompletableDeferred
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import androidx.compose.material3.Text as MaterialText
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowBottomSheet as MiuixWindowBottomSheet
 import top.yukonga.miuix.kmp.window.WindowDialog as MiuixWindowDialog
 
@@ -53,17 +64,65 @@ fun WindowDialog(
     content: @Composable () -> Unit,
 ) {
     if (!isMaterial()) {
+        val liquid = LocalCardGlass.current?.liquid
+        if (liquid == null) {
+            // Explicit theme colors: the library defaults do not follow the
+            // custom palette, which left dialogs stuck on stock white.
+            MiuixWindowDialog(
+                show = show,
+                modifier = modifier,
+                title = title,
+                titleColor = MiuixTheme.colorScheme.onSurface,
+                summary = summary,
+                summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                backgroundColor = MiuixTheme.colorScheme.surface,
+                onDismissRequest = onDismissRequest,
+                onDismissFinished = onDismissFinished,
+                largeScreen = if (LocalDialogPosition.current == DialogPosition.Center) true else null,
+                content = {
+                    HighRefreshRateEffect()
+                    content()
+                },
+            )
+            return
+        }
+        // Liquid glass: the stock surface goes transparent and our own
+        // refracting card carries title, summary and content, so the whole
+        // dialog bends light like every other glass surface.
         MiuixWindowDialog(
             show = show,
             modifier = modifier,
-            title = title,
-            summary = summary,
+            backgroundColor = Color.Transparent,
             onDismissRequest = onDismissRequest,
             onDismissFinished = onDismissFinished,
             largeScreen = if (LocalDialogPosition.current == DialogPosition.Center) true else null,
             content = {
                 HighRefreshRateEffect()
-                content()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .dialogGlass(24.dp)
+                        .padding(24.dp),
+                ) {
+                    if (!title.isNullOrEmpty()) {
+                        MiuixText(
+                            text = title,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MiuixTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    if (!summary.isNullOrEmpty()) {
+                        MiuixText(
+                            text = summary,
+                            fontSize = 14.sp,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                        Spacer(Modifier.height(14.dp))
+                    }
+                    content()
+                }
             },
         )
         return
@@ -128,18 +187,65 @@ fun WindowBottomSheet(
     content: @Composable () -> Unit,
 ) {
     if (!isMaterial()) {
+        val liquid = LocalCardGlass.current?.liquid
+        if (liquid == null) {
+            // Theme colors + a navigation-bar inset: without it the sheet
+            // content sits low and its buttons end up under the gesture area.
+            MiuixWindowBottomSheet(
+                show = show,
+                modifier = modifier,
+                title = title,
+                startAction = startAction,
+                endAction = endAction,
+                backgroundColor = MiuixTheme.colorScheme.surface,
+                onDismissRequest = onDismissRequest,
+                onDismissFinished = onDismissFinished,
+                allowDismiss = allowDismiss,
+            ) {
+                Column(modifier = Modifier.navigationBarsPadding()) {
+                    HighRefreshRateEffect()
+                    content()
+                }
+            }
+            return
+        }
+        // Liquid glass sheet: transparent stock surface, our own refracting
+        // container holds the header and content, lifted well above the
+        // gesture area.
         MiuixWindowBottomSheet(
             show = show,
             modifier = modifier,
-            title = title,
-            startAction = startAction,
-            endAction = endAction,
+            backgroundColor = Color.Transparent,
             onDismissRequest = onDismissRequest,
             onDismissFinished = onDismissFinished,
             allowDismiss = allowDismiss,
         ) {
-            HighRefreshRateEffect()
-            content()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .dialogGlassSheet()
+                    .navigationBarsPadding()
+                    .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 28.dp),
+            ) {
+                HighRefreshRateEffect()
+                if (title != null || startAction != null || endAction != null) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { startAction?.invoke() }
+                        if (title != null) {
+                            MiuixText(
+                                text = title,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MiuixTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { endAction?.invoke() }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                }
+                content()
+            }
         }
         return
     }
@@ -173,7 +279,7 @@ fun WindowBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
+                    .padding(start = 24.dp, end = 24.dp, bottom = 28.dp),
             ) {
                 if (title != null || startAction != null || endAction != null) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -369,4 +475,55 @@ fun ConfirmDialogHost(state: ConfirmDialogState) {
             onCancel = { close { entry.answer.complete(false) } },
         )
     }
+}
+
+/**
+ * Liquid glass card for windows (dialogs). Sampled from the app shell so the
+ * dialog refracts the same backdrop as every other glass surface; a tinted
+ * fallback keeps content readable when no glass backdrop is available.
+ */
+@Composable
+private fun Modifier.dialogGlass(cornerRadius: Dp): Modifier {
+    val liquid = LocalCardGlass.current?.liquid
+    if (liquid == null) {
+        return background(MiuixTheme.colorScheme.surface.copy(alpha = 0.92f), RoundedCornerShape(cornerRadius))
+    }
+    val tuning = LocalGlassTuning.current
+    return liquidGlassOver(
+        backdrop = liquid.sampled,
+        shape = { RoundedCornerShape(cornerRadius) },
+        tint = MiuixTheme.colorScheme.surface,
+        blurRadius = tuning.blurRadius,
+        refractionHeight = tuning.refractionHeightDp.dp,
+        refractionAmount = tuning.refractionAmountDp.dp,
+        intensity = 1f,
+        vibrancy = tuning.vibrancy,
+        chromaticAberration = tuning.chromaticAberration,
+        tintAlpha = (tuning.tintAlpha + 0.2f).coerceAtMost(1f),
+        highlightAlpha = tuning.borderAlpha,
+    )
+}
+
+/** Liquid glass container for bottom sheets, rounded at the top only. */
+@Composable
+private fun Modifier.dialogGlassSheet(): Modifier {
+    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val liquid = LocalCardGlass.current?.liquid
+    if (liquid == null) {
+        return background(MiuixTheme.colorScheme.surface.copy(alpha = 0.96f), shape)
+    }
+    val tuning = LocalGlassTuning.current
+    return liquidGlassOver(
+        backdrop = liquid.sampled,
+        shape = { shape },
+        tint = MiuixTheme.colorScheme.surface,
+        blurRadius = tuning.blurRadius,
+        refractionHeight = tuning.refractionHeightDp.dp,
+        refractionAmount = tuning.refractionAmountDp.dp,
+        intensity = 1f,
+        vibrancy = tuning.vibrancy,
+        chromaticAberration = tuning.chromaticAberration,
+        tintAlpha = (tuning.tintAlpha + 0.2f).coerceAtMost(1f),
+        highlightAlpha = tuning.borderAlpha,
+    )
 }

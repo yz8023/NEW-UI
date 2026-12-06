@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -39,26 +40,39 @@ class PageBackground(val bitmap: ImageBitmap, val dim: Int, val cards: CardMater
 /** Background of the current page; null draws none. */
 val LocalPageBackground = staticCompositionLocalOf<PageBackground?> { null }
 
+/**
+ * True when the root shell draws the page background itself (wallpaper scope
+ * "all pages"): pages then stay transparent so the wallpaper stays fixed to
+ * the screen instead of being repainted per page — repainting it per page
+ * shows a visible seam where two pages meet while swiping.
+ */
+val LocalShellBackground = staticCompositionLocalOf { false }
+
 /** Sampling layers for cards on a page background; both null means translucent cards. */
 class CardGlass(val blur: BlurBackdrop? = null, val liquid: LiquidBackdrop? = null)
 
 /** Card material of the current page; null draws opaque cards. */
 val LocalCardGlass = staticCompositionLocalOf<CardGlass?> { null }
 
-/** Draws [bg] with crop scaling and a [veil] overlay. */
+/** Draws [bg] with crop scaling and a [veil] overlay, clipped to this canvas. */
 fun DrawScope.drawPageBackground(bg: PageBackground, veil: Color) {
     val image = bg.bitmap
     if (image.width <= 0 || image.height <= 0 || size.width <= 0f || size.height <= 0f) return
-    val scale = max(size.width / image.width, size.height / image.height)
-    val w = (image.width * scale).roundToInt()
-    val h = (image.height * scale).roundToInt()
-    drawImage(
-        image = image,
-        dstOffset = IntOffset(((size.width - w) / 2f).roundToInt(), ((size.height - h) / 2f).roundToInt()),
-        dstSize = IntSize(w, h),
-        filterQuality = FilterQuality.Low,
-    )
-    if (bg.dim > 0) drawRect(veil.copy(alpha = bg.dim / 100f))
+    // Crop: the cover-fit image is always larger than the canvas on one axis;
+    // without an explicit clip the overflow paints into neighbouring layout
+    // areas (pages, rails, bars) instead of being cut at the screen edge.
+    clipRect(0f, 0f, size.width, size.height) {
+        val scale = max(size.width / image.width, size.height / image.height)
+        val w = (image.width * scale).roundToInt()
+        val h = (image.height * scale).roundToInt()
+        drawImage(
+            image = image,
+            dstOffset = IntOffset(((size.width - w) / 2f).roundToInt(), ((size.height - h) / 2f).roundToInt()),
+            dstSize = IntSize(w, h),
+            filterQuality = FilterQuality.Low,
+        )
+        if (bg.dim > 0) drawRect(veil.copy(alpha = bg.dim / 100f))
+    }
 }
 
 /** Provides the card sampling layer for [content]. */

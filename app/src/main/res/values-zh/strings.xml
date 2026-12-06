@@ -329,7 +329,11 @@
     <string name="glass_param_ref_amount_sub">折射边缘的位移量，0–60 dp</string>
     <string name="glass_param_ref_height">折射高度</string>
     <string name="glass_param_ref_height_sub">折射边缘的宽度，0–40 dp</string>
-    <string name="glass_param_reset">恢复玻璃默认值</string>
+            <string name="settings_other_pages">其他设置页</string>
+    <string name="glass_scope_global">全局组件</string>
+<string name="glass_dock_section">Dock 栏</string>
+    <string name="glass_dock_section_sub">底部 Dock 栏的独立玻璃参数,不影响其他组件</string>
+<string name="glass_param_reset">恢复玻璃默认值</string>
     <string name="glass_param_reset_sub">重置强度、全部细节参数与回弹阻尼</string>
     <string name="glass_param_tint">表面着色</string>
     <string name="glass_param_tint_sub">玻璃面板半透明填充的浓度</string>
@@ -337,7 +341,8 @@
     <string name="glass_param_vibrancy_sub">模糊前提亮饱和度，颜色更通透</string>
     <string name="glass_tuning">玻璃参数</string>
     <string name="icon_label_coral">珊瑚</string>
-    <string name="icon_label_default">默认</string>
+        <string name="icon_label_motion">律动(动态图标)</string>
+<string name="icon_label_default">默认</string>
     <string name="icon_label_galaxy">星夜</string>
     <string name="icon_label_onyx">玛瑙</string>
     <string name="icon_label_aurora">极光</string>

@@ -69,11 +69,18 @@ fun LiquidSlider(
     val backdrop = backdrop ?: LocalCardGlass.current?.liquid
     val isLight = !LocalIsDark.current
     val accentColor = MiuixTheme.colorScheme.primary
-    val trackColor =
-        if (isLight) Color(0xFF787878).copy(0.2f)
-        else Color(0xFF787880).copy(0.36f)
-    val tickColor =
-        if (isLight) Color.Black.copy(0.18f) else Color.White.copy(0.22f)
+    // Theme-derived greys: follow the active palette instead of hard-coded
+    // values that clash with custom color schemes. On a glass card the track
+    // stays faint so the refraction shows through instead of a dyed slot.
+    val inGlass = LocalCardGlass.current != null
+    val trackColor = MiuixTheme.colorScheme.onSurface.copy(
+        alpha = when {
+            inGlass -> if (isLight) 0.10f else 0.14f
+            isLight -> 0.12f
+            else -> 0.18f
+        },
+    )
+    val tickColor = MiuixTheme.colorScheme.onSurface.copy(alpha = if (isLight) 0.16f else 0.24f)
 
     val trackBackdrop = rememberLayerBackdrop()
 
@@ -87,6 +94,9 @@ fun LiquidSlider(
 
         val currentOnValueChange by rememberUpdatedState(onValueChange)
         val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
+        // Latest value lambda: a stale capture killed the echo loop after the
+        // first commit, freezing every drag that followed (tap-only symptom).
+        val currentValue by rememberUpdatedState(value)
         var didDrag by remember { mutableStateOf(false) }
         val dampedDragAnimation = remember(animationScope, damping) {
             DampedDragAnimation(
@@ -100,6 +110,9 @@ fun LiquidSlider(
                 onDragStopped = {
                     if (didDrag) currentOnValueChange(targetValue)
                     currentOnFinished?.invoke()
+                    // Reset so the next press starts a fresh drag; a stale flag
+                    // made every drag after the first a tap-only gesture.
+                    didDrag = false
                 },
                 onDrag = { _, dragAmount ->
                     if (!didDrag) didDrag = dragAmount.x != 0f
@@ -114,7 +127,7 @@ fun LiquidSlider(
             )
         }
         LaunchedEffect(dampedDragAnimation) {
-            snapshotFlow { value() }.collectLatest {
+            snapshotFlow { currentValue() }.collectLatest {
                 if (dampedDragAnimation.targetValue != it) dampedDragAnimation.updateValue(it)
             }
         }

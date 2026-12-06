@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.zeroui.kit.glass.LocalCardGlass
 import com.zeroui.kit.glass.LocalPageBackground
+import com.zeroui.kit.glass.LocalShellBackground
 import com.zeroui.kit.glass.PageGlassHost
 import com.zeroui.kit.glass.drawPageBackground
 import com.zeroui.kit.navigation.LocalNavDepth
@@ -70,22 +71,28 @@ fun Scaffold(
     // over it stay transparent so cards refract the shell instead of a solid
     // sheet that would hide the wallpaper/aurora.
     val shellGlass = LocalCardGlass.current
+    // When the shell owns the wallpaper (scope "all pages"), root-level pages
+    // must not repaint it: a per-page copy moves with the page and leaves a
+    // visible seam at the page boundary while swiping the pager.
+    val shellOwnsBackground = LocalShellBackground.current &&
+        shellGlass != null && LocalNavDepth.current == 0
     // Only the root page floats over the shell: a pushed page that stayed
     // transparent would keep the entry underneath visible after it settles.
     val overShell = page == null && shellGlass != null &&
         (shellGlass.liquid != null || shellGlass.blur != null) && !isMaterial() &&
         LocalNavDepth.current == 0
-    val glassPage = page?.takeIf { it.cards != CardMaterial.Solid }
+    val paintedPage = page?.takeUnless { shellOwnsBackground }
+    val glassPage = paintedPage?.takeIf { it.cards != CardMaterial.Solid }
     val wrappedContent: @Composable (PaddingValues) -> Unit = if (glassPage == null) {
         content
     } else {
         { padding -> PageGlassHost(glassPage, color) { content(padding) } }
     }
     MiuixScaffold(
-        modifier = if (page != null) {
+        modifier = if (paintedPage != null) {
             modifier.drawBehind {
                 drawRect(color)
-                drawPageBackground(page, color)
+                drawPageBackground(paintedPage, color)
             }
         } else {
             modifier

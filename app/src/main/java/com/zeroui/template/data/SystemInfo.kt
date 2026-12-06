@@ -211,9 +211,20 @@ internal object RootShell {
             val process = ProcessBuilder("su", "-c", command)
                 .redirectErrorStream(true)
                 .start()
-            val finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
+            val finished = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
+            } else {
+                // Pre-O has no timed waitFor; su probes are milliseconds-fast and
+                // this runs on a background dispatcher, so blocking is acceptable.
+                process.waitFor()
+                true
+            }
             if (!finished) {
-                process.destroyForcibly()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    process.destroyForcibly()
+                } else {
+                    process.destroy()
+                }
                 return null
             }
             process.inputStream.bufferedReader().readText().trim().ifEmpty { null }

@@ -89,6 +89,27 @@ object AppLog {
     fun exportFileName(): String =
         "app-log-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.txt"
 
+    /**
+     * Recent device logcat for this process (LogSleuth-style context): the
+     * framework logs around our own trail — GC, render warnings, Binder errors —
+     * are what make an export actually analyzable. Empty when logcat refuses
+     * (some rooted setups restrict it).
+     */
+    fun logcatTail(lines: Int = 300): String = runCatching {
+        val pid = Process.myPid()
+        val process = ProcessBuilder("logcat", "-d", "-v", "time", "--pid=$pid", "-t", lines.toString())
+            .redirectErrorStream(true)
+            .start()
+        process.inputStream.bufferedReader().use { it.readText() }.trim()
+    }.getOrDefault("").ifEmpty {
+        runCatching {
+            ProcessBuilder("logcat", "-d", "-v", "time", "-t", lines.toString())
+                .redirectErrorStream(true)
+                .start()
+                .inputStream.bufferedReader().use { it.readText() }.trim()
+        }.getOrDefault("")
+    }
+
     /** Full export text: header with device info plus every buffered entry. */
     fun exportText(): String {
         val header = buildString {
@@ -96,12 +117,20 @@ object AppLog {
             appendLine("Time: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}")
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
             appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+            appendLine("PID: ${Process.myPid()}")
             appendLine()
         }
-        return header + snapshot().joinToString("") { entry ->
+        val trail = snapshot().joinToString("") { entry ->
             val time = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date(entry.time))
             "$time ${entry.level.label} ${entry.tag}: ${entry.message}\n"
         }
+        val logcat = logcatTail()
+        val context = if (logcat.isEmpty()) "" else buildString {
+            appendLine()
+            appendLine("--- device logcat for this process (recent) ---")
+            appendLine(logcat)
+        }
+        return header + trail + context
     }
 
     /** Writes the buffered log to [target] (or the default export folder). */
@@ -139,7 +168,9 @@ object AppLog {
         val dir = resolveExportDir(context, trimmed) ?: return null
         return runCatching {
             dir.mkdirs()
-            File(dir, name).writeText(content).absolutePath
+            val file = File(dir, name)
+            file.writeText(content)
+            file.absolutePath
         }.getOrNull()
     }
 }

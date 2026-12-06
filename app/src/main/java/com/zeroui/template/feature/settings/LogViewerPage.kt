@@ -75,7 +75,8 @@ fun LogViewerPage(pad: PaddingValues) {
         runCatching {
             context.contentResolver.takePersistableUriPermission(
                 uri,
-                Intent.FLAG_GRANT_READ_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
         }
         exportDirText = uri.toString()
@@ -91,6 +92,7 @@ fun LogViewerPage(pad: PaddingValues) {
     val timeFormat = remember { SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US) }
     val statusText = status
     val defaultDirHint = stringResource(R.string.log_export_dir_sub)
+    val logFailed = stringResource(R.string.log_failed)
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = pad) {
         item { Spacer(Modifier.height(8.dp)) }
@@ -162,7 +164,7 @@ fun LogViewerPage(pad: PaddingValues) {
                                         file?.name ?: "crash.txt",
                                         file?.readText().orEmpty(),
                                     )
-                                    status = result ?: context.getString(R.string.log_failed)
+                                    status = result ?: logFailed
                                 }
                             },
                         )
@@ -208,7 +210,7 @@ fun LogViewerPage(pad: PaddingValues) {
                                         val file = withContext(Dispatchers.IO) { OpLog.stopRepro() }
                                         reproActive = OpLog.reproActive
                                         status = file?.absolutePath
-                                            ?: context.getString(R.string.log_failed)
+                                            ?: logFailed
                                     }
                                 },
                             )
@@ -223,7 +225,7 @@ fun LogViewerPage(pad: PaddingValues) {
                                         AppLog.exportFileName(),
                                         AppLog.exportText(),
                                     )
-                                    status = result ?: context.getString(R.string.log_failed)
+                                    status = result ?: logFailed
                                 }
                             },
                         )
@@ -253,7 +255,7 @@ fun LogViewerPage(pad: PaddingValues) {
                     ) {
                         TextButton(
                             text = stringResource(R.string.log_export_pick_dir),
-                            onClick = { safPicker.launch(Intent.ACTION_OPEN_DOCUMENT_TREE) },
+                            onClick = { safPicker.launch(null) },
                         )
                         TextButton(
                             text = stringResource(R.string.log_save),

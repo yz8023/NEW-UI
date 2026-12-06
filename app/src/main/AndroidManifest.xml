@@ -82,6 +82,21 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Animated icon (AVD droplet); launchers without animated-icon
+             support render the first frame as a static icon. -->
+        <activity-alias
+            android:name=".IconMotion"
+            android:icon="@drawable/ic_launcher_motion"
+            android:roundIcon="@drawable/ic_launcher_motion"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <activity-alias
             android:name=".MainActivityLauncher"
             android:exported="true"

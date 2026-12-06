@@ -6,6 +6,14 @@ import android.content.ComponentName
 import android.graphics.drawable.Icon as AndroidIcon
 import android.os.Build
 import com.zeroui.template.OpenZeroTileService
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -18,6 +26,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -70,6 +80,8 @@ import com.zeroui.kit.components.SettingIcon
 import com.zeroui.kit.components.SettingIcons
 import com.zeroui.kit.components.SwitchPreference
 import com.zeroui.kit.components.Text
+import com.zeroui.kit.components.TabRow
+import com.zeroui.kit.components.TextField
 import com.zeroui.kit.effect.BgEffectBackground
 import com.zeroui.kit.glass.LiquidSlider
 import com.zeroui.kit.glass.liquidGlass
@@ -84,6 +96,7 @@ import com.zeroui.kit.glass.GlassTuning
 import com.zeroui.kit.glass.LocalGlassTuning
 import com.zeroui.template.BuildConfig
 import com.zeroui.template.R
+import com.zeroui.template.navigation.AppRoute
 import com.zeroui.template.data.AvailableUpdate
 import com.zeroui.template.data.CrashLogger
 import com.zeroui.template.data.GithubReleaseChecker
@@ -106,6 +119,57 @@ import kotlin.math.roundToInt
 /** Repository used for update checks and the source link. */
 const val AppRepository = "yz8023/NEW-UI"
 
+/** A settings page reachable from the search results across all settings screens. */
+private class SearchablePage(
+    val route: AppRoute,
+    val titleRes: Int,
+    val keywords: List<Int>,
+)
+
+/** Cross-page search index: entries from the theme, glass and wallpaper pages. */
+private val SearchablePages = listOf(
+    SearchablePage(
+        AppRoute.Theme,
+        R.string.theme_settings,
+        listOf(
+            R.string.monet, R.string.monet_key_color,
+            R.string.monet_style_tonal_spot, R.string.monet_style_neutral,
+            R.string.monet_style_vibrant, R.string.monet_style_expressive,
+            R.string.monet_style_rainbow, R.string.monet_style_fruit_salad,
+            R.string.monet_style_monochrome, R.string.monet_style_fidelity,
+            R.string.monet_style_content,
+            R.string.pure_black, R.string.icon_style, R.string.dialog_position,
+            R.string.elastic_scroll, R.string.haptics, R.string.list_density,
+            R.string.home_title, R.string.top_bar_style, R.string.wide_nav,
+            R.string.nav_labels, R.string.page_transition, R.string.advanced_material,
+        ),
+    ),
+    SearchablePage(
+        AppRoute.GlassIntensity,
+        R.string.glass_intensity,
+        listOf(
+            R.string.glass_param_blur, R.string.glass_param_ref_height,
+            R.string.glass_param_ref_amount, R.string.glass_param_tint,
+            R.string.glass_param_border, R.string.glass_param_vibrancy,
+            R.string.glass_param_chromatic, R.string.glass_param_reset,
+            R.string.rebound_damping, R.string.glass_dock_section,
+        ),
+    ),
+    SearchablePage(
+        AppRoute.HomeBackground,
+        R.string.home_bg_title,
+        listOf(
+            R.string.home_bg_history, R.string.home_bg_blur, R.string.home_bg_dim,
+            R.string.home_bg_cards, R.string.home_bg_card_alpha, R.string.home_bg_scope,
+            R.string.wallpaper_url_sub, R.string.wallpaper_presets, R.string.wallpaper_cache,
+            R.string.wallpaper_rotate, R.string.wallpaper_rotate_interval,
+            R.string.top_bar_blur, R.string.bottom_bar_blur, R.string.home_info_sections,
+            R.string.wallpaper_preset_upx8, R.string.wallpaper_preset_xiaowon,
+            R.string.wallpaper_preset_elaina, R.string.wallpaper_preset_picsum,
+        ),
+    ),
+)
+
 private val GlassIntensityRange = 0.25f..2f
 
 private val RowCardModifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -117,14 +181,16 @@ fun AppSettingsPage(
     onTheme: () -> Unit,
     onAbout: () -> Unit,
     onLogs: () -> Unit,
+    onOpenPage: (AppRoute) -> Unit = {},
 ) {
     val context = LocalContext.current
     val controller = LocalAppController.current
+    val qsTileLabel = stringResource(R.string.quick_settings_tile)
     // Keyword filter over the entries below; sections with no matching entry hide
     // themselves so a long list stays navigable in every style.
     var query by remember { mutableStateOf("") }
     val q = query.trim()
-    val matches = fun(vararg texts: String): Boolean =
+    fun matches(vararg texts: String): Boolean =
         q.isBlank() || texts.any { it.contains(q, ignoreCase = true) }
     val showAppearance = matches(
         stringResource(R.string.theme_settings),
@@ -154,22 +220,32 @@ fun AppSettingsPage(
     )
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = pad) {
         item {
-            TextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                label = stringResource(R.string.settings_search_hint),
-                useLabelAsPlaceholder = true,
-                singleLine = true,
-                leadingIcon = {
-                    Icon(
-                        imageVector = Search,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
+            // Card wrap: the field inherits the same themed surface as every
+            // other row, so it matches all three styles instead of floating raw.
+            ListCard(RowCardModifier) {
+                TextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                    label = stringResource(R.string.settings_search_hint),
+                    useLabelAsPlaceholder = true,
+                    singleLine = true,
+                    leadingIcon = {
+                        // Right-shifted and vertically centred, mirroring how
+                        // PreferenceIcon sits inside the rows below.
+                        Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = SettingIcons.search.current(),
+                                contentDescription = null,
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier
+                                    .padding(start = 6.dp)
+                                    .size(18.dp),
+                            )
+                        }
+                    },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         Text(
@@ -182,8 +258,48 @@ fun AppSettingsPage(
                         )
                     }
                 },
-            )
+                )
+            }
         }
+        // Cross-page results: the query also matches entries that live on the
+        // theme, glass-intensity and home-background pages, so the search
+        // covers the whole settings, not only the page it sits on.
+        if (q.isNotBlank()) {
+            // stringResource calls must stay inside a composable scope, so the
+            // whole hit computation lives in the item block.
+            item {
+                val pageHits = SearchablePages.mapNotNull { page ->
+                    val titles = page.keywords.map { stringResource(it) }
+                    val count = titles.count { it.contains(q, ignoreCase = true) }
+                    if (count > 0 || stringResource(page.titleRes).contains(q, ignoreCase = true)) {
+                        page to count
+                    } else {
+                        null
+                    }
+                }
+                if (pageHits.isNotEmpty()) {
+                    SectionTitle(stringResource(R.string.settings_other_pages))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(0.dp),
+                    ) {
+                        pageHits.forEach { (page, count) ->
+                            ArrowPreference(
+                                title = stringResource(page.titleRes),
+                                summary = if (count > 0) {
+                                    stringResource(R.string.settings_other_pages) + " · $count"
+                                } else {
+                                    null
+                                },
+                                startAction = { PreferenceIcon(SettingIcons.apps) },
+                                onClick = { onOpenPage(page.route) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         if (q.isNotBlank() && !(showAppearance || showLanguage || showLog || showUpdate || showPrivacy || showOthers)) {
             item {
                 Text(
@@ -312,7 +428,7 @@ fun AppSettingsPage(
                                 context.getSystemService(StatusBarManager::class.java)
                                     ?.requestAddTileService(
                                         ComponentName(context, OpenZeroTileService::class.java),
-                                        context.getString(R.string.quick_settings_tile),
+                                        qsTileLabel,
                                         AndroidIcon.createWithResource(context, R.mipmap.ic_launcher),
                                         context.mainExecutor,
                                         java.util.function.Consumer { },
@@ -351,12 +467,40 @@ fun GlassIntensityPage(pad: PaddingValues) {
     val intensityProvider = remember { { draftPercent / 100f } }
     val intensity = draft / 100f
     val previewBackdrop = rememberLiquidBackdrop()
+    // Two sub-pages: global components and the dock bar, each with its own
+    // parameter set and its own live preview.
+    var glassTab by rememberSaveable { mutableIntStateOf(0) }
+    // Every knob applies to the preview directly, so this page shows the real
+    // effect of blur / refraction / tint / vibrancy while dragging.
+    val globalTuning = LocalGlassTuning.current
+    val dockTuning = GlassTuning(
+        blurRadiusDp = controller.extras.dockTuning.blurRadiusDp,
+        refractionHeightDp = controller.extras.dockTuning.refractionHeightDp,
+        refractionAmountDp = controller.extras.dockTuning.refractionAmountDp,
+        tintAlpha = controller.extras.dockTuning.tintAlpha,
+        borderAlpha = controller.extras.dockTuning.borderAlpha,
+        vibrancy = controller.extras.dockTuning.vibrancy,
+        chromaticAberration = controller.extras.dockTuning.chromaticAberration,
+    ).clamped()
+    val tuning = if (glassTab == 0) globalTuning else dockTuning
     val iconTint = MiuixTheme.colorScheme.onSurfaceVariantSummary
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = pad,
     ) {
+        item {
+            TabRow(
+                tabs = listOf(
+                    stringResource(R.string.glass_scope_global),
+                    stringResource(R.string.glass_dock_section),
+                ),
+                selectedTabIndex = glassTab,
+                onTabSelected = { glassTab = it },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+            Spacer(Modifier.height(4.dp))
+        }
         item {
             Column(modifier = Modifier.padding(12.dp)) {
                 Spacer(Modifier.height(16.dp))
@@ -382,7 +526,19 @@ fun GlassIntensityPage(pad: PaddingValues) {
                     ) {
                         Box(
                             modifier = Modifier
-                                .liquidGlass(backdrop = previewBackdrop, shape = { Capsule() }, intensity = intensity)
+                                .liquidGlass(
+                                    backdrop = previewBackdrop,
+                                    shape = { Capsule() },
+                                    intensity = intensity,
+                                    blurRadius = tuning.blurRadiusDp.dp,
+                                    refractionHeight = tuning.refractionHeightDp.dp,
+                                    refractionAmount = tuning.refractionAmountDp.dp,
+                                    vibrancy = tuning.vibrancy,
+                                    chromaticAberration = tuning.chromaticAberration,
+                                    tint = MiuixTheme.colorScheme.surface,
+                                    tintAlpha = tuning.tintAlpha,
+                                    highlightAlpha = tuning.borderAlpha,
+                                )
                                 .size(44.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -391,14 +547,26 @@ fun GlassIntensityPage(pad: PaddingValues) {
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .liquidGlass(backdrop = previewBackdrop, shape = { Capsule() }, intensity = intensity)
+                                .liquidGlass(
+                                    backdrop = previewBackdrop,
+                                    shape = { Capsule() },
+                                    intensity = intensity,
+                                    blurRadius = tuning.blurRadiusDp.dp,
+                                    refractionHeight = tuning.refractionHeightDp.dp,
+                                    refractionAmount = tuning.refractionAmountDp.dp,
+                                    vibrancy = tuning.vibrancy,
+                                    chromaticAberration = tuning.chromaticAberration,
+                                    tint = MiuixTheme.colorScheme.surface,
+                                    tintAlpha = tuning.tintAlpha,
+                                    highlightAlpha = tuning.borderAlpha,
+                                )
                                 .height(44.dp)
                                 .padding(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Search,
+                                imageVector = SettingIcons.search.current(),
                                 contentDescription = null,
                                 tint = Color.White.copy(alpha = 0.85f),
                             )
@@ -449,6 +617,7 @@ fun GlassIntensityPage(pad: PaddingValues) {
         }
 
         item {
+            if (glassTab == 0) {
             TuningSlider(
                 title = stringResource(R.string.glass_param_blur),
                 summary = stringResource(R.string.glass_param_blur_sub),
@@ -458,8 +627,10 @@ fun GlassIntensityPage(pad: PaddingValues) {
                 icon = SettingIcons.material,
                 onValueChange = { controller.setGlassBlurRadiusDp(it) },
             )
+            }
         }
         item {
+            if (glassTab == 0) {
             TuningSlider(
                 title = stringResource(R.string.glass_param_ref_height),
                 summary = stringResource(R.string.glass_param_ref_height_sub),
@@ -469,8 +640,10 @@ fun GlassIntensityPage(pad: PaddingValues) {
                 icon = SettingIcons.tune,
                 onValueChange = { controller.setGlassRefractionHeightDp(it) },
             )
+            }
         }
         item {
+            if (glassTab == 0) {
             TuningSlider(
                 title = stringResource(R.string.glass_param_ref_amount),
                 summary = stringResource(R.string.glass_param_ref_amount_sub),
@@ -480,8 +653,10 @@ fun GlassIntensityPage(pad: PaddingValues) {
                 icon = SettingIcons.tune,
                 onValueChange = { controller.setGlassRefractionAmountDp(it) },
             )
+            }
         }
         item {
+            if (glassTab == 0) {
             TuningSlider(
                 title = stringResource(R.string.glass_param_tint),
                 summary = stringResource(R.string.glass_param_tint_sub),
@@ -491,8 +666,10 @@ fun GlassIntensityPage(pad: PaddingValues) {
                 icon = SettingIcons.monet,
                 onValueChange = { controller.setGlassTintAlpha(it) },
             )
+            }
         }
         item {
+            if (glassTab == 0) {
             TuningSlider(
                 title = stringResource(R.string.glass_param_border),
                 summary = stringResource(R.string.glass_param_border_sub),
@@ -502,8 +679,10 @@ fun GlassIntensityPage(pad: PaddingValues) {
                 icon = SettingIcons.layers,
                 onValueChange = { controller.setGlassBorderAlpha(it) },
             )
+            }
         }
         item {
+            if (glassTab == 0) {
             ListCard(RowCardModifier) {
                 SwitchPreference(
                     title = stringResource(R.string.glass_param_vibrancy),
@@ -513,8 +692,10 @@ fun GlassIntensityPage(pad: PaddingValues) {
                     onCheckedChange = { controller.setGlassVibrancy(it) },
                 )
             }
+            }
         }
         item {
+            if (glassTab == 0) {
             ListCard(RowCardModifier) {
                 SwitchPreference(
                     title = stringResource(R.string.glass_param_chromatic),
@@ -524,8 +705,112 @@ fun GlassIntensityPage(pad: PaddingValues) {
                     onCheckedChange = { controller.setGlassChromatic(it) },
                 )
             }
+            }
+        }
+        if (glassTab == 1) {
+            item {
+                Text(
+                    text = stringResource(R.string.glass_dock_section_sub),
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                    fontSize = 13.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
+        }
+        val dock = controller.extras.dockTuning
+        item {
+            if (glassTab == 1) {
+            TuningSlider(
+                title = stringResource(R.string.glass_param_blur),
+                summary = stringResource(R.string.glass_param_blur_sub),
+                value = dock.blurRadiusDp,
+                valueRange = 0f..40f,
+                format = { "${it.toInt()} dp" },
+                icon = SettingIcons.material,
+                onValueChange = { v -> controller.updateDockTuning { t -> t.copy(blurRadiusDp = v) } },
+            )
+            }
         }
         item {
+            if (glassTab == 1) {
+            TuningSlider(
+                title = stringResource(R.string.glass_param_ref_height),
+                summary = stringResource(R.string.glass_param_ref_height_sub),
+                value = dock.refractionHeightDp,
+                valueRange = 0f..40f,
+                format = { "${it.toInt()} dp" },
+                icon = SettingIcons.tune,
+                onValueChange = { v -> controller.updateDockTuning { t -> t.copy(refractionHeightDp = v) } },
+            )
+            }
+        }
+        item {
+            if (glassTab == 1) {
+            TuningSlider(
+                title = stringResource(R.string.glass_param_ref_amount),
+                summary = stringResource(R.string.glass_param_ref_amount_sub),
+                value = dock.refractionAmountDp,
+                valueRange = 0f..60f,
+                format = { "${it.toInt()} dp" },
+                icon = SettingIcons.tune,
+                onValueChange = { v -> controller.updateDockTuning { t -> t.copy(refractionAmountDp = v) } },
+            )
+            }
+        }
+        item {
+            if (glassTab == 1) {
+            TuningSlider(
+                title = stringResource(R.string.glass_param_tint),
+                summary = stringResource(R.string.glass_param_tint_sub),
+                value = dock.tintAlpha,
+                valueRange = 0f..1f,
+                format = { "${(100 * it).toInt()}%" },
+                icon = SettingIcons.monet,
+                onValueChange = { v -> controller.updateDockTuning { t -> t.copy(tintAlpha = v) } },
+            )
+            }
+        }
+        item {
+            if (glassTab == 1) {
+            TuningSlider(
+                title = stringResource(R.string.glass_param_border),
+                summary = stringResource(R.string.glass_param_border_sub),
+                value = dock.borderAlpha,
+                valueRange = 0f..1f,
+                format = { "${(100 * it).toInt()}%" },
+                icon = SettingIcons.layers,
+                onValueChange = { v -> controller.updateDockTuning { t -> t.copy(borderAlpha = v) } },
+            )
+            }
+        }
+        item {
+            if (glassTab == 1) {
+            ListCard(RowCardModifier) {
+                SwitchPreference(
+                    title = stringResource(R.string.glass_param_vibrancy),
+                    summary = stringResource(R.string.glass_param_vibrancy_sub),
+                    startAction = { PreferenceIcon(SettingIcons.material) },
+                    checked = dock.vibrancy,
+                    onCheckedChange = { v -> controller.updateDockTuning { t -> t.copy(vibrancy = v) } },
+                )
+            }
+            }
+        }
+        item {
+            if (glassTab == 1) {
+            ListCard(RowCardModifier) {
+                SwitchPreference(
+                    title = stringResource(R.string.glass_param_chromatic),
+                    summary = stringResource(R.string.glass_param_chromatic_sub),
+                    startAction = { PreferenceIcon(SettingIcons.theme) },
+                    checked = dock.chromaticAberration,
+                    onCheckedChange = { v -> controller.updateDockTuning { t -> t.copy(chromaticAberration = v) } },
+                )
+            }
+            }
+        }
+        item {
+            if (glassTab == 0) {
             ListCard(RowCardModifier) {
                 ArrowPreference(
                     title = stringResource(R.string.glass_param_reset),
@@ -544,6 +829,21 @@ fun GlassIntensityPage(pad: PaddingValues) {
                         draft = 100
                     },
                 )
+            }
+            }
+            // Dock tab gets its own reset: the shared one only touched global
+            // values, which made the two scopes look coupled.
+            if (glassTab == 1) {
+            ListCard(RowCardModifier) {
+                ArrowPreference(
+                    title = stringResource(R.string.glass_param_reset),
+                    summary = stringResource(R.string.glass_param_reset_sub),
+                    startAction = { PreferenceIcon(SettingIcons.reset) },
+                    onClick = {
+                        controller.updateDockTuning { DockGlassTuning() }
+                    },
+                )
+            }
             }
         }
         item {
@@ -567,7 +867,16 @@ fun TuningSlider(
     icon: SettingIcon,
     onValueChange: (Float) -> Unit,
 ) {
-    var draft by remember(value) { mutableFloatStateOf(value) }
+    // No draft keyed on value: remember(value) recreated the state after every
+    // commit and severed LiquidSlider's echo loop, so the second drag became
+    // tap-only. The slider follows the controller value; commits are throttled
+    // so dragging never re-encodes settings storage on every frame, and the
+    // finish callback lands the authoritative final write (previews follow
+    // while dragging instead of only updating after release).
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    val currentFormat by rememberUpdatedState(format)
+    var lastCommit by remember { mutableLongStateOf(0L) }
+    var pending by remember { mutableStateOf<Float?>(null) }
     ListCard(RowCardModifier) {
         ArrowPreference(
             title = title,
@@ -575,18 +884,32 @@ fun TuningSlider(
             startAction = { PreferenceIcon(icon) },
             endActions = {
                 Text(
-                    text = format(draft),
+                    text = currentFormat(value),
                     color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                     fontSize = MiuixTheme.textStyles.body2.fontSize,
                 )
             },
             bottomAction = {
-                Slider(
-                    value = draft,
-                    onValueChange = { draft = it },
+                // LiquidSlider consumes its drags fully, so moving a knob never
+                // scrolls the page underneath (the wrapped library sliders let
+                // the vertical component through).
+                LiquidSlider(
+                    value = { value },
+                    onValueChange = {
+                        pending = it
+                        val now = System.currentTimeMillis()
+                        if (now - lastCommit > 60) {
+                            lastCommit = now
+                            currentOnValueChange(it)
+                        }
+                    },
+                    onValueChangeFinished = {
+                        pending?.let { currentOnValueChange(it) }
+                        pending = null
+                        lastCommit = System.currentTimeMillis()
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     valueRange = valueRange,
-                    onValueChangeFinished = { onValueChange(draft) },
                 )
             },
         )
@@ -631,6 +954,19 @@ fun AppIconPicker() {
             ) {
                 options.forEach { option ->
                     val selected = selectedKey == option.key
+                    // Animated-icon preview: the glyph inside the tile breathes
+                    // (like the launcher AVD) while the tile itself stays put —
+                    // the whole icon never jumps.
+                    val breathe = rememberInfiniteTransition(label = "iconBreathe")
+                    val breatheScale by breathe.animateFloat(
+                        initialValue = 1f,
+                        targetValue = if (option.key == "motion") 1.18f else 1f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(350, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Reverse,
+                        ),
+                        label = "iconBreatheScale",
+                    )
                     Column(
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
@@ -657,7 +993,16 @@ fun AppIconPicker() {
                                             MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.35f)
                                         },
                                         shape = RoundedCornerShape(14.dp),
-                                    ),
+                                    )
+                                    .graphicsLayer {
+                                        // Scale the drawn content only: the clip
+                                        // bounds stay fixed, so the tile never
+                                        // jumps — the glyph does.
+                                        if (option.key == "motion") {
+                                            scaleX = breatheScale
+                                            scaleY = breatheScale
+                                        }
+                                    },
                                 contentScale = ContentScale.Crop,
                             )
                             if (selected) {

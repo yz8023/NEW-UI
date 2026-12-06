@@ -29,6 +29,7 @@ object AppIconSwitcher {
         IconOption("coral", R.string.icon_label_coral, ".IconCoral", false, R.mipmap.ic_launcher_coral),
         IconOption("aurora", R.string.icon_label_aurora, ".IconAurora", false, R.mipmap.ic_launcher_aurora),
         IconOption("onyx", R.string.icon_label_onyx, ".IconOnyx", false, R.mipmap.ic_launcher_onyx),
+        IconOption("motion", R.string.icon_label_motion, ".IconMotion", false, R.drawable.ic_launcher_motion_vec),
     )
 
     private fun prefs(context: Context): SharedPreferences =
@@ -84,7 +85,8 @@ object AppIconSwitcher {
             OpLog.record("icon.setVisible false")
             return
         }
-        val restore = all.firstOrNull { !isEnabled(context, it) } ?: all.first()
+        val restore = all.firstOrNull { it.key == prefs(context).getString(KeyLastActive, null) }
+            ?: all.first()
         pm.setComponentEnabledSetting(
             component(context, restore),
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
