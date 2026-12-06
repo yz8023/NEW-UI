@@ -38,7 +38,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * LRU keyed by the load key gives everyone the SAME bitmap.
  */
 private object HomeBackgroundCache {
-    private const val MAX = 4
+    private const val MAX = 6
     private val lru = LinkedHashMap<String, ImageBitmap>(MAX, 0.75f, true)
 
     fun peek(key: String): ImageBitmap? = synchronized(lru) { lru[key] }
@@ -120,13 +120,13 @@ fun rememberHomeBackground(): ImageBitmap? {
                     ?.let { SystemWallpaper.toBitmap(it) }
                 WallpaperSource.Network -> if (cacheToDisk) {
                     if (name.isEmpty()) null
-                    else HomeBackground.file(context, name)?.let { HomeBackground.decode(it) }
+                    else HomeBackground.file(context, name)?.let { HomeBackground.decode(it, 2048) }
                 } else {
                     urls.getOrNull(liveIndex)?.let { NetworkWallpaper.fetchBitmap(it) }
                 }
                 WallpaperSource.Local ->
                     if (name.isEmpty()) null
-                    else HomeBackground.file(context, name)?.let { HomeBackground.decode(it) }
+                    else HomeBackground.file(context, name)?.let { HomeBackground.decode(it, 2048) }
             }?.let { src ->
                 if (blur > 0) {
                     val blurred = HomeBackground.blurred(src, blur)

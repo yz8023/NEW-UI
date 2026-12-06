@@ -24,6 +24,7 @@ import kotlin.math.sin
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.zIndex
@@ -127,8 +128,11 @@ fun StaggeredReveal(
 
 /**
  * Press-and-drag 3D tilt (PhotoStack style): the card leans with the finger
- * on both axes with camera depth and springs upright on release. The gesture
- * is never consumed, so clicks and scrolls still work.
+ * on both axes with camera depth and springs upright on release.
+ *
+ * Observation-only on the Initial pass: nothing is ever consumed, and a move
+ * already claimed by a scrollable/pager (consumed change) releases the tilt —
+ * page swiping always wins over the tilt effect.
  */
 fun Modifier.dragTilt3D(
     maxTilt: Float = 18f,
@@ -136,7 +140,6 @@ fun Modifier.dragTilt3D(
 ): Modifier = composed {
     val tilt = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val scope = rememberCoroutineScope()
-    var pressed by remember { mutableStateOf(false) }
     Modifier
         .graphicsLayer {
             rotationY = tilt.value.x
@@ -144,32 +147,31 @@ fun Modifier.dragTilt3D(
             rotationZ = tilt.value.x * 0.08f
             cameraDistance = 14f * density
         }
-        .zIndex(if (pressed) 2f else 0f)
         .pointerInput(Unit) {
             awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                pressed = true
-                var current = down.position
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var last = Offset.Zero
                 try {
                     while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull() ?: break
                         if (!change.pressed) break
+                        // A scrollable or pager claimed this move: stand down.
+                        if (change.isConsumed) break
                         val delta = change.positionChange()
                         if (delta != Offset.Zero) {
-                            current += delta
+                            last += delta
                             scope.launch {
                                 tilt.snapTo(
                                     Offset(
-                                        ((current.x - down.position.x) * sensitivity).coerceIn(-maxTilt, maxTilt),
-                                        ((current.y - down.position.y) * sensitivity).coerceIn(-maxTilt, maxTilt),
+                                        ((last.x) * sensitivity).coerceIn(-maxTilt, maxTilt),
+                                        ((last.y) * sensitivity).coerceIn(-maxTilt, maxTilt),
                                     ),
                                 )
                             }
                         }
                     }
                 } finally {
-                    pressed = false
                     scope.launch {
                         tilt.animateTo(
                             Offset.Zero,

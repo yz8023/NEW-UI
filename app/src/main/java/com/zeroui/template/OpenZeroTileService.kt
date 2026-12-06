@@ -1,7 +1,6 @@
 package com.zeroui.template
 
 import android.app.PendingIntent
-import com.zeroui.template.data.AppIconSwitcher
 import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -30,13 +29,8 @@ class OpenZeroTileService : TileService() {
     }
 
     override fun onClick() {
-        // While the icon is hidden the tile is the switch back in: first tap
-        // restores the launcher alias, later taps just open the app.
-        if (!AppIconSwitcher.isVisible(this)) {
-            AppIconSwitcher.setVisible(this, true)
-            refresh()
-            return
-        }
+        // The tile is a pure app shortcut: it opens the app, it never flips
+        // the launcher icon visibility (that stays a settings decision).
         val intent = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }

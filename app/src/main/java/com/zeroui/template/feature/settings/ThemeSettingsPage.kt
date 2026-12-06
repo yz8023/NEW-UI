@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zeroui.template.R
 import com.zeroui.template.data.AppearanceSnapshots
@@ -53,6 +54,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.width
 import com.kyant.shapes.Capsule
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.sp
@@ -554,49 +556,33 @@ internal fun ThemeSettingsPage(
                                 val thumbBitmap = remember(thumbFile) {
                                     thumbFile?.let { BitmapFactory.decodeFile(it.path) }?.asImageBitmap()
                                 }
+                                // The SAME mockup preview as above, just smaller,
+                                // wearing this snapshot's wallpaper.
                                 Column(
                                     modifier = Modifier
-                                        .width(132.dp)
+                                        .width(148.dp)
                                         .clip(RoundedCornerShape(18.dp))
-                                        .background(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f))
                                         .combinedClickable(
                                             onClick = { pendingSnapshotApply = snap },
                                             onLongClick = { pendingSnapshotDelete = snap },
                                         )
                                         .padding(6.dp),
                                 ) {
-                                    Box(
+                                    ThemePreview(
+                                        pages = true,
+                                        frameWidth = 128.dp,
+                                        backgroundOverride = thumbBitmap,
+                                    )
+                                    Text(
+                                        text = AppearanceSnapshots.label(snap.time),
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(150.dp)
-                                            .clip(RoundedCornerShape(14.dp)),
-                                    ) {
-                                        if (thumbBitmap != null) {
-                                            Image(
-                                                bitmap = thumbBitmap,
-                                                contentDescription = null,
-                                                modifier = Modifier.matchParentSize(),
-                                                contentScale = ContentScale.Crop,
-                                            )
-                                        } else {
-                                            Box(
-                                                modifier = Modifier
-                                                    .matchParentSize()
-                                                    .background(MiuixTheme.colorScheme.surfaceContainer),
-                                            )
-                                        }
-                                        Text(
-                                            text = AppearanceSnapshots.label(snap.time),
-                                            modifier = Modifier
-                                                .align(Alignment.BottomCenter)
-                                                .padding(8.dp)
-                                                .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.72f), Capsule())
-                                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                                            fontSize = 10.sp,
-                                            color = MiuixTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                        )
-                                    }
+                                            .padding(top = 6.dp, bottom = 2.dp)
+                                            .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.72f), Capsule())
+                                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                                        fontSize = 10.sp,
+                                        color = MiuixTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                    )
                                 }
                             }
                         }
@@ -707,7 +693,12 @@ private fun ThemeCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun ThemePreview(pages: Boolean = false) {
+internal fun ThemePreview(
+    pages: Boolean = false,
+    modifier: Modifier = Modifier,
+    frameWidth: Dp? = null,
+    backgroundOverride: ImageBitmap? = null,
+) {
     val controller = LocalAppController.current
     val colors = MiuixTheme.colorScheme
     val configuration = LocalConfiguration.current
@@ -737,22 +728,22 @@ internal fun ThemePreview(pages: Boolean = false) {
     val selected = colors.primary
     val unselected = textColor.copy(alpha = if (floating) 1f else 0.5f)
 
-    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth(0.4f)
+            modifier = (frameWidth?.let { Modifier.width(it) } ?: Modifier.fillMaxWidth(0.4f))
                 .aspectRatio(screenRatio)
                 .clip(frame)
                 .background(pageColor)
 
                 .border(1.dp, colors.dividerLine, frame)
         ) {
-            // Share the shell's PageBackground when it exists (one decode, one
-            // network fetch for the whole app); decode locally only when the
-            // scope excludes this surface.
-            val shared = LocalPageBackground.current
-            val background = shared?.bitmap ?: rememberHomeBackground()
-            val dimPercent = shared?.dim ?: controller.homeBackgroundDim
+            // One wallpaper for every preview page: snapshot override, then the
+            // shell's shared PageBackground, then a local decode. The same
+            // bitmap instance is drawn on each page of the mockup pager.
+            val background = backgroundOverride
+                ?: LocalPageBackground.current?.bitmap
+                ?: rememberHomeBackground()
+            val dimPercent = LocalPageBackground.current?.dim ?: controller.homeBackgroundDim
             val extras = controller.extras
 
             val bgCard = if (background != null && extras.bgCards != CardMaterial.Solid) cardColor.copy(alpha = 0.6f) else cardColor
@@ -764,7 +755,9 @@ internal fun ThemePreview(pages: Boolean = false) {
             ) { page ->
                 val tab = previewPages[page]
 
-                val withBackground = tab != MainTab.Settings || bgEverywhere
+                // Mockup semantics: every page shows the SAME base image, so
+                // swiping the preview never swaps wallpapers under the thumb.
+                val withBackground = background != null
                 Box(Modifier.fillMaxSize()) {
                     if (withBackground) {
                         HomeBackgroundImage(

@@ -19,6 +19,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -84,6 +85,7 @@ import com.zeroui.template.data.ShareLink
 import com.zeroui.template.data.SystemWallpaper
 import com.zeroui.kit.theme.isMaterial
 import com.zeroui.kit.motion.impactShake
+import com.zeroui.kit.motion.pressScale
 import com.zeroui.kit.components.TextButton
 import androidx.compose.ui.text.style.TextOverflow
 import com.zeroui.kit.glass.isLiquidGlassSupported
@@ -585,10 +587,10 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                 current = current,
                 onApply = { file ->
                     if (file.name != current) {
-                        // Apply at the card's own strip position: no touch/reorder,
-                        // the strip then scrolls the selection to the centre.
+                        // Apply at the card's own strip position: no touch, no
+                        // list reload (a reload re-keys the row and janks), the
+                        // strip just scrolls the selection to the centre.
                         controller.setHomeBackground(file.name)
-                        historyVersion++
                     }
                 },
                 onDelete = { pendingDelete = it }
@@ -910,7 +912,14 @@ private fun HistoryThumb(
             .background(primary.copy(alpha = 0.08f))
             .then(dragTiltModifier)
             .then(if (selected) Modifier.border(2.dp, primary, thumbShape) else Modifier)
-            .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick, onLongClick = onLongClick)
+            .pressScale(remember { MutableInteractionSource() }, 0.94f)
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+                onDoubleClick = onDoubleClick,
+                onLongClick = onLongClick,
+            )
             .zIndex(if (dragging) 2f else if (focused) 1f else 0f)
     ) {
         thumb?.let {
