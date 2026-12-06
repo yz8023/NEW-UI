@@ -43,6 +43,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zeroui.template.R
+import com.zeroui.template.data.AppearanceSnapshots
+import com.zeroui.template.data.HomeBackground
+import android.widget.Toast
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.width
+import com.kyant.shapes.Capsule
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.sp
 import com.zeroui.template.data.AppearanceCode
 
 import com.zeroui.kit.components.HighRefreshRate
@@ -57,6 +70,7 @@ import com.zeroui.kit.glass.isLiquidEnabled
 import com.zeroui.template.feature.home.HomeBackgroundImage
 import com.zeroui.template.feature.home.HomeMiniPreview
 import com.zeroui.template.feature.main.navLayout
+import com.zeroui.kit.glass.LocalPageBackground
 import com.zeroui.template.feature.home.rememberHomeBackground
 import com.zeroui.template.feature.main.MainTab
 import com.zeroui.kit.components.Card
@@ -65,6 +79,7 @@ import com.zeroui.kit.theme.UiStyleSelectable
 import com.zeroui.kit.theme.isMaterial
 import com.zeroui.kit.components.TabRow
 import com.zeroui.kit.components.SectionTitle
+import com.zeroui.kit.components.Text
 import com.zeroui.kit.components.ArrowPreference
 import com.zeroui.kit.components.ListRow
 import com.zeroui.kit.components.DropdownPreference
@@ -81,6 +96,10 @@ internal fun ThemeSettingsPage(
     val controller = LocalAppController.current
     var showCustomColor by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
+    val snapshotSavedMsg = stringResource(R.string.snapshot_saved)
+    var snapshots by remember { mutableStateOf(AppearanceSnapshots.all(context)) }
+    var pendingSnapshotApply by remember { mutableStateOf<AppearanceSnapshots.Snapshot?>(null) }
+    var pendingSnapshotDelete by remember { mutableStateOf<AppearanceSnapshots.Snapshot?>(null) }
     var showShare by remember { mutableStateOf(false) }
     var showApply by remember { mutableStateOf(false) }
     var shareCode by remember { mutableStateOf("") }
@@ -499,6 +518,92 @@ internal fun ThemeSettingsPage(
                 )
             }
         }
+
+        item { SectionTitle(stringResource(R.string.appearance_snapshots)) }
+        item {
+            ThemeCard {
+                Column {
+                    ArrowPreference(
+                        title = stringResource(R.string.snapshot_save),
+                        summary = stringResource(R.string.appearance_snapshots_sub),
+                        startAction = { PreferenceIcon(SettingIcons.importData) },
+                        onClick = {
+                            val wallpaper = HomeBackground.file(context, controller.homeBackground)
+                            AppearanceSnapshots.save(context, controller.settings, wallpaper)
+                            snapshots = AppearanceSnapshots.all(context)
+                            Toast.makeText(context, snapshotSavedMsg, Toast.LENGTH_SHORT).show()
+                        },
+                    )
+                    if (snapshots.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.snapshot_empty),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            fontSize = 13.sp,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    } else {
+                        // Preview cards, styled after the glass preview above:
+                        // the wallpaper thumbnail plus a translucent pill.
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            itemsIndexed(snapshots, key = { _, snap -> snap.id }) { _, snap ->
+                                val thumbFile = remember(snap.id) { AppearanceSnapshots.thumb(context, snap.id) }
+                                val thumbBitmap = remember(thumbFile) {
+                                    thumbFile?.let { BitmapFactory.decodeFile(it.path) }?.asImageBitmap()
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .width(132.dp)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f))
+                                        .combinedClickable(
+                                            onClick = { pendingSnapshotApply = snap },
+                                            onLongClick = { pendingSnapshotDelete = snap },
+                                        )
+                                        .padding(6.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(150.dp)
+                                            .clip(RoundedCornerShape(14.dp)),
+                                    ) {
+                                        if (thumbBitmap != null) {
+                                            Image(
+                                                bitmap = thumbBitmap,
+                                                contentDescription = null,
+                                                modifier = Modifier.matchParentSize(),
+                                                contentScale = ContentScale.Crop,
+                                            )
+                                        } else {
+                                            Box(
+                                                modifier = Modifier
+                                                    .matchParentSize()
+                                                    .background(MiuixTheme.colorScheme.surfaceContainer),
+                                            )
+                                        }
+                                        Text(
+                                            text = AppearanceSnapshots.label(snap.time),
+                                            modifier = Modifier
+                                                .align(Alignment.BottomCenter)
+                                                .padding(8.dp)
+                                                .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.72f), Capsule())
+                                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                                            fontSize = 10.sp,
+                                            color = MiuixTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     ShareAppearanceDialog(show = showShare, code = shareCode, onDismiss = { showShare = false })
@@ -514,6 +619,28 @@ internal fun ThemeSettingsPage(
         onConfirm = {
             showResetConfirm = false
             controller.resetAppearance()
+        },
+    )
+
+    SnapshotApplyDialog(
+        show = pendingSnapshotApply != null,
+        onDismiss = { pendingSnapshotApply = null },
+        onConfirm = {
+            val snap = pendingSnapshotApply
+            pendingSnapshotApply = null
+            if (snap != null) {
+                AppearanceSnapshots.load(context, snap.id)?.let { controller.restoreSnapshot(it) }
+            }
+        },
+    )
+    SnapshotDeleteDialog(
+        show = pendingSnapshotDelete != null,
+        onDismiss = { pendingSnapshotDelete = null },
+        onConfirm = {
+            val snap = pendingSnapshotDelete
+            pendingSnapshotDelete = null
+            if (snap != null) AppearanceSnapshots.delete(context, snap.id)
+            snapshots = AppearanceSnapshots.all(context)
         },
     )
 
@@ -620,7 +747,12 @@ internal fun ThemePreview(pages: Boolean = false) {
 
                 .border(1.dp, colors.dividerLine, frame)
         ) {
-            val background = rememberHomeBackground()
+            // Share the shell's PageBackground when it exists (one decode, one
+            // network fetch for the whole app); decode locally only when the
+            // scope excludes this surface.
+            val shared = LocalPageBackground.current
+            val background = shared?.bitmap ?: rememberHomeBackground()
+            val dimPercent = shared?.dim ?: controller.homeBackgroundDim
             val extras = controller.extras
 
             val bgCard = if (background != null && extras.bgCards != CardMaterial.Solid) cardColor.copy(alpha = 0.6f) else cardColor
@@ -637,7 +769,7 @@ internal fun ThemePreview(pages: Boolean = false) {
                     if (withBackground) {
                         HomeBackgroundImage(
                             bitmap = background,
-                            dimPercent = controller.homeBackgroundDim,
+                            dimPercent = dimPercent,
                             modifier = Modifier.matchParentSize(),
                             veil = pageColor
                         )

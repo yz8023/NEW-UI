@@ -90,6 +90,10 @@ class AppController(
     fun setPureBlack(value: Boolean) = update { it.copy(pureBlack = value) }
     fun setReduceMotionMode(value: MotionMode) = update { it.copy(reduceMotion = value) }
     fun setExtras(value: AppearanceExtras) = update { it.copy(extras = value) }
+
+    /** Restores a saved appearance wholesale; onboarding state stays. */
+    fun restoreSnapshot(value: AppSettings) =
+        update { current -> value.copy(welcomeCompleted = current.welcomeCompleted) }
     fun updateDockTuning(transform: (DockGlassTuning) -> DockGlassTuning) =
         update { it.copy(extras = it.extras.copy(dockTuning = transform(it.extras.dockTuning))) }
     fun setLanguage(value: Int) = update { it.copy(language = value) }

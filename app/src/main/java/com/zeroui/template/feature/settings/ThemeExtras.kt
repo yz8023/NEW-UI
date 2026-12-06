@@ -459,3 +459,51 @@ internal fun ApplyAppearanceDialog(show: Boolean, onDismiss: () -> Unit, onApply
         }
     }
 }
+
+@Composable
+internal fun SnapshotApplyDialog(show: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    WindowDialog(
+        show = show,
+        title = stringResource(R.string.appearance_snapshots),
+        summary = stringResource(R.string.snapshot_apply_confirm),
+        onDismissRequest = onDismiss,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextButton(
+                text = stringResource(R.string.cancel),
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                text = stringResource(R.string.apply_appearance),
+                onClick = onConfirm,
+                variant = ButtonVariant.Primary,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SnapshotDeleteDialog(show: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    WindowDialog(
+        show = show,
+        title = stringResource(R.string.appearance_snapshots),
+        summary = stringResource(R.string.snapshot_delete_confirm),
+        onDismissRequest = onDismiss,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextButton(
+                text = stringResource(R.string.cancel),
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                text = stringResource(R.string.home_bg_delete_do),
+                onClick = onConfirm,
+                variant = ButtonVariant.Primary,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}

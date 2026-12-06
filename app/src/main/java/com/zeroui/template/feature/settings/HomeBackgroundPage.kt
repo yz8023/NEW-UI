@@ -585,11 +585,10 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                 current = current,
                 onApply = { file ->
                     if (file.name != current) {
+                        // Apply at the card's own strip position: no touch/reorder,
+                        // the strip then scrolls the selection to the centre.
                         controller.setHomeBackground(file.name)
-                        scope.launch {
-                            withContext(Dispatchers.IO) { HomeBackground.touch(context, file.name) }
-                            historyVersion++
-                        }
+                        historyVersion++
                     }
                 },
                 onDelete = { pendingDelete = it }

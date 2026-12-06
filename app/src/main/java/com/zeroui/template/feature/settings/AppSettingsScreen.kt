@@ -95,6 +95,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.runtime.mutableFloatStateOf
 import com.zeroui.kit.components.Slider
 import com.zeroui.template.data.AppIconSwitcher
+import com.zeroui.template.feature.home.rememberPageBackground
 import com.zeroui.kit.glass.GlassTuning
 import com.zeroui.kit.glass.LocalGlassTuning
 import com.zeroui.template.BuildConfig
@@ -427,6 +428,7 @@ fun AppSettingsPage(
             // Two ways to hide: plain, or tile-assisted — the Quick Settings
             // tile is requested FIRST so a guaranteed entry stays reachable.
             var hideMode by rememberSaveable { mutableIntStateOf(0) }
+            val qsTileFailedMsg = stringResource(R.string.qs_tile_request_failed)
             ListCard(RowCardModifier) {
                 Column {
                     Row(
@@ -468,7 +470,32 @@ fun AppSettingsPage(
                             stringResource(R.string.hide_launcher_mode_tile),
                         ),
                         selectedTabIndex = hideMode,
-                        onTabSelected = { hideMode = it },
+                        onTabSelected = { mode ->
+                            hideMode = mode
+                            // Tile mode proactively asks the system to add the
+                            // Quick Settings tile: once the tile exists, hiding
+                            // the icon keeps a guaranteed way back in.
+                            if (mode == 1 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                runCatching {
+                                    context.getSystemService(StatusBarManager::class.java)
+                                        ?.requestAddTileService(
+                                            ComponentName(context, OpenZeroTileService::class.java),
+                                            qsTileLabel,
+                                            AndroidIcon.createWithResource(context, R.mipmap.ic_launcher),
+                                            context.mainExecutor,
+                                            java.util.function.Consumer { result ->
+                                                if (result != 0 && result != android.app.Activity.RESULT_OK) {
+                                                    android.widget.Toast.makeText(
+                                                        context,
+                                                        qsTileFailedMsg,
+                                                        android.widget.Toast.LENGTH_SHORT,
+                                                    ).show()
+                                                }
+                                            },
+                                        )
+                                }
+                            }
+                        },
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                     Text(
@@ -587,12 +614,28 @@ fun GlassIntensityPage(pad: PaddingValues) {
                         .height(260.dp)
                         .clip(RoundedCornerShape(28.dp)),
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.glass_preview),
-                        contentDescription = null,
-                        modifier = Modifier.matchParentSize().liquidSource(previewBackdrop),
-                        contentScale = ContentScale.Crop,
-                    )
+                    // Preview the SHARED wallpaper (the one every page already
+                    // refracts), not a per-preview static asset; the built-in
+                    // sample only appears when no wallpaper is set.
+                    val sharedWallpaper = rememberPageBackground()
+                    if (sharedWallpaper != null) {
+                        Image(
+                            bitmap = sharedWallpaper.bitmap,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .matchParentSize()
+                                .liquidSource(previewBackdrop)
+                                .background(MiuixTheme.colorScheme.surface.copy(alpha = sharedWallpaper.dim / 100f)),
+                            contentScale = ContentScale.Crop,
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(R.drawable.glass_preview),
+                            contentDescription = null,
+                            modifier = Modifier.matchParentSize().liquidSource(previewBackdrop),
+                            contentScale = ContentScale.Crop,
+                        )
+                    }
                     if (glassTab == 0) {
                         // Global preview: a glass card with a switch and a
                         // slider — the surfaces the global knobs actually drive.

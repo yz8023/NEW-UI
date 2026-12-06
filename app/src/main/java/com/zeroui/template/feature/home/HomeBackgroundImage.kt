@@ -31,11 +31,27 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * Process-wide wallpaper cache. A single-slot cache made every call site
+ * (shell, theme preview, glass preview, home fallback) refetch in turns —
+ * with a live network source that meant one download per interface. A small
+ * LRU keyed by the load key gives everyone the SAME bitmap.
+ */
 private object HomeBackgroundCache {
-    var name: String = ""
-    var bitmap: ImageBitmap? = null
+    private const val MAX = 4
+    private val lru = LinkedHashMap<String, ImageBitmap>(MAX, 0.75f, true)
 
-    fun peek(key: String): ImageBitmap? = if (key == name) bitmap else null
+    fun peek(key: String): ImageBitmap? = synchronized(lru) { lru[key] }
+
+    fun put(key: String, bitmap: ImageBitmap) {
+        synchronized(lru) {
+            lru[key] = bitmap
+            while (lru.size > MAX) {
+                val eldest = lru.keys.first()
+                lru.remove(eldest)
+            }
+        }
+    }
 }
 
 @Composable
@@ -124,8 +140,7 @@ fun rememberHomeBackground(): ImageBitmap? {
             }
                 ?.asImageBitmap()
         }?.also {
-            HomeBackgroundCache.name = key
-            HomeBackgroundCache.bitmap = it
+            HomeBackgroundCache.put(key, it)
         }
     }
     return bitmap

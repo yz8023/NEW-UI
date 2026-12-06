@@ -109,8 +109,11 @@ fun Card(
     val defaultColor = color == Color.Unspecified
     val glass = LocalCardGlass.current?.takeIf { defaultColor }
     if (glass != null) {
+        // Keep the backdrop reachable inside the card: nested cards, toggles,
+        // sliders and buttons all refract the shell (glass-on-glass), instead
+        // of silently degrading to solid slabs one level down.
         val inner: @Composable ColumnScope.() -> Unit = {
-            CompositionLocalProvider(LocalCardGlass provides null) { content() }
+            CompositionLocalProvider(LocalCardGlass provides glass) { content() }
         }
         GlassCard(
             glass,

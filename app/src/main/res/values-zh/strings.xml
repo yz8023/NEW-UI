@@ -471,4 +471,12 @@
     <string name="gallery_folder">壁纸图片</string>
     <string name="saved_to_gallery">已保存到 DCIM/壁纸图片</string>
     <string name="save_failed">Save failed</string>
+    <string name="appearance_snapshots">外观快照</string>
+    <string name="appearance_snapshots_sub">一键保存全部外观参数，点击即可复用</string>
+    <string name="snapshot_save">保存当前外观</string>
+    <string name="snapshot_saved">外观快照已保存</string>
+    <string name="snapshot_apply_confirm">恢复此外观？当前设置将被替换。</string>
+    <string name="snapshot_delete_confirm">删除这条快照？</string>
+    <string name="snapshot_empty">还没有快照，保存一个留住当前外观</string>
+    <string name="qs_tile_request_failed">添加控制中心磁贴失败</string>
 </resources>

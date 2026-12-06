@@ -472,4 +472,12 @@
     <string name="gallery_folder">壁纸图片</string>
     <string name="saved_to_gallery">Saved to DCIM/Wallpapers</string>
     <string name="save_failed">Save failed</string>
+    <string name="appearance_snapshots">Appearance snapshots</string>
+    <string name="appearance_snapshots_sub">Save the full look, restore with one tap</string>
+    <string name="snapshot_save">Save current appearance</string>
+    <string name="snapshot_saved">Appearance snapshot saved</string>
+    <string name="snapshot_apply_confirm">Restore this appearance? Current settings will be replaced.</string>
+    <string name="snapshot_delete_confirm">Delete this snapshot?</string>
+    <string name="snapshot_empty">No snapshots yet — save one to keep this look</string>
+    <string name="qs_tile_request_failed">Could not add the Quick Settings tile</string>
 </resources>

@@ -471,4 +471,12 @@
     <string name="gallery_folder">壁纸图片</string>
     <string name="saved_to_gallery">Сохранено в DCIM/Обои</string>
     <string name="save_failed">Не удалось сохранить</string>
+    <string name="appearance_snapshots">Снимки оформления</string>
+    <string name="appearance_snapshots_sub">Сохранить весь вид и вернуть одним нажатием</string>
+    <string name="snapshot_save">Сохранить текущий вид</string>
+    <string name="snapshot_saved">Снимок оформления сохранён</string>
+    <string name="snapshot_apply_confirm">Восстановить этот вид? Текущие настройки будут заменены.</string>
+    <string name="snapshot_delete_confirm">Удалить этот снимок?</string>
+    <string name="snapshot_empty">Снимков пока нет — сохраните текущий вид</string>
+    <string name="qs_tile_request_failed">Не удалось добавить плитку в шторку</string>
 </resources>
