@@ -105,14 +105,79 @@ To compare cold start and frame timing with and without the profile (on an emula
 ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest
 ```
 
-## Starting an app from the template
+## Quick start
 
-1. Change `rootProject.name` in `settings.gradle.kts`.
-2. Change `namespace`, `applicationId` and the version in `app/build.gradle.kts`, and rename the `com.zeroui.template` package to match.
-3. Replace `app_name`, `ic_logo` and `ic_launcher_*`.
-4. Replace the agreement text of the welcome flow and implement your own `SetupChecks`.
-5. Change `AppRepository` in `AppSettingsScreen.kt`.
-6. Add feature settings under `feature/tools`, and add feature pages as described in the [architecture notes](docs/ARCHITECTURE.md).
+### Option A — clone the whole template and ship (fastest)
+
+```bash
+git clone --depth=1 https://github.com/yz8023/NEW-UI.git MyNewApp
+cd MyNewApp && rm -rf .git
+```
+
+Open the folder in Android Studio and press **Run** — the full stack works out of the
+box: Liquid Glass / Frosted / standard materials, three glass themes with per-theme
+configs and theme link, appearance snapshots, gallery, wallpapers and the welcome flow.
+
+Then make it yours:
+
+1. `settings.gradle.kts` → `rootProject.name`.
+2. `app/build.gradle.kts` → `namespace`, `applicationId`, `versionName`; rename the
+   `com.zeroui.template` package (Refactor → Rename in Android Studio).
+3. Replace `app_name`, `ic_logo` and the `ic_launcher_*` images.
+4. Replace the welcome-flow agreement text and implement your own `SetupChecks`.
+5. Change `AppRepository` in `AppSettingsScreen.kt`; add feature pages under
+   `feature/tools` (see the [architecture notes](docs/ARCHITECTURE.md)).
+
+### Option B — reuse only the `:kit` design system in your own app
+
+```kotlin
+// 1. Get the kit into your project (git submodule or copy the folder),
+//    then in your settings.gradle.kts:
+include(":kit")
+
+// 2. In your module's build.gradle.kts:
+dependencies {
+    implementation(project(":kit"))
+}
+```
+
+```kotlin
+// 3. One line for the theme (dark mode, Miuix/Material styles, Monet, scale):
+ZeroTheme(settings.toThemeSettings()) {
+    // 4. One line for the glass shell: every Card / ListCard / Switch /
+    //    Slider / Dialog inside refracts the same backdrop automatically.
+    ShellGlassHost(
+        page = pageBackground,                       // wallpaper bitmap (optional)
+        liquidEnabled = glassMode == GlassMode.Liquid,
+        frostedEnabled = glassMode == GlassMode.Frosted,
+    ) {
+        YourApp()
+    }
+}
+```
+
+Frequently used kit pieces:
+
+| Need | Use |
+| --- | --- |
+| Glass card / list section | `Card`, `ListCard`, `ListSection`, `CardSlice` |
+| Settings rows | `SwitchPreference`, `DropdownPreference`, `ArrowPreference` |
+| Buttons | `Button`, `TextButton`, `IconButton` (dyeable, never flat blocks) |
+| Dialogs & sheets | `WindowDialog`, `WindowBottomSheet` via `GlassDialogHost` |
+| Sliders | `LiquidSlider` (stateless, connect directly to your state) |
+| Tabs | `TabRow` |
+| Page wallpaper | `rememberPageBackground()` + `ShellGlassHost(page = …)` |
+
+Settings persistence: copy `AppSettings` + `SettingsCodec` + `SettingsRepository`
+from `:app` — a versioned, migration-safe JSON store with backups.
+
+### Build flavors and R8
+
+- Release builds enable R8 and resource shrinking by default. For a debuggable
+  unminified build: `./gradlew assembleRelease -Pzeroui.minify=false`.
+- Pre-style a single look: `./gradlew assembleRelease -Pzeroui.style=material`
+  (without the property both styles ship and stay switchable).
+- CI gate: `tools/ci.sh` runs unit tests, lint and the token/API boundary checks.
 
 ## Projects using NEW UI
 

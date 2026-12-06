@@ -12,6 +12,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -129,16 +130,20 @@ fun rememberHomeBackground(): ImageBitmap? {
                     else HomeBackground.file(context, name)?.let { HomeBackground.decode(it, 2048) }
             }?.let { src ->
                 if (blur > 0) {
-                    val blurred = HomeBackground.blurred(src, blur)
-                    // Recycle the freshly decoded source, never the bitmap we hand
-                    // back: the blurred copy stays alive for the UI to draw.
-                    if (blurred !== src) src.recycle()
-                    blurred
+                    // Never recycle the decoded source: even though it looks
+                    // freshly made here, recycling anything in the wallpaper
+                    // pipeline risks a draw racing the recycle on a device
+                    // (fatal "recycled bitmap"). GC reclaims it safely.
+                    HomeBackground.blurred(src, blur)
                 } else {
                     src
                 }
             }
                 ?.asImageBitmap()
+                ?.takeIf { bitmap ->
+                    // A recycled bitmap must never reach the cache or the UI.
+                    runCatching { !bitmap.asAndroidBitmap().isRecycled }.getOrDefault(false)
+                }
         }?.also {
             HomeBackgroundCache.put(key, it)
         }

@@ -105,14 +105,76 @@ bash tools/ci.sh
 ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest
 ```
 
-## 基于模板创建应用
+## 快速上手
 
-1. 修改 `settings.gradle.kts` 中的 `rootProject.name`。
-2. 修改 `app/build.gradle.kts` 中的 `namespace`、`applicationId` 和版本号，并同步重命名 `com.zeroui.template` 包。
-3. 替换 `app_name`、`ic_logo` 和 `ic_launcher_*`。
+### 方式 A —— 整套模板一键起步(最快)
+
+```bash
+git clone --depth=1 https://github.com/yz8023/NEW-UI.git MyNewApp
+cd MyNewApp && rm -rf .git
+```
+
+用 Android Studio 打开目录直接 **Run** —— 全套能力开箱即用：液态玻璃/磨砂/标准材质、
+三套玻璃主题（独立配置+联动）、外观快照、壁纸图库与欢迎流程。
+
+然后改成你的项目：
+
+1. `settings.gradle.kts` → `rootProject.name`。
+2. `app/build.gradle.kts` → `namespace`、`applicationId`、`versionName`，并重命名
+   `com.zeroui.template` 包（Android Studio 里 Refactor → Rename）。
+3. 替换 `app_name`、`ic_logo` 和 `ic_launcher_*` 图标。
 4. 替换起始页协议文案，并实现自己的 `SetupChecks`。
-5. 修改 `AppSettingsScreen.kt` 中的 `AppRepository`。
-6. 在 `feature/tools` 添加功能设置，按 [架构说明](docs/ARCHITECTURE.zh-CN.md) 添加功能页。
+5. 修改 `AppSettingsScreen.kt` 中的 `AppRepository`；按 [架构说明](docs/ARCHITECTURE.zh-CN.md)
+   在 `feature/tools` 添加功能页。
+
+### 方式 B —— 只把 `:kit` 设计系统接入你自己的应用
+
+```kotlin
+// 1. 拿到 kit（git submodule 或直接复制目录），在你的 settings.gradle.kts 里：
+include(":kit")
+
+// 2. 在模块的 build.gradle.kts 里：
+dependencies {
+    implementation(project(":kit"))
+}
+```
+
+```kotlin
+// 3. 主题一行接入（深浅色、Miuix/Material、Monet、缩放全部自动）：
+ZeroTheme(settings.toThemeSettings()) {
+    // 4. 玻璃外壳一行接入：内部的 Card / ListCard / 开关 / 滑块 / 对话框
+    //    自动折射同一层背景，无需逐个处理。
+    ShellGlassHost(
+        page = pageBackground,                       // 壁纸位图（可选）
+        liquidEnabled = glassMode == GlassMode.Liquid,
+        frostedEnabled = glassMode == GlassMode.Frosted,
+    ) {
+        YourApp()
+    }
+}
+```
+
+kit 常用件速览：
+
+| 需求 | 使用 |
+| --- | --- |
+| 玻璃卡片 / 分组 | `Card`、`ListCard`、`ListSection`、`CardSlice` |
+| 设置行 | `SwitchPreference`、`DropdownPreference`、`ArrowPreference` |
+| 按钮 | `Button`、`TextButton`、`IconButton`（可染色，无纯色块） |
+| 对话框与底部面板 | `WindowDialog`、`WindowBottomSheet`（经 `GlassDialogHost`） |
+| 滑块 | `LiquidSlider`（无状态直连你的状态） |
+| 标签页 | `TabRow` |
+| 页面壁纸 | `rememberPageBackground()` + `ShellGlassHost(page = …)` |
+
+设置持久化：从 `:app` 复制 `AppSettings` + `SettingsCodec` + `SettingsRepository` ——
+带版本号、可迁移、含备份的 JSON 存储。
+
+### 构建选项与 R8
+
+- Release 默认开启 R8 混淆与资源收缩。需要未混淆的调试包时：
+  `./gradlew assembleRelease -Pzeroui.minify=false`。
+- 预置单一风格：`./gradlew assembleRelease -Pzeroui.style=material`（不传则两种风格都保留）。
+- CI 门禁：`tools/ci.sh` 跑单元测试、lint 与 token/API 边界检查。
 
 ## 采用 NEW UI 的项目
 

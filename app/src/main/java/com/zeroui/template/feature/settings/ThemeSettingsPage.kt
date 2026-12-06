@@ -106,7 +106,9 @@ internal fun ThemeSettingsPage(
     // Per-theme checkboxes for save (which themes go into the backup) and
     // restore (which themes to apply). Current theme checked by default.
     val themeLabels = GlassMode.entries.map { stringResource(it.labelRes) }
-    var saveSelection by remember { mutableStateOf(GlassMode.entries.map { it == controller.glassMode }) }
+    // Snapshots store all three theme configs plus the link flag; the user
+    // only picks which themes are INCLUDED. All checked by default.
+    var saveSelection by remember { mutableStateOf(GlassMode.entries.map { true }) }
     var pendingSnapshotApply by remember { mutableStateOf<AppearanceSnapshots.Snapshot?>(null) }
     var pendingSnapshotDelete by remember { mutableStateOf<AppearanceSnapshots.Snapshot?>(null) }
     var showShare by remember { mutableStateOf(false) }
@@ -127,6 +129,18 @@ internal fun ThemeSettingsPage(
                 selectedTabIndex = controller.themeMode.ordinal,
                 onTabSelected = { controller.setThemeMode(ThemeMode.entries[it]) },
                 modifier = Modifier.padding(horizontal = 12.dp),
+            )
+            Spacer(Modifier.height(6.dp))
+        }
+
+        item {
+            // Theme link: ON = every appearance parameter is shared by the
+            // three glass themes; OFF = each theme keeps its own config.
+            SwitchPreference(
+                title = stringResource(R.string.style_linked),
+                summary = stringResource(R.string.style_linked_sub),
+                checked = controller.styleLinked,
+                onCheckedChange = { controller.setStyleLinked(it) },
             )
             Spacer(Modifier.height(6.dp))
         }
@@ -655,21 +669,29 @@ internal fun ThemeSettingsPage(
             val configs = GlassMode.entries.mapIndexedNotNull { index, mode ->
                 if (saveSelection[index]) {
                     mode to StyleArchive.configFor(context, mode, controller.settings)
+                        .copy(styleLinked = controller.styleLinked)
                 } else {
                     null
                 }
             }.toMap()
             if (configs.isNotEmpty()) {
                 val wallpaper = HomeBackground.file(context, controller.homeBackground)
-                AppearanceSnapshots.save(context, configs, wallpaper)
+                AppearanceSnapshots.save(context, configs, wallpaper, controller.styleLinked)
                 snapshots = AppearanceSnapshots.all(context)
                 Toast.makeText(context, snapshotSavedMsg, Toast.LENGTH_SHORT).show()
             }
         },
     )
     pendingSnapshotRestore?.let { snap ->
+        val payload = remember(snap.id) { AppearanceSnapshots.loadPayload(context, snap.id) }
         var restoreSelection by remember(snap.id) {
-            mutableStateOf(GlassMode.entries.map { it in AppearanceSnapshots.themes(context, snap.id) })
+            // v2 payload: themes it contains (legacy: applies to the current
+            // theme only). Nothing included -> fall back to the current theme.
+            mutableStateOf(
+                GlassMode.entries.map { mode ->
+                    if (payload.configs.isEmpty()) mode == controller.glassMode else mode in payload.configs
+                },
+            )
         }
         SnapshotScopeDialog(
             title = stringResource(R.string.appearance_snapshots),
@@ -682,10 +704,15 @@ internal fun ThemeSettingsPage(
             onDismiss = { pendingSnapshotRestore = null },
             onConfirm = {
                 pendingSnapshotRestore = null
-                val configs = AppearanceSnapshots.loadConfigs(context, snap.id)
+                if (payload.legacy != null) {
+                    controller.restoreSnapshot(payload.legacy)
+                    return@SnapshotScopeDialog
+                }
+                // The snapshot also carries the link relation between themes.
+                controller.setStyleLinked(payload.linked)
                 GlassMode.entries.forEachIndexed { index, mode ->
                     if (restoreSelection[index]) {
-                        configs[mode]?.let { config ->
+                        payload.configs[mode]?.let { config ->
                             StyleArchive.apply(
                                 context, mode, config,
                                 current = controller.glassMode,

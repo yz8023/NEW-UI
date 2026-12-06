@@ -486,4 +486,8 @@
     <string name="snapshot_pick_themes">Choose which glass themes to include in this snapshot</string>
     <string name="snapshot_restore_pick">Choose which themes to apply from this snapshot</string>
     <string name="snapshot_all_themes">Select all three themes</string>
+    <string name="qs_tile_added">Tile added</string>
+    <string name="qs_tile_already_added">Tile already added</string>
+    <string name="style_linked">Theme link</string>
+    <string name="style_linked_sub">On: every appearance parameter is shared by the three glass themes (liquid-exclusive options aside). Off: each theme keeps its own config, fully independent.</string>
 </resources>

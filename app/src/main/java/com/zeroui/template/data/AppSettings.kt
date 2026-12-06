@@ -39,6 +39,11 @@ data class AppSettings(
     val glassChromatic: Boolean = true,
     /** Micro-dye of the theme colour into glass surfaces (0..0.5). */
     val glassPrimaryMix: Float = 0.12f,
+    /**
+     * Theme link: when true all appearance parameters are shared by the three
+     * glass themes; when false each theme keeps its own config (StyleArchive).
+     */
+    val styleLinked: Boolean = true,
     /** Press feedback strength; scale 1f = off. */
     val pressFeedbackScale: Float = 0.96f,
     /** Shake feedback on rejected interactions. */

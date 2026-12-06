@@ -13,6 +13,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -58,6 +59,10 @@ val LocalCardGlass = staticCompositionLocalOf<CardGlass?> { null }
 fun DrawScope.drawPageBackground(bg: PageBackground, veil: Color) {
     val image = bg.bitmap
     if (image.width <= 0 || image.height <= 0 || size.width <= 0f || size.height <= 0f) return
+    // A bitmap recycled out from under the pipeline (cache eviction racing a
+    // draw) turns drawImage into a FATAL "recycled bitmap" crash on device —
+    // skip the frame instead of taking the app down.
+    runCatching { image.asAndroidBitmap().isRecycled }.getOrNull()?.takeIf { it }?.let { return }
     // Crop: the cover-fit image is always larger than the canvas on one axis;
     // without an explicit clip the overflow paints into neighbouring layout
     // areas (pages, rails, bars) instead of being cut at the screen edge.
@@ -65,12 +70,14 @@ fun DrawScope.drawPageBackground(bg: PageBackground, veil: Color) {
         val scale = max(size.width / image.width, size.height / image.height)
         val w = (image.width * scale).roundToInt()
         val h = (image.height * scale).roundToInt()
-        drawImage(
-            image = image,
-            dstOffset = IntOffset(((size.width - w) / 2f).roundToInt(), ((size.height - h) / 2f).roundToInt()),
-            dstSize = IntSize(w, h),
-            filterQuality = FilterQuality.Low,
-        )
+        runCatching {
+            drawImage(
+                image = image,
+                dstOffset = IntOffset(((size.width - w) / 2f).roundToInt(), ((size.height - h) / 2f).roundToInt()),
+                dstSize = IntSize(w, h),
+                filterQuality = FilterQuality.Low,
+            )
+        }
         if (bg.dim > 0) drawRect(veil.copy(alpha = bg.dim / 100f))
     }
 }

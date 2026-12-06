@@ -485,4 +485,8 @@
     <string name="snapshot_pick_themes">Выберите стеклянные темы для этого снимка</string>
     <string name="snapshot_restore_pick">Выберите темы для применения из снимка</string>
     <string name="snapshot_all_themes">Выбрать все три темы</string>
+    <string name="qs_tile_added">Плитка добавлена</string>
+    <string name="qs_tile_already_added">Плитка уже добавлена</string>
+    <string name="style_linked">Связывание тем</string>
+    <string name="style_linked_sub">Вкл: все параметры оформления общие для трёх тем (кроме эксклюзивов жидкости). Выкл: у каждой темы своя конфигурация.</string>
 </resources>

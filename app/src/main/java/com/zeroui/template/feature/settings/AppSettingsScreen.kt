@@ -429,6 +429,8 @@ fun AppSettingsPage(
             // tile is requested FIRST so a guaranteed entry stays reachable.
             var hideMode by rememberSaveable { mutableIntStateOf(0) }
             val qsTileFailedMsg = stringResource(R.string.qs_tile_request_failed)
+            val qsTileAddedMsg = stringResource(R.string.qs_tile_added)
+            val qsTileExistsMsg = stringResource(R.string.qs_tile_already_added)
             ListCard(RowCardModifier) {
                 Column {
                     Row(
@@ -484,13 +486,19 @@ fun AppSettingsPage(
                                             AndroidIcon.createWithResource(context, R.mipmap.ic_launcher),
                                             context.mainExecutor,
                                             java.util.function.Consumer { result ->
-                                                if (result != 0 && result != android.app.Activity.RESULT_OK) {
-                                                    android.widget.Toast.makeText(
-                                                        context,
-                                                        qsTileFailedMsg,
-                                                        android.widget.Toast.LENGTH_SHORT,
-                                                    ).show()
+                                                // System result codes: 0 = not added
+                                                // (declined/failed), 1 = the tile
+                                                // already exists, 2 = added now.
+                                                val msg = when (result) {
+                                                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> qsTileExistsMsg
+                                                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> qsTileAddedMsg
+                                                    else -> qsTileFailedMsg
                                                 }
+                                                android.widget.Toast.makeText(
+                                                    context,
+                                                    msg,
+                                                    android.widget.Toast.LENGTH_SHORT,
+                                                ).show()
                                             },
                                         )
                                 }
@@ -529,7 +537,18 @@ fun AppSettingsPage(
                                         qsTileLabel,
                                         AndroidIcon.createWithResource(context, R.mipmap.ic_launcher),
                                         context.mainExecutor,
-                                        java.util.function.Consumer { },
+                                        java.util.function.Consumer { result ->
+                                            val msg = when (result) {
+                                                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> qsTileExistsMsg
+                                                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> qsTileAddedMsg
+                                                else -> qsTileFailedMsg
+                                            }
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                msg,
+                                                android.widget.Toast.LENGTH_SHORT,
+                                            ).show()
+                                        },
                                     )
                             }
                         }

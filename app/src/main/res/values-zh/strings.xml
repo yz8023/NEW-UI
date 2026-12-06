@@ -485,4 +485,8 @@
     <string name="snapshot_pick_themes">选择要纳入此次快照的玻璃主题</string>
     <string name="snapshot_restore_pick">选择要应用此快照中的哪些主题</string>
     <string name="snapshot_all_themes">全选三套主题</string>
+    <string name="qs_tile_added">磁贴已添加</string>
+    <string name="qs_tile_already_added">磁贴已存在</string>
+    <string name="style_linked">主题联动</string>
+    <string name="style_linked_sub">开启：所有外观参数三套主题通用（液态玻璃独有功能除外）；关闭：各主题独立配置、互不影响。</string>
 </resources>

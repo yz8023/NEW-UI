@@ -60,64 +60,99 @@ class AppController(
     val pureBlack: Boolean get() = settings.pureBlack
     val reduceMotionMode: MotionMode get() = settings.reduceMotion
     val extras: AppearanceExtras get() = settings.extras
+    val styleLinked: Boolean get() = settings.styleLinked
 
-    fun setThemeMode(value: ThemeMode) = update { it.copy(themeMode = value) }
     /**
-     * Switches the glass theme with per-theme configs: the outgoing theme's
-     * full customization is archived, the incoming theme restores ITS archived
+     * Theme-scoped write for appearance parameters. With the themes linked,
+     * the edit applies to the live settings directly (all three themes share
+     * it). Unlinked, the edit is routed into the current theme's own config:
+     * archived and applied, leaving the other two themes untouched.
+     */
+    private fun edit(transform: (AppSettings) -> AppSettings) {
+        val ctx = context
+        if (settings.styleLinked || ctx == null) {
+            update(transform)
+            return
+        }
+        val mode = settings.glassMode
+        val next = transform(settings)
+        StyleArchive.store(ctx, mode, next)
+        update {
+            next.copy(glassMode = it.glassMode, welcomeCompleted = it.welcomeCompleted)
+        }
+    }
+
+    /** Links or unlinks the three themes; unlinking seeds the current archive. */
+    fun setStyleLinked(value: Boolean) {
+        val ctx = context
+        if (!value && ctx != null) StyleArchive.store(ctx, settings.glassMode, settings)
+        update { it.copy(styleLinked = value) }
+    }
+
+    fun setThemeMode(value: ThemeMode) = edit { it.copy(themeMode = value) }
+    /**
+     * Switches the glass theme. Linked, one config governs everything and the
+     * switch just flips the mode. Unlinked, the outgoing theme's full
+     * customization is archived and the incoming theme restores ITS archived
      * config — three independent themes, no parameter bleed on switch.
      */
     fun setGlassMode(value: GlassMode) {
         val currentMode = settings.glassMode
         if (value == currentMode) return
         val ctx = context
-        if (ctx == null) {
+        if (ctx == null || settings.styleLinked) {
             update { it.copy(glassMode = value) }
             return
         }
         StyleArchive.store(ctx, currentMode, settings)
         val stored = StyleArchive.read(ctx, value)
         if (stored != null) {
-            update { stored.copy(glassMode = value, welcomeCompleted = it.welcomeCompleted) }
+            update {
+                stored.copy(
+                    glassMode = value,
+                    welcomeCompleted = it.welcomeCompleted,
+                    styleLinked = it.styleLinked,
+                )
+            }
         } else {
             update { it.copy(glassMode = value) }
         }
     }
-    fun setGlassIntensity(value: Int) = update { it.copy(glassIntensity = value) }
-    fun setGlassBlurRadiusDp(value: Float) = update { it.copy(glassBlurRadiusDp = value) }
-    fun setGlassRefractionHeightDp(value: Float) = update { it.copy(glassRefractionHeightDp = value) }
-    fun setGlassRefractionAmountDp(value: Float) = update { it.copy(glassRefractionAmountDp = value) }
-    fun setGlassTintAlpha(value: Float) = update { it.copy(glassTintAlpha = value) }
-    fun setGlassBorderAlpha(value: Float) = update { it.copy(glassBorderAlpha = value) }
-    fun setGlassVibrancy(value: Boolean) = update { it.copy(glassVibrancy = value) }
-    fun setGlassChromatic(value: Boolean) = update { it.copy(glassChromatic = value) }
-    fun setGlassPrimaryMix(value: Float) = update { it.copy(glassPrimaryMix = value.coerceIn(0f, 0.5f)) }
-    fun setPressFeedbackScale(value: Float) = update { it.copy(pressFeedbackScale = value.coerceIn(1f, 0.92f)) }
-    fun setShakeFeedback(value: Boolean) = update { it.copy(shakeFeedback = value) }
-    fun setReboundDamping(value: Int) = update { it.copy(reboundDamping = value) }
-    fun setWallpaperSource(value: WallpaperSource) = update { it.copy(wallpaperSource = value) }
-    fun setWallpaperUrl(value: String) = update { it.copy(wallpaperUrl = value) }
-    fun setWallpaperCache(value: Boolean) = update { it.copy(wallpaperCache = value) }
-    fun setWallpaperRotate(value: Boolean) = update { it.copy(wallpaperRotate = value) }
-    fun setWallpaperRotateMinutes(value: Int) = update { it.copy(wallpaperRotateMinutes = value) }
-    fun setWallpaperUrlIndex(value: Int) = update { it.copy(wallpaperUrlIndex = value) }
-    fun setPredictiveBackMode(value: PredictiveBackMode) = update { it.copy(predictiveBack = value) }
-    fun setIconStyle(value: SettingIconStyle) = update { it.copy(iconStyle = value) }
-    fun setMonet(value: Boolean) = update { it.copy(monet = value) }
-    fun setMonetKeyColor(value: Int) = update { it.copy(monetKeyColor = value) }
-    fun setMonetPaletteStyle(value: PaletteStyle) = update { it.copy(monetPaletteStyle = value) }
+    fun setGlassIntensity(value: Int) = edit { it.copy(glassIntensity = value) }
+    fun setGlassBlurRadiusDp(value: Float) = edit { it.copy(glassBlurRadiusDp = value) }
+    fun setGlassRefractionHeightDp(value: Float) = edit { it.copy(glassRefractionHeightDp = value) }
+    fun setGlassRefractionAmountDp(value: Float) = edit { it.copy(glassRefractionAmountDp = value) }
+    fun setGlassTintAlpha(value: Float) = edit { it.copy(glassTintAlpha = value) }
+    fun setGlassBorderAlpha(value: Float) = edit { it.copy(glassBorderAlpha = value) }
+    fun setGlassVibrancy(value: Boolean) = edit { it.copy(glassVibrancy = value) }
+    fun setGlassChromatic(value: Boolean) = edit { it.copy(glassChromatic = value) }
+    fun setGlassPrimaryMix(value: Float) = edit { it.copy(glassPrimaryMix = value.coerceIn(0f, 0.5f)) }
+    fun setPressFeedbackScale(value: Float) = edit { it.copy(pressFeedbackScale = value.coerceIn(1f, 0.92f)) }
+    fun setShakeFeedback(value: Boolean) = edit { it.copy(shakeFeedback = value) }
+    fun setReboundDamping(value: Int) = edit { it.copy(reboundDamping = value) }
+    fun setWallpaperSource(value: WallpaperSource) = edit { it.copy(wallpaperSource = value) }
+    fun setWallpaperUrl(value: String) = edit { it.copy(wallpaperUrl = value) }
+    fun setWallpaperCache(value: Boolean) = edit { it.copy(wallpaperCache = value) }
+    fun setWallpaperRotate(value: Boolean) = edit { it.copy(wallpaperRotate = value) }
+    fun setWallpaperRotateMinutes(value: Int) = edit { it.copy(wallpaperRotateMinutes = value) }
+    fun setWallpaperUrlIndex(value: Int) = edit { it.copy(wallpaperUrlIndex = value) }
+    fun setPredictiveBackMode(value: PredictiveBackMode) = edit { it.copy(predictiveBack = value) }
+    fun setIconStyle(value: SettingIconStyle) = edit { it.copy(iconStyle = value) }
+    fun setMonet(value: Boolean) = edit { it.copy(monet = value) }
+    fun setMonetKeyColor(value: Int) = edit { it.copy(monetKeyColor = value) }
+    fun setMonetPaletteStyle(value: PaletteStyle) = edit { it.copy(monetPaletteStyle = value) }
     fun setUiStyle(value: UiStyle) = update { it.copy(uiStyle = value) }
-    fun setHomeBackground(value: String) = update { it.copy(homeBackground = value) }
-    fun setHomeBackgroundDim(value: Int) = update { it.copy(homeBackgroundDim = value) }
-    fun setPureBlack(value: Boolean) = update { it.copy(pureBlack = value) }
-    fun setReduceMotionMode(value: MotionMode) = update { it.copy(reduceMotion = value) }
-    fun setExtras(value: AppearanceExtras) = update { it.copy(extras = value) }
+    fun setHomeBackground(value: String) = edit { it.copy(homeBackground = value) }
+    fun setHomeBackgroundDim(value: Int) = edit { it.copy(homeBackgroundDim = value) }
+    fun setPureBlack(value: Boolean) = edit { it.copy(pureBlack = value) }
+    fun setReduceMotionMode(value: MotionMode) = edit { it.copy(reduceMotion = value) }
+    fun setExtras(value: AppearanceExtras) = edit { it.copy(extras = value) }
 
     /** Restores a saved appearance wholesale; onboarding state stays. */
     fun restoreSnapshot(value: AppSettings) =
         update { current -> value.copy(welcomeCompleted = current.welcomeCompleted) }
     fun updateDockTuning(transform: (DockGlassTuning) -> DockGlassTuning) =
-        update { it.copy(extras = it.extras.copy(dockTuning = transform(it.extras.dockTuning))) }
+        edit { it.copy(extras = it.extras.copy(dockTuning = transform(it.extras.dockTuning))) }
     fun setLanguage(value: Int) = update { it.copy(language = value) }
     fun setCrashLog(value: Boolean) = update { it.copy(crashLog = value) }
     fun setAutoCheckUpdate(value: Boolean) = update { it.copy(autoCheckUpdate = value) }
