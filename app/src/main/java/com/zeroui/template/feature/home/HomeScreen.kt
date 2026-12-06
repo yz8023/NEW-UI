@@ -41,6 +41,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zeroui.kit.glass.LocalCardGlass
+import com.zeroui.kit.motion.dragTilt3D
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import com.zeroui.kit.components.ArrowPreference
 import com.zeroui.kit.components.ButtonVariant
 import com.zeroui.kit.components.Card
@@ -350,14 +354,25 @@ private fun WorkingCard(
         animationSpec = tween(450),
         label = "container",
     )
+    // Liquid glass: keep the card refracting the shell and express the state
+    // as a translucent dye layer instead of a solid container colour (an
+    // explicit colour would opt the card out of glass). 3D tilt: press-drag.
+    val inGlass = LocalCardGlass.current != null
     Card(
-        modifier = modifier,
-        color = container,
+        modifier = modifier.dragTilt3D(),
+        color = if (inGlass) Color.Unspecified else container,
         onClick = onClick,
         showIndication = true,
         pressFeedbackType = PressFeedback.Tilt,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
+            if (inGlass) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(container.copy(alpha = 0.22f)),
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()

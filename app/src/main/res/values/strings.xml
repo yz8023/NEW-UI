@@ -466,4 +466,10 @@
     <string name="setting_press_feedback_sub">Shrink buttons slightly while pressed</string>
     <string name="setting_shake_feedback">Shake feedback</string>
     <string name="setting_shake_feedback_sub">Rejected actions shake instead of dismissing</string>
+    <string name="wallpaper_preset_bing">Bing Daily</string>
+    <string name="wallpaper_preset_dmoe">Dmoe</string>
+    <string name="wallpaper_preset_gh">Paugram</string>
+    <string name="gallery_folder">壁纸图片</string>
+    <string name="saved_to_gallery">Saved to DCIM/Wallpapers</string>
+    <string name="save_failed">Save failed</string>
 </resources>

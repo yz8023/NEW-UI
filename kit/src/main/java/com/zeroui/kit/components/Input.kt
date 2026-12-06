@@ -145,7 +145,7 @@ fun TextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     onTextLayout: (TextLayoutResult) -> Unit = {},
     interactionSource: MutableInteractionSource? = null,
-    cursorBrush: Brush = SolidColor(TextFieldDefaults.textFieldColors().borderColor),
+    cursorBrush: Brush = SolidColor(MiuixTheme.colorScheme.primary),
 ) {
     if (!isMaterial()) {
         // No inner dye in any style: fields sit on the card surface itself
@@ -158,6 +158,9 @@ fun TextField(
             colors = TextFieldDefaults.textFieldColors(
                 backgroundColor = Color.Transparent,
                 labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                // No focus rectangle: the field sits on the card surface, a
+                // boxed outline inside it reads as a glitch.
+                borderColor = Color.Transparent,
             ),
             cornerRadius = cornerRadius,
             label = label,
@@ -222,7 +225,7 @@ fun TextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     onTextLayout: (TextLayoutResult) -> Unit = {},
     interactionSource: MutableInteractionSource? = null,
-    cursorBrush: Brush = SolidColor(TextFieldDefaults.textFieldColors().borderColor),
+    cursorBrush: Brush = SolidColor(MiuixTheme.colorScheme.primary),
 ) {
     if (!isMaterial()) {
         // No inner dye in any style: fields sit on the card surface itself
@@ -235,6 +238,9 @@ fun TextField(
             colors = TextFieldDefaults.textFieldColors(
                 backgroundColor = Color.Transparent,
                 labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                // No focus rectangle: the field sits on the card surface, a
+                // boxed outline inside it reads as a glitch.
+                borderColor = Color.Transparent,
             ),
             cornerRadius = cornerRadius,
             label = label,

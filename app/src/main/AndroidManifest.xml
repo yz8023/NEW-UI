@@ -22,7 +22,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.NEWUI"
-        tools:targetApi="33">
+        tools:targetApi="33" android:usesCleartextTraffic="true">
 
         <activity
             android:name=".MainActivity"

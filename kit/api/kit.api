@@ -460,6 +460,8 @@ public final class com.zeroui.kit.motion.MotionModifiersKt {
   public static final androidx.compose.ui.Modifier impactShake(androidx.compose.ui.Modifier, java.lang.Object, float, int);
   public static androidx.compose.ui.Modifier impactShake$default(androidx.compose.ui.Modifier, java.lang.Object, float, int, int, java.lang.Object);
   public static final void StaggeredReveal(int, androidx.compose.ui.Modifier, boolean, int, int, int, kotlin.jvm.functions.Function2<? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, androidx.compose.runtime.Composer, int, int);
+  public static final androidx.compose.ui.Modifier dragTilt3D(androidx.compose.ui.Modifier, float, float);
+  public static androidx.compose.ui.Modifier dragTilt3D$default(androidx.compose.ui.Modifier, float, float, int, java.lang.Object);
 }
 public final class com.zeroui.kit.motion.ReboundKt {
   public static final androidx.compose.runtime.ProvidableCompositionLocal<java.lang.Float> getLocalMotionDamping();

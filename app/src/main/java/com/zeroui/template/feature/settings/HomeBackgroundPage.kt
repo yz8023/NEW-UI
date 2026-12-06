@@ -1,5 +1,6 @@
 package com.zeroui.template.feature.settings
 
+import android.widget.Toast
 import com.zeroui.kit.theme.CardMaterial
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -458,6 +459,12 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                                     "https://api.elaina.cat/random/mobile",
                                 R.string.wallpaper_preset_picsum to
                                     "https://picsum.photos/1080/2340",
+                                R.string.wallpaper_preset_bing to
+                                    "https://bing.img.run/1080x2340.php",
+                                R.string.wallpaper_preset_dmoe to
+                                    "https://www.dmoe.cc/random.php",
+                                R.string.wallpaper_preset_gh to
+                                    "https://api.paugram.com/wallpaper/",
                             )
                             presets.forEach { (labelRes, presetUrl) ->
                                 Box(
@@ -692,6 +699,9 @@ private fun HistoryCard(
 
         if (history.isNotEmpty()) {
             val configuration = LocalConfiguration.current
+            val ctx = LocalContext.current
+            val savedMsg = stringResource(R.string.saved_to_gallery)
+            val failedMsg = stringResource(R.string.save_failed)
             val ratio = minOf(configuration.screenWidthDp, configuration.screenHeightDp).toFloat() /
                 maxOf(configuration.screenWidthDp, configuration.screenHeightDp).toFloat()
             val listState = rememberLazyListState()
@@ -778,6 +788,10 @@ private fun HistoryCard(
                             tilt = tilt,
                             onClick = { onApply(file) },
                             onLongClick = { onDelete(file) },
+                            onDoubleClick = {
+                                val saved = HomeBackground.saveToGallery(ctx, file)
+                                Toast.makeText(ctx, if (saved) savedMsg else failedMsg, Toast.LENGTH_SHORT).show()
+                            },
                             modifier = Modifier.width(104.dp),
                         )
                     }
@@ -798,9 +812,11 @@ private fun HistoryThumb(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onDoubleClick: () -> Unit = {},
 ) {
     val primary = MiuixTheme.colorScheme.primary
     val thumbShape = RoundedCornerShape(12.dp)
+    val ctx = LocalContext.current
     val thumb by produceState<ImageBitmap?>(null, file.path) {
         value = withContext(Dispatchers.IO) { HomeBackground.decode(file, 360)?.asImageBitmap() }
     }
@@ -895,7 +911,7 @@ private fun HistoryThumb(
             .background(primary.copy(alpha = 0.08f))
             .then(dragTiltModifier)
             .then(if (selected) Modifier.border(2.dp, primary, thumbShape) else Modifier)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick, onLongClick = onLongClick)
             .zIndex(if (dragging) 2f else if (focused) 1f else 0f)
     ) {
         thumb?.let {

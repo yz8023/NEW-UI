@@ -27,8 +27,8 @@ data class GlassTuning(
     /** Values coerced into the settings ranges; NaN falls back to the default. */
     fun clamped(): GlassTuning = GlassTuning(
         blurRadiusDp = clampedOrDefault(blurRadiusDp, 0f, 40f, Default.blurRadiusDp),
-        refractionHeightDp = clampedOrDefault(refractionHeightDp, 0f, 40f, Default.refractionHeightDp),
-        refractionAmountDp = clampedOrDefault(refractionAmountDp, 0f, 60f, Default.refractionAmountDp),
+        refractionHeightDp = clampedOrDefault(refractionHeightDp, 0f, 80f, Default.refractionHeightDp),
+        refractionAmountDp = clampedOrDefault(refractionAmountDp, 0f, 120f, Default.refractionAmountDp),
         tintAlpha = clampedOrDefault(tintAlpha, 0f, 1f, Default.tintAlpha),
         borderAlpha = clampedOrDefault(borderAlpha, 0f, 1f, Default.borderAlpha),
         vibrancy = vibrancy,

@@ -1,8 +1,10 @@
 package com.zeroui.template.data
 
+import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.provider.MediaStore
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
@@ -56,6 +58,23 @@ object HomeBackground {
         return seed or 0xFF000000.toInt()
     }
 
+    /** Saves [file] into DCIM/壁纸图片 via MediaStore; returns true on success. */
+    fun saveToGallery(context: Context, file: File): Boolean = runCatching {
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/*")
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                put(MediaStore.Images.Media.RELATIVE_PATH, "DCIM/" + context.getString(com.zeroui.template.R.string.gallery_folder))
+            }
+        }
+        val resolver = context.contentResolver
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+        resolver.openOutputStream(uri)?.use { out ->
+            file.inputStream().use { it.copyTo(out) }
+        } ?: return false
+        true
+    }.getOrDefault(false)
+
     fun history(context: Context): List<File> =
         dir(context).listFiles { f -> f.isFile && f.name.startsWith(PREFIX) }
             ?.sortedByDescending { it.lastModified() }
@@ -83,7 +102,8 @@ object HomeBackground {
         }.getOrNull() ?: return null
         val tag = "${PREFIX}wp_$digest"
         history(context).firstOrNull { it.name.substringBeforeLast('.') == tag }?.let {
-            touch(context, it.name)
+            // Already in history: keep its strip position (re-applying must
+            // not jump the card to the front), only return the name.
             return it.name
         }
         return save(context, keep, tag) {

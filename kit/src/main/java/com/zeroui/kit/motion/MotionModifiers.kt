@@ -1,6 +1,11 @@
 package com.zeroui.kit.motion
 
+import androidx.compose.animation.core.VectorConverter
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -16,6 +21,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.rememberInfiniteTransition
 import kotlin.math.sin
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.zIndex
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -111,4 +123,60 @@ fun StaggeredReveal(
     }) {
         content()
     }
+}
+
+/**
+ * Press-and-drag 3D tilt (PhotoStack style): the card leans with the finger
+ * on both axes with camera depth and springs upright on release. The gesture
+ * is never consumed, so clicks and scrolls still work.
+ */
+fun Modifier.dragTilt3D(
+    maxTilt: Float = 18f,
+    sensitivity: Float = 0.35f,
+): Modifier = composed {
+    val tilt = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val scope = rememberCoroutineScope()
+    var pressed by remember { mutableStateOf(false) }
+    Modifier
+        .graphicsLayer {
+            rotationY = tilt.value.x
+            rotationX = tilt.value.y
+            rotationZ = tilt.value.x * 0.08f
+            cameraDistance = 14f * density
+        }
+        .zIndex(if (pressed) 2f else 0f)
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                pressed = true
+                var current = down.position
+                try {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        val delta = change.positionChange()
+                        if (delta != Offset.Zero) {
+                            current += delta
+                            scope.launch {
+                                tilt.snapTo(
+                                    Offset(
+                                        ((current.x - down.position.x) * sensitivity).coerceIn(-maxTilt, maxTilt),
+                                        ((current.y - down.position.y) * sensitivity).coerceIn(-maxTilt, maxTilt),
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                } finally {
+                    pressed = false
+                    scope.launch {
+                        tilt.animateTo(
+                            Offset.Zero,
+                            spring(reboundDampingRatio(0.7f, 0.5f), 300f, Offset.VisibilityThreshold),
+                        )
+                    }
+                }
+            }
+        }
 }

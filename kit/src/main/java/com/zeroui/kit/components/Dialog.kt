@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -168,9 +169,8 @@ fun WindowDialog(
             val shake = remember { OverlayShake() }
             val entrance = rememberWindowEntrance()
             GlassOverlayPresence(show = show, onDismissFinished = onDismissFinished) {
-                var requestedClose by remember { mutableStateOf(false) }
                 BackHandler(enabled = !dismissible) { shake.trigger = System.nanoTime() }
-                Box(Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxSize()) {
                     Box(
                         Modifier
                             .matchParentSize()
@@ -304,7 +304,7 @@ fun WindowBottomSheet(
             val shake = remember { OverlayShake() }
             GlassOverlayPresence(show = show, onDismissFinished = onDismissFinished) {
                 BackHandler(enabled = !dismissible) { shake.trigger = System.nanoTime() }
-                Box(Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxSize()) {
                     Box(
                         Modifier
                             .matchParentSize()

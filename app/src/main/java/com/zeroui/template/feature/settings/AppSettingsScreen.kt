@@ -68,6 +68,7 @@ import com.kyant.shapes.Capsule
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
 import com.zeroui.kit.motion.StaggeredReveal
+import top.yukonga.miuix.kmp.basic.Switch
 import com.zeroui.kit.components.ArrowPreference
 import com.zeroui.kit.components.Card
 import com.zeroui.kit.components.ConfirmDialog
@@ -85,6 +86,7 @@ import com.zeroui.kit.components.TabRow
 import com.zeroui.kit.components.TextField
 import com.zeroui.kit.effect.BgEffectBackground
 import com.zeroui.kit.glass.LiquidSlider
+import com.zeroui.kit.glass.LiquidToggle
 import com.zeroui.kit.glass.liquidGlass
 import com.zeroui.kit.glass.liquidSource
 import com.zeroui.kit.glass.rememberLiquidBackdrop
@@ -437,20 +439,28 @@ fun AppSettingsPage(
                         Spacer(Modifier.size(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.hide_launcher_mode),
+                                text = stringResource(R.string.hide_launcher_icon),
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = MiuixTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = stringResource(
-                                    if (hideMode == 0) R.string.hide_launcher_mode_plain_sub
-                                    else R.string.hide_launcher_mode_tile_sub
-                                ),
+                                text = stringResource(R.string.hide_launcher_icon_sub),
                                 fontSize = 13.sp,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
+                        Switch(
+                            checked = !iconVisible,
+                            onCheckedChange = { hide ->
+                                if (hide) {
+                                    showHideConfirm = true
+                                } else {
+                                    iconVisible = true
+                                    AppIconSwitcher.setVisible(context, true)
+                                }
+                            },
+                        )
                     }
                     TabRow(
                         tabs = listOf(
@@ -461,23 +471,16 @@ fun AppSettingsPage(
                         onTabSelected = { hideMode = it },
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     )
+                    Text(
+                        text = stringResource(
+                            if (hideMode == 0) R.string.hide_launcher_mode_plain_sub
+                            else R.string.hide_launcher_mode_tile_sub
+                        ),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        fontSize = 13.sp,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
                 }
-            }
-            ListCard(RowCardModifier) {
-                SwitchPreference(
-                    title = stringResource(R.string.hide_launcher_icon),
-                    startAction = { PreferenceIcon(SettingIcons.hideLauncher) },
-                    summary = stringResource(R.string.hide_launcher_icon_sub),
-                    checked = !iconVisible,
-                    onCheckedChange = { hide ->
-                        if (hide) {
-                            showHideConfirm = true
-                        } else {
-                            iconVisible = true
-                            AppIconSwitcher.setVisible(context, true)
-                        }
-                    },
-                )
             }
             if (showHideConfirm) {
                 ConfirmDialog(
@@ -590,67 +593,140 @@ fun GlassIntensityPage(pad: PaddingValues) {
                         modifier = Modifier.matchParentSize().liquidSource(previewBackdrop),
                         contentScale = ContentScale.Crop,
                     )
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
+                    if (glassTab == 0) {
+                        // Global preview: a glass card with a switch and a
+                        // slider — the surfaces the global knobs actually drive.
+                        Column(
                             modifier = Modifier
-                                .liquidGlass(
-                                    backdrop = previewBackdrop,
-                                    shape = { Capsule() },
-                                    intensity = intensity,
-                                    blurRadius = tuning.blurRadiusDp.dp,
-                                    refractionHeight = tuning.refractionHeightDp.dp,
-                                    refractionAmount = tuning.refractionAmountDp.dp,
-                                    vibrancy = tuning.vibrancy,
-                                    chromaticAberration = tuning.chromaticAberration,
-                                    tint = MiuixTheme.colorScheme.surface,
-                                    tintAlpha = tuning.tintAlpha,
-                                    highlightAlpha = tuning.borderAlpha,
-                                )
-                                .size(44.dp),
-                            contentAlignment = Alignment.Center,
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .padding(16.dp),
                         ) {
-                            Icon(imageVector = MiuixIcons.Sort, contentDescription = null, tint = Color.White)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .liquidGlass(
+                                        backdrop = previewBackdrop,
+                                        shape = { RoundedCornerShape(20.dp) },
+                                        intensity = intensity,
+                                        blurRadius = tuning.blurRadiusDp.dp,
+                                        refractionHeight = tuning.refractionHeightDp.dp,
+                                        refractionAmount = tuning.refractionAmountDp.dp,
+                                        vibrancy = tuning.vibrancy,
+                                        chromaticAberration = tuning.chromaticAberration,
+                                        tint = MiuixTheme.colorScheme.surface,
+                                        tintAlpha = tuning.tintAlpha,
+                                        highlightAlpha = tuning.borderAlpha,
+                                    )
+                                    .padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = SettingIcons.tune.current(),
+                                    contentDescription = null,
+                                    tint = Color.White.copy(alpha = 0.85f),
+                                )
+                                Spacer(Modifier.size(12.dp))
+                                Text(
+                                    text = stringResource(R.string.glass_preview_search),
+                                    color = Color.White.copy(alpha = 0.85f),
+                                )
+                                Spacer(Modifier.weight(1f))
+                                LiquidToggle(selected = { true }, onSelect = {})
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .liquidGlass(
+                                        backdrop = previewBackdrop,
+                                        shape = { Capsule() },
+                                        intensity = intensity,
+                                        blurRadius = tuning.blurRadiusDp.dp,
+                                        refractionHeight = tuning.refractionHeightDp.dp,
+                                        refractionAmount = tuning.refractionAmountDp.dp,
+                                        vibrancy = tuning.vibrancy,
+                                        chromaticAberration = tuning.chromaticAberration,
+                                        tint = MiuixTheme.colorScheme.surface,
+                                        tintAlpha = tuning.tintAlpha,
+                                        highlightAlpha = tuning.borderAlpha,
+                                    )
+                                    .height(40.dp)
+                                    .padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                LiquidSlider(
+                                    value = { 0.45f },
+                                    onValueChange = {},
+                                    modifier = Modifier.fillMaxWidth(),
+                                    intensity = intensity,
+                                )
+                            }
                         }
+                    } else {
+                        // Dock preview: the tab bar pill with its icons.
                         Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .liquidGlass(
-                                    backdrop = previewBackdrop,
-                                    shape = { Capsule() },
-                                    intensity = intensity,
-                                    blurRadius = tuning.blurRadiusDp.dp,
-                                    refractionHeight = tuning.refractionHeightDp.dp,
-                                    refractionAmount = tuning.refractionAmountDp.dp,
-                                    vibrancy = tuning.vibrancy,
-                                    chromaticAberration = tuning.chromaticAberration,
-                                    tint = MiuixTheme.colorScheme.surface,
-                                    tintAlpha = tuning.tintAlpha,
-                                    highlightAlpha = tuning.borderAlpha,
-                                )
-                                .height(44.dp)
-                                .padding(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(
-                                imageVector = SettingIcons.search.current(),
-                                contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.85f),
-                            )
-                            Text(
-                                text = stringResource(R.string.glass_preview_search),
-                                color = Color.White.copy(alpha = 0.85f),
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .liquidGlass(
+                                        backdrop = previewBackdrop,
+                                        shape = { Capsule() },
+                                        intensity = intensity,
+                                        blurRadius = tuning.blurRadiusDp.dp,
+                                        refractionHeight = tuning.refractionHeightDp.dp,
+                                        refractionAmount = tuning.refractionAmountDp.dp,
+                                        vibrancy = tuning.vibrancy,
+                                        chromaticAberration = tuning.chromaticAberration,
+                                        tint = MiuixTheme.colorScheme.surface,
+                                        tintAlpha = tuning.tintAlpha,
+                                        highlightAlpha = tuning.borderAlpha,
+                                    )
+                                    .size(44.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(imageVector = MiuixIcons.Sort, contentDescription = null, tint = Color.White)
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .liquidGlass(
+                                        backdrop = previewBackdrop,
+                                        shape = { Capsule() },
+                                        intensity = intensity,
+                                        blurRadius = tuning.blurRadiusDp.dp,
+                                        refractionHeight = tuning.refractionHeightDp.dp,
+                                        refractionAmount = tuning.refractionAmountDp.dp,
+                                        vibrancy = tuning.vibrancy,
+                                        chromaticAberration = tuning.chromaticAberration,
+                                        tint = MiuixTheme.colorScheme.surface,
+                                        tintAlpha = tuning.tintAlpha,
+                                        highlightAlpha = tuning.borderAlpha,
+                                    )
+                                    .height(44.dp)
+                                    .padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = SettingIcons.search.current(),
+                                    contentDescription = null,
+                                    tint = Color.White.copy(alpha = 0.85f),
+                                )
+                                Text(
+                                    text = stringResource(R.string.glass_preview_search),
+                                    color = Color.White.copy(alpha = 0.85f),
+                                )
+                            }
                         }
                     }
-                }
+                    }
 
                 Spacer(Modifier.height(20.dp))
 
@@ -710,7 +786,7 @@ fun GlassIntensityPage(pad: PaddingValues) {
                 title = stringResource(R.string.glass_param_ref_height),
                 summary = stringResource(R.string.glass_param_ref_height_sub),
                 value = controller.glassRefractionHeightDp,
-                valueRange = 0f..40f,
+                valueRange = 0f..80f,
                 format = { "${it.toInt()} dp" },
                 icon = SettingIcons.tune,
                 onValueChange = { controller.setGlassRefractionHeightDp(it) },
@@ -723,7 +799,7 @@ fun GlassIntensityPage(pad: PaddingValues) {
                 title = stringResource(R.string.glass_param_ref_amount),
                 summary = stringResource(R.string.glass_param_ref_amount_sub),
                 value = controller.glassRefractionAmountDp,
-                valueRange = 0f..60f,
+                valueRange = 0f..120f,
                 format = { "${it.toInt()} dp" },
                 icon = SettingIcons.tune,
                 onValueChange = { controller.setGlassRefractionAmountDp(it) },
@@ -825,7 +901,7 @@ fun GlassIntensityPage(pad: PaddingValues) {
                 title = stringResource(R.string.glass_param_ref_height),
                 summary = stringResource(R.string.glass_param_ref_height_sub),
                 value = dock.refractionHeightDp,
-                valueRange = 0f..40f,
+                valueRange = 0f..80f,
                 format = { "${it.toInt()} dp" },
                 icon = SettingIcons.tune,
                 onValueChange = { v -> controller.updateDockTuning { t -> t.copy(refractionHeightDp = v) } },
@@ -838,7 +914,7 @@ fun GlassIntensityPage(pad: PaddingValues) {
                 title = stringResource(R.string.glass_param_ref_amount),
                 summary = stringResource(R.string.glass_param_ref_amount_sub),
                 value = dock.refractionAmountDp,
-                valueRange = 0f..60f,
+                valueRange = 0f..120f,
                 format = { "${it.toInt()} dp" },
                 icon = SettingIcons.tune,
                 onValueChange = { v -> controller.updateDockTuning { t -> t.copy(refractionAmountDp = v) } },
@@ -954,13 +1030,17 @@ fun TuningSlider(
     format: (Float) -> String,
     icon: SettingIcon,
     onValueChange: (Float) -> Unit,
+    bare: Boolean = false,
 ) {
     // Stateless, reference-style: the slider reads the controller value and
     // commits every drag frame (the repository coalesces the disk writes), so
     // previews follow the knob live and no echo loop can freeze the gesture.
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val currentFormat by rememberUpdatedState(format)
-    ListCard(RowCardModifier) {
+    // bare=true renders without its own card: nested ListCards sit inside a
+    // non-glass scope (Card resets LocalCardGlass for its content), which
+    // produced a solid white slab for the rebound-damping slider.
+    val preference: @Composable () -> Unit = {
         ArrowPreference(
             title = title,
             summary = summary,
@@ -981,6 +1061,11 @@ fun TuningSlider(
                 )
             },
         )
+    }
+    if (bare) {
+        preference()
+    } else {
+        ListCard(RowCardModifier) { preference() }
     }
 }
 

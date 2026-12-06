@@ -465,4 +465,10 @@
     <string name="setting_press_feedback_sub">Кнопки слегка сжимаются при нажатии</string>
     <string name="setting_shake_feedback">Тряска</string>
     <string name="setting_shake_feedback_sub">Отклонённые действия трясутся вместо закрытия</string>
+    <string name="wallpaper_preset_bing">Bing дня</string>
+    <string name="wallpaper_preset_dmoe">Dmoe</string>
+    <string name="wallpaper_preset_gh">Paugram</string>
+    <string name="gallery_folder">壁纸图片</string>
+    <string name="saved_to_gallery">Сохранено в DCIM/Обои</string>
+    <string name="save_failed">Не удалось сохранить</string>
 </resources>

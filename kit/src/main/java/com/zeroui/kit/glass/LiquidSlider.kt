@@ -160,7 +160,7 @@ fun LiquidSlider(
             )
         }
 
-        Box(Modifier.fillMaxWidth().then(dragModifier)) {
+        Box(Modifier.fillMaxWidth().then(dragModifier), contentAlignment = Alignment.CenterStart) {
             Box(Modifier.layerBackdrop(trackBackdrop)) {
                 Box(
                     Modifier

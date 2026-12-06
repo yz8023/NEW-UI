@@ -465,4 +465,10 @@
     <string name="setting_press_feedback_sub">按压时按钮轻微收缩</string>
     <string name="setting_shake_feedback">抖动反馈</string>
     <string name="setting_shake_feedback_sub">不可关闭的操作以抖动提示，需点击确认或取消</string>
+    <string name="wallpaper_preset_bing">必应每日</string>
+    <string name="wallpaper_preset_dmoe">Dmoe</string>
+    <string name="wallpaper_preset_gh">Paugram</string>
+    <string name="gallery_folder">壁纸图片</string>
+    <string name="saved_to_gallery">已保存到 DCIM/壁纸图片</string>
+    <string name="save_failed">Save failed</string>
 </resources>
