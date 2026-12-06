@@ -490,4 +490,13 @@
     <string name="qs_tile_already_added">Tile already added</string>
     <string name="style_linked">Theme link</string>
     <string name="style_linked_sub">On: every appearance parameter is shared by the three glass themes (liquid-exclusive options aside). Off: each theme keeps its own config, fully independent.</string>
+    <string name="snapshot_export">Export appearance pack</string>
+    <string name="snapshot_export_sub">Pack all snapshots with their backgrounds into one zip archive</string>
+    <string name="snapshot_export_default">Default folder</string>
+    <string name="snapshot_export_manual">Choose location…</string>
+    <string name="snapshot_export_dir">Export folder</string>
+    <string name="snapshot_export_dir_sub">Not set — tap to pick a folder for archives</string>
+    <string name="snapshot_export_done">Appearance pack exported</string>
+    <string name="snapshot_export_failed">Export failed</string>
+    <string name="snapshot_export_pick_dir">Pick an export folder first</string>
 </resources>

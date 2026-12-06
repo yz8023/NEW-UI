@@ -3,11 +3,16 @@ package com.zeroui.template.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
+import android.provider.DocumentsContract
 import com.zeroui.kit.theme.GlassMode
 import java.io.File
+import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import org.json.JSONObject
 
 /**
@@ -64,6 +69,19 @@ object AppearanceSnapshots {
         }
         payload.put("modes", modes)
         File(dir(context), "$id.json").writeText(payload.toString())
+        // The background travels WITH the snapshot: copy every included
+        // style's wallpaper image so a restore can bring it back anywhere.
+        val snapshotDir = dir(context)
+        configs.forEach { (slot, settings) ->
+            if (settings.homeBackground.isEmpty()) return@forEach
+            runCatching {
+                HomeBackground.file(context, settings.homeBackground)?.let { src ->
+                    if (src.exists()) {
+                        src.copyTo(File(snapshotDir, "$id.$slot.${src.extension}"), overwrite = true)
+                    }
+                }
+            }
+        }
         if (wallpaper != null && wallpaper.exists()) {
             runCatching {
                 val bitmap = HomeBackground.decode(wallpaper, 360) ?: return@runCatching
@@ -121,6 +139,86 @@ object AppearanceSnapshots {
     /** Thumbnail file of [id]; null when the snapshot has no wallpaper. */
     fun thumb(context: Context, id: String): File? =
         File(dir(context), "$id.png").takeIf { it.exists() }
+
+    /** The wallpaper image stored in the snapshot for [slot]; null when none. */
+    fun wallpaperFile(context: Context, id: String, slot: String): File? =
+        dir(context).listFiles { file ->
+            file.name.startsWith("$id.$slot.") && file.length() > 0
+        }?.firstOrNull()
+
+    /**
+     * Restores the snapshot's own wallpaper for [slot] and returns [config]
+     * with its background re-pointed at the imported history entry. Passing
+     * [keep] protects the currently active background from being trimmed.
+     */
+    fun restoreConfigWithBackground(
+        context: Context,
+        id: String,
+        slot: String,
+        config: AppSettings,
+        keep: String,
+    ): AppSettings {
+        val file = wallpaperFile(context, id, slot) ?: return config
+        val imported = runCatching {
+            HomeBackground.importWallpaper(context, file, keep)
+        }.getOrNull() ?: return config
+        return config.copy(homeBackground = imported)
+    }
+
+    /**
+     * Packs [ids] (null = all) into a zip archive: per snapshot the config
+     * json, its preview thumbnail and every stored background image.
+     */
+    fun zip(context: Context, ids: List<String>?): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            val list = ids ?: all(context).map { it.id }
+            list.forEach { id ->
+                dir(context).listFiles { file -> file.name.startsWith("$id.") }
+                    ?.sortedBy { it.name }
+                    ?.forEach { file ->
+                        zip.putNextEntry(ZipEntry("$id/${file.name}"))
+                        file.inputStream().use { it.copyTo(zip) }
+                        zip.closeEntry()
+                    }
+            }
+        }
+        return out.toByteArray()
+    }
+
+    /** Writes [bytes] as [name] into the SAF tree [treeUri]. */
+    fun exportToTree(context: Context, treeUri: Uri, name: String, bytes: ByteArray): Uri? =
+        runCatching {
+            val doc = DocumentsContract.createDocument(
+                context.contentResolver, treeUri, "application/zip", name,
+            ) ?: return@runCatching null
+            context.contentResolver.openOutputStream(doc)?.use { it.write(bytes) }
+            doc
+        }.getOrNull()
+
+    /**
+     * Exports [bytes] as [name] under the configured directory: a SAF tree
+     * uri (content://…) goes through the DocumentsProvider, anything else is
+     * a filesystem path resolved by [AppLog.resolveExportDir].
+     */
+    fun exportToConfigured(context: Context, configured: String, name: String, bytes: ByteArray): String? {
+        val trimmed = configured.trim()
+        if (trimmed.startsWith("content://")) {
+            return exportToTree(context, Uri.parse(trimmed), name, bytes)?.toString()
+        }
+        val dir = resolveExportDir(context, trimmed) ?: return null
+        return runCatching {
+            dir.mkdirs()
+            val file = File(dir, name)
+            file.writeBytes(bytes)
+            file.absolutePath
+        }.getOrNull()
+    }
+
+    /** Default archive file name, e.g. NEW-UI-appearance-1206-1533.zip. */
+    fun exportFileName(): String =
+        "NEW-UI-appearance-" +
+            SimpleDateFormat("MMdd-HHmm", Locale.US).format(Date()) + ".zip"
 
     fun delete(context: Context, id: String) {
         File(dir(context), "$id.json").delete()

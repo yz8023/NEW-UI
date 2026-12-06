@@ -87,6 +87,15 @@ When the public API or the token baseline changes on purpose, run `node tools/ap
 
 Without the property both styles are kept and can be switched in theme settings.
 
+## Feature guideline
+
+Every feature added on top of NEW UI must work across ALL THREE interface styles —
+Liquid Glass, Miuix and Material 3. Concretely: style your component with kit
+tokens/components (never hard-coded colors or opaque blocks), verify it renders in
+each style, and test both with the theme link ON and OFF (per-style configs change
+independently). "It looks right in the style I use" is not done; "it applies to all
+three themes" is done.
+
 ## Measuring
 
 `tools/size/dex-methods.cjs` counts the method references of an APK.

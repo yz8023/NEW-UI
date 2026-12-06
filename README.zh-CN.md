@@ -91,6 +91,13 @@ bash tools/ci.sh
 
 `tools/size/dex-methods.cjs` 统计 APK 的方法引用数。
 
+## 开发准则
+
+在 NEW UI 之上新增的每一个功能，都必须让三套界面风格——液态玻璃、Miuix、Material 3——同时生效。
+具体要求：一律使用 kit 的 token / 组件来写样式（不要硬编码颜色、不要不透明色块），逐个风格检查渲染效果，
+并在主题联动「开」与「关」两种状态下各测一遍（联动关闭时各风格配置独立保存）。“在我常用的那个风格下看着没问题”
+不算完成，“三套主题都能生效”才算完成。
+
 ## Baseline Profile
 
 配置文件位于 `app/src/release/generated/baselineProfiles/baseline-prof.txt`，随 release 构建打包。界面或依赖有较大变更后，连接一台 API 33 及以上的模拟器或已 root 的设备重新生成：

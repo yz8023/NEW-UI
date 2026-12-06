@@ -168,6 +168,7 @@ class AppController(
     fun setHomeLayout(order: String, hidden: String) = update { it.copy(homeOrder = order, homeHidden = hidden) }
     fun setHomeInfoSections(value: String) = update { it.copy(homeInfoSections = value) }
     fun setLogExportDir(value: String) = update { it.copy(logExportDir = value) }
+    fun setSnapshotExportDir(value: String) = update { it.copy(snapshotExportDir = value) }
     fun replayWelcome() = update { it.copy(welcomeCompleted = false) }
 
     /** Applies the appearance code in [text]; returns false when there is none. */

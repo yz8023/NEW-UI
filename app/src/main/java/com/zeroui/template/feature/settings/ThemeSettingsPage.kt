@@ -45,6 +45,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zeroui.template.R
 import com.zeroui.template.data.AppearanceSnapshots
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import com.zeroui.template.data.StyleArchive
 import com.zeroui.template.data.styleSlot
 import com.zeroui.template.data.HomeBackground
@@ -125,7 +131,61 @@ internal fun ThemeSettingsPage(
     var showShare by remember { mutableStateOf(false) }
     var showApply by remember { mutableStateOf(false) }
     var shareCode by remember { mutableStateOf("") }
+    var showExportDialog by remember { mutableStateOf(false) }
     val extras = controller.extras
+    val scope = rememberCoroutineScope()
+    val exportDoneMsg = stringResource(R.string.snapshot_export_done)
+    val exportFailedMsg = stringResource(R.string.snapshot_export_failed)
+    val exportPickDirMsg = stringResource(R.string.snapshot_export_pick_dir)
+
+    // Zip archive export: a default folder (persisted SAF tree) or a manual
+    // location chosen per export.
+    val exportTreeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }
+        controller.setSnapshotExportDir(uri.toString())
+    }
+    val exportManualLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(AppearanceSnapshots.zip(context, null))
+                    } ?: false
+                    true
+                }.getOrDefault(false)
+            }
+            Toast.makeText(context, if (ok) exportDoneMsg else exportFailedMsg, Toast.LENGTH_SHORT).show()
+        }
+    }
+    fun exportToDefault() {
+        val dir = controller.settings.snapshotExportDir
+        if (dir.isBlank()) {
+            Toast.makeText(context, exportPickDirMsg, Toast.LENGTH_SHORT).show()
+            exportTreeLauncher.launch(null)
+            return
+        }
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bytes = AppearanceSnapshots.zip(context, null)
+                    AppearanceSnapshots.exportToConfigured(
+                        context, dir, AppearanceSnapshots.exportFileName(), bytes,
+                    )
+                }.getOrNull()
+            }
+            Toast.makeText(context, if (result != null) exportDoneMsg else exportFailedMsg, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = pad) {
         item {
@@ -613,6 +673,7 @@ internal fun ThemeSettingsPage(
                                         .clip(RoundedCornerShape(18.dp))
                                         .combinedClickable(
                                             onClick = { pendingSnapshotApply = snap },
+                                            onDoubleClick = { pendingSnapshotRestore = snap },
                                             onLongClick = { pendingSnapshotDelete = snap },
                                         )
                                         .padding(6.dp),
@@ -728,8 +789,13 @@ internal fun ThemeSettingsPage(
                 snapshotSlots.forEachIndexed { index, slot ->
                     if (restoreSelection[index]) {
                         payload.configs[slot]?.let { config ->
+                            // The background travels with the config: re-import
+                            // the snapshot's own wallpaper for this style.
+                            val patched = AppearanceSnapshots.restoreConfigWithBackground(
+                                context, snap.id, slot, config, controller.settings.homeBackground,
+                            )
                             StyleArchive.apply(
-                                context, slot, config,
+                                context, slot, patched,
                                 currentSlot = currentSlot,
                                 restore = controller::restoreSnapshot,
                             )
@@ -739,6 +805,48 @@ internal fun ThemeSettingsPage(
             },
         )
     }
+    SnapshotExportDialog(
+        show = showExportDialog,
+        onDismiss = { showExportDialog = false },
+        onDefault = {
+            showExportDialog = false
+            exportToDefault()
+        },
+        onManual = {
+            showExportDialog = false
+            exportManualLauncher.launch(AppearanceSnapshots.exportFileName())
+        },
+    )
+    SnapshotApplyDialog(
+        show = pendingSnapshotApply != null,
+        onDismiss = { pendingSnapshotApply = null },
+        onConfirm = {
+            val snap = pendingSnapshotApply
+            pendingSnapshotApply = null
+            if (snap != null) {
+                val payload = AppearanceSnapshots.loadPayload(context, snap.id)
+                if (payload.legacy != null) {
+                    controller.restoreSnapshot(payload.legacy)
+                } else {
+                    // Apply EVERYTHING the snapshot holds: the link relation,
+                    // every style config and its own background image.
+                    controller.setStyleLinked(payload.linked)
+                    val currentSlot = controller.settings.styleSlot()
+                    payload.configs.forEach { (slot, config) ->
+                        val patched = AppearanceSnapshots.restoreConfigWithBackground(
+                            context, snap.id, slot, config, controller.settings.homeBackground,
+                        )
+                        StyleArchive.apply(
+                            context, slot, patched,
+                            currentSlot = currentSlot,
+                            restore = controller::restoreSnapshot,
+                        )
+                    }
+                }
+                snapshots = AppearanceSnapshots.all(context)
+            }
+        },
+    )
     SnapshotDeleteDialog(
         show = pendingSnapshotDelete != null,
         onDismiss = { pendingSnapshotDelete = null },

@@ -73,6 +73,8 @@ data class AppSettings(
     val homeInfoSections: String = "device",
     /** Custom export folder for developer logs; empty uses the default. */
     val logExportDir: String = "",
+    /** Export folder for appearance zip archives; a SAF tree uri or a path. */
+    val snapshotExportDir: String = "",
     /** One-time v6 chrome migration marker (see [migratedChrome]). */
     val chromeMigrated: Boolean = false,
     /** One-time v9 UI scale migration marker (see [migratedScale]). */

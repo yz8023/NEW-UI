@@ -565,3 +565,36 @@ internal fun SnapshotScopeDialog(
         }
     }
 }
+
+/**
+ * Choose where an appearance zip archive goes: the configured default folder
+ * or a manual location picked per export.
+ */
+@Composable
+internal fun SnapshotExportDialog(
+    show: Boolean,
+    onDismiss: () -> Unit,
+    onDefault: () -> Unit,
+    onManual: () -> Unit,
+) {
+    WindowDialog(
+        show = show,
+        title = stringResource(R.string.snapshot_export),
+        summary = stringResource(R.string.snapshot_export_sub),
+        onDismissRequest = onDismiss,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextButton(
+                text = stringResource(R.string.snapshot_export_default),
+                onClick = onDefault,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                text = stringResource(R.string.snapshot_export_manual),
+                onClick = onManual,
+                variant = ButtonVariant.Primary,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}

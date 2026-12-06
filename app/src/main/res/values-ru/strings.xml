@@ -489,4 +489,13 @@
     <string name="qs_tile_already_added">Плитка уже добавлена</string>
     <string name="style_linked">Связывание тем</string>
     <string name="style_linked_sub">Вкл: все параметры оформления общие для трёх тем (кроме эксклюзивов жидкости). Выкл: у каждой темы своя конфигурация.</string>
+    <string name="snapshot_export">Экспорт пакета оформления</string>
+    <string name="snapshot_export_sub">Упаковать все снимки с фонами в один zip-архив</string>
+    <string name="snapshot_export_default">Папка по умолчанию</string>
+    <string name="snapshot_export_manual">Выбрать место…</string>
+    <string name="snapshot_export_dir">Папка экспорта</string>
+    <string name="snapshot_export_dir_sub">Не задана — нажмите, чтобы выбрать папку</string>
+    <string name="snapshot_export_done">Пакет оформления экспортирован</string>
+    <string name="snapshot_export_failed">Не удалось экспортировать</string>
+    <string name="snapshot_export_pick_dir">Сначала выберите папку экспорта</string>
 </resources>
