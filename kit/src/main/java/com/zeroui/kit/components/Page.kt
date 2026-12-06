@@ -99,12 +99,23 @@ fun ZeroPageFrame(
                         scrollBehavior = scrollBehavior,
                     )
                 }
-                else -> TopAppBar(
-                    title = title,
-                    navigationIcon = { if (onBack != null) BackButton(onBack) },
-                    actions = actions,
-                    scrollBehavior = scrollBehavior,
-                )
+                else -> {
+                    // Material style over a custom wallpaper: an opaque bar
+                    // reads as a hard slab — go translucent so the image keeps
+                    // showing through (scroll collapses still work).
+                    val overWallpaper = com.zeroui.kit.glass.LocalPageBackground.current != null
+                    TopAppBar(
+                        title = title,
+                        color = if (overWallpaper) {
+                            MiuixTheme.colorScheme.surface.copy(alpha = 0.72f)
+                        } else {
+                            Color.Unspecified
+                        },
+                        navigationIcon = { if (onBack != null) BackButton(onBack) },
+                        actions = actions,
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
             }
         },
     ) { padding ->

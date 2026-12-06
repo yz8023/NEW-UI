@@ -74,7 +74,7 @@ private val SegmentInnerRadius = 4.dp
 private val SegmentGap = 2.dp
 private val MaterialCardRadius = 16.dp
 
-private const val BlurTintAlpha = 0.55f
+private const val BlurTintAlpha = 0.68f
 private const val LiquidTintAlpha = 0.35f
 private const val TranslucentAlpha = 0.78f
 
@@ -241,10 +241,13 @@ private fun GlassCard(
             shadow = null,
         )
         blur != null -> modifier.frostedGlass(
+            // Frosted pane: milkier tint and heavier blur, and by design NO
+            // lens edge / highlight / chromatic aberration — that trio is the
+            // liquid glass signature. The two materials must stay distinct.
             backdrop = blur,
             shape = squircle,
             tint = base.copy(alpha = BlurTintAlpha * alpha),
-            blurRadius = tuning.scaledBlur(25f.dp).value,
+            blurRadius = tuning.scaledBlur(34f.dp).value,
         )
         else -> modifier
     }

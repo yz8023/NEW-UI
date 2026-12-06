@@ -747,7 +747,18 @@ internal fun ThemePreview(
             val extras = controller.extras
 
             val bgCard = if (background != null && extras.bgCards != CardMaterial.Solid) cardColor.copy(alpha = 0.6f) else cardColor
-            val bgEverywhere = extras.bgScope == BackgroundScope.All
+            // Shell semantics, exactly like the real app: the wallpaper is
+            // drawn ONCE behind the pager and stays fixed to the frame while
+            // the mockup pages slide over it — the background never moves with
+            // the swipe.
+            if (background != null) {
+                HomeBackgroundImage(
+                    bitmap = background,
+                    dimPercent = dimPercent,
+                    modifier = Modifier.matchParentSize(),
+                    veil = pageColor
+                )
+            }
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.matchParentSize(),
@@ -755,19 +766,8 @@ internal fun ThemePreview(
             ) { page ->
                 val tab = previewPages[page]
 
-                // Mockup semantics: every page shows the SAME base image, so
-                // swiping the preview never swaps wallpapers under the thumb.
-                val withBackground = background != null
                 Box(Modifier.fillMaxSize()) {
-                    if (withBackground) {
-                        HomeBackgroundImage(
-                            bitmap = background,
-                            dimPercent = dimPercent,
-                            modifier = Modifier.matchParentSize(),
-                            veil = pageColor
-                        )
-                    }
-                    val card = if (withBackground) bgCard else cardColor
+                    val card = if (background != null) bgCard else cardColor
                     when (tab) {
                         MainTab.Settings -> SettingsMiniPreview(cardColor = card, textColor = textColor)
                         else -> HomeMiniPreview(cardColor = card, textColor = textColor)
