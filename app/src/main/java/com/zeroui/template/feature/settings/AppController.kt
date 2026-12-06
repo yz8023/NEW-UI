@@ -14,6 +14,7 @@ import com.zeroui.kit.theme.MotionMode
 import com.zeroui.kit.theme.UiStyle
 import com.zeroui.template.data.AppSettings
 import com.zeroui.template.data.StyleArchive
+import com.zeroui.template.data.styleSlot
 import com.zeroui.template.data.AppearanceCode
 import com.zeroui.kit.theme.PaletteStyle
 
@@ -63,10 +64,10 @@ class AppController(
     val styleLinked: Boolean get() = settings.styleLinked
 
     /**
-     * Theme-scoped write for appearance parameters. With the themes linked,
-     * the edit applies to the live settings directly (all three themes share
-     * it). Unlinked, the edit is routed into the current theme's own config:
-     * archived and applied, leaving the other two themes untouched.
+     * Style-scoped write for appearance parameters. With the styles linked,
+     * the edit applies to the live settings directly (all styles share it).
+     * Unlinked, the edit is routed into the CURRENT STYLE's own config:
+     * archived and applied, leaving the other styles untouched.
      */
     private fun edit(transform: (AppSettings) -> AppSettings) {
         val ctx = context
@@ -74,49 +75,49 @@ class AppController(
             update(transform)
             return
         }
-        val mode = settings.glassMode
+        val slot = settings.styleSlot()
         val next = transform(settings)
-        StyleArchive.store(ctx, mode, next)
-        update {
-            next.copy(glassMode = it.glassMode, welcomeCompleted = it.welcomeCompleted)
-        }
+        StyleArchive.store(ctx, slot, next)
+        update { next.copy(welcomeCompleted = it.welcomeCompleted) }
     }
 
     /** Links or unlinks the three themes; unlinking seeds the current archive. */
     fun setStyleLinked(value: Boolean) {
         val ctx = context
-        if (!value && ctx != null) StyleArchive.store(ctx, settings.glassMode, settings)
+        if (!value && ctx != null) StyleArchive.store(ctx, settings.styleSlot(), settings)
         update { it.copy(styleLinked = value) }
     }
 
     fun setThemeMode(value: ThemeMode) = edit { it.copy(themeMode = value) }
     /**
-     * Switches the glass theme. Linked, one config governs everything and the
-     * switch just flips the mode. Unlinked, the outgoing theme's full
-     * customization is archived and the incoming theme restores ITS archived
-     * config — three independent themes, no parameter bleed on switch.
+     * Atomically switches the interface style. [target] is the incoming
+     * style's chrome baseline (style, glass mode and chrome extras built from
+     * the current settings). Linked, one config governs everything and the
+     * switch just installs the baseline. Unlinked, the outgoing style's FULL
+     * config is archived first ("recorded, so the next visit restores it"),
+     * then the incoming style resumes ITS archived config — or the baseline
+     * when it was never customized. One call, one archive write: the three
+     * styles never bleed into each other.
      */
-    fun setGlassMode(value: GlassMode) {
-        val currentMode = settings.glassMode
-        if (value == currentMode) return
+    fun switchStyle(target: AppSettings) {
         val ctx = context
-        if (ctx == null || settings.styleLinked) {
-            update { it.copy(glassMode = value) }
+        val keepWelcome = settings.welcomeCompleted
+        val linked = settings.styleLinked
+        if (ctx == null || linked) {
+            update { target.copy(welcomeCompleted = keepWelcome, styleLinked = linked) }
             return
         }
-        StyleArchive.store(ctx, currentMode, settings)
-        val stored = StyleArchive.read(ctx, value)
-        if (stored != null) {
-            update {
-                stored.copy(
-                    glassMode = value,
-                    welcomeCompleted = it.welcomeCompleted,
-                    styleLinked = it.styleLinked,
-                )
-            }
-        } else {
-            update { it.copy(glassMode = value) }
+        val from = settings.styleSlot()
+        val to = target.styleSlot()
+        if (to == from) {
+            update { target.copy(welcomeCompleted = keepWelcome, styleLinked = linked) }
+            return
         }
+        StyleArchive.store(ctx, from, settings)
+        val next = (StyleArchive.read(ctx, to) ?: target)
+            .copy(welcomeCompleted = keepWelcome, styleLinked = linked)
+        StyleArchive.store(ctx, to, next)
+        update { next }
     }
     fun setGlassIntensity(value: Int) = edit { it.copy(glassIntensity = value) }
     fun setGlassBlurRadiusDp(value: Float) = edit { it.copy(glassBlurRadiusDp = value) }
@@ -151,6 +152,12 @@ class AppController(
     /** Restores a saved appearance wholesale; onboarding state stays. */
     fun restoreSnapshot(value: AppSettings) =
         update { current -> value.copy(welcomeCompleted = current.welcomeCompleted) }
+
+    /** Resets the appearance and drops every per-style archive with it. */
+    fun resetAppearance() {
+        context?.let(StyleArchive::clear)
+        reset()
+    }
     fun updateDockTuning(transform: (DockGlassTuning) -> DockGlassTuning) =
         edit { it.copy(extras = it.extras.copy(dockTuning = transform(it.extras.dockTuning))) }
     fun setLanguage(value: Int) = update { it.copy(language = value) }
@@ -162,9 +169,6 @@ class AppController(
     fun setHomeInfoSections(value: String) = update { it.copy(homeInfoSections = value) }
     fun setLogExportDir(value: String) = update { it.copy(logExportDir = value) }
     fun replayWelcome() = update { it.copy(welcomeCompleted = false) }
-
-    /** Restores the default appearance. */
-    fun resetAppearance() = reset()
 
     /** Applies the appearance code in [text]; returns false when there is none. */
     fun importAppearance(text: String): Boolean {

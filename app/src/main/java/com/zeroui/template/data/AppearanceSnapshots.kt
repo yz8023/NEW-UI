@@ -33,24 +33,24 @@ object AppearanceSnapshots {
             ?: emptyList()
 
     /**
-     * One snapshot payload: the three theme configs plus the link relation
+     * One snapshot payload: the per-STYLE configs plus the link relation
      * between them. [legacy] holds a pre-v2 snapshot (one bare config, saved
-     * before per-theme backups existed); it applies to the current theme.
+     * before per-style backups existed); it applies to the current style.
      */
     data class SnapshotPayload(
         val linked: Boolean,
-        val configs: Map<GlassMode, AppSettings>,
+        val configs: Map<String, AppSettings>,
         val legacy: AppSettings? = null,
     )
 
     /**
-     * Saves the given config PER THEME plus the theme-link flag as a new
-     * snapshot; [wallpaper] (nullable) is copied into a small thumbnail for
-     * the preview card.
+     * Saves the given config PER STYLE plus the link flag as a new snapshot;
+     * [wallpaper] (nullable) is copied into a small thumbnail for the preview
+     * card.
      */
     fun save(
         context: Context,
-        configs: Map<GlassMode, AppSettings>,
+        configs: Map<String, AppSettings>,
         wallpaper: File?,
         linked: Boolean,
     ): String {
@@ -59,8 +59,8 @@ object AppearanceSnapshots {
         payload.put("schemaVersion", 2)
         payload.put("linked", linked)
         val modes = JSONObject()
-        configs.forEach { (mode, settings) ->
-            modes.put(mode.name, SettingsCodec.encode(settings))
+        configs.forEach { (slot, settings) ->
+            modes.put(slot, SettingsCodec.encode(settings))
         }
         payload.put("modes", modes)
         File(dir(context), "$id.json").writeText(payload.toString())
@@ -85,24 +85,38 @@ object AppearanceSnapshots {
         val payload = JSONObject(raw)
         val modes = payload.optJSONObject("modes")
         if (modes == null) {
-            // Pre-v2 snapshot: one bare encoded config for the current theme.
+            // Pre-v2 snapshot: one bare encoded config for the current style.
             val legacy = runCatching { SettingsCodec.decode(raw) { _, _ -> } }.getOrNull()
             SnapshotPayload(true, emptyMap(), legacy)
         } else {
-            val configs = GlassMode.entries.mapNotNull { mode ->
-                val encoded = modes.optString(mode.name, "")
-                if (encoded.isEmpty()) {
-                    null
+            val configs = StyleArchive.Slots.mapNotNull { slot ->
+                val encoded = modes.optString(slot, "")
+                if (encoded.isNotEmpty()) {
+                    slot to runCatching { SettingsCodec.decode(encoded) { _, _ -> } }.getOrNull()
                 } else {
-                    mode to runCatching { SettingsCodec.decode(encoded) { _, _ -> } }.getOrNull()
+                    null
                 }
             }.toMap().filterValues { it != null }.mapValues { it.value!! }
-            SnapshotPayload(payload.optBoolean("linked", true), configs)
+            // v2.0 snapshots keyed by glass mode: re-slot each config by its
+            // own style fields (the config carries uiStyle + glassMode).
+            val bridged = configs.ifEmpty {
+                GlassMode.entries.mapNotNull { mode ->
+                    val encoded = modes.optString(mode.name, "")
+                    if (encoded.isEmpty()) {
+                        null
+                    } else {
+                        runCatching { SettingsCodec.decode(encoded) { _, _ -> } }.getOrNull()
+                    }
+                }.filterNotNull().associateBy { it.styleSlot() }
+            }
+            SnapshotPayload(payload.optBoolean("linked", true), bridged)
         }
     }.getOrDefault(SnapshotPayload(true, emptyMap()))
 
-    /** Themes included in the snapshot, e.g. [Liquid, Off]. */
-    fun themes(context: Context, id: String): List<GlassMode> = loadPayload(context, id).configs.keys.toList()
+    /** Styles included in the snapshot, in display order. */
+    fun themes(context: Context, id: String): List<String> =
+        loadPayload(context, id).configs.keys
+            .sortedBy { StyleArchive.Slots.indexOf(it).coerceAtLeast(999) }
 
     /** Thumbnail file of [id]; null when the snapshot has no wallpaper. */
     fun thumb(context: Context, id: String): File? =

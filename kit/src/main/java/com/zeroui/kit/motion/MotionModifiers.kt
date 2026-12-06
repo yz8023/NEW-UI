@@ -31,6 +31,9 @@ import androidx.compose.ui.zIndex
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -130,16 +133,31 @@ fun StaggeredReveal(
  * Press-and-drag 3D tilt (PhotoStack style): the card leans with the finger
  * on both axes with camera depth and springs upright on release.
  *
- * Observation-only on the Initial pass: nothing is ever consumed, and a move
- * already claimed by a scrollable/pager (consumed change) releases the tilt —
- * page swiping always wins over the tilt effect.
+ * Two gesture modes:
+ * - [consumeDrag] = false (default): observation-only on the Initial pass,
+ *   nothing is consumed, and a move already claimed by a scrollable/pager
+ *   releases the tilt — page swiping always wins over the tilt effect.
+ * - [consumeDrag] = true: the drag is CLAIMED on the Initial pass (consumed
+ *   before the pager ever sees it), so dragging on this card tilts the card
+ *   and ONLY the card — the page under it stays put. Taps still reach the
+ *   card's click handlers.
+ *
+ * With [depthDp] > 0 the rotation reads as a slab: thin translucent side
+ * walls are drawn behind the content, offset against the tilt, so the card
+ * shows thickness while it rotates.
  */
 fun Modifier.dragTilt3D(
     maxTilt: Float = 18f,
     sensitivity: Float = 0.35f,
+    depthDp: Float = 0f,
+    cornerRadiusDp: Float = 16f,
+    consumeDrag: Boolean = false,
 ): Modifier = composed {
     val tilt = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val scope = rememberCoroutineScope()
+    val localDensity = LocalDensity.current
+    val depthPx = with(localDensity) { depthDp.dp.toPx() }
+    val cornerPx = with(localDensity) { cornerRadiusDp.dp.toPx() }
     Modifier
         .graphicsLayer {
             rotationY = tilt.value.x
@@ -147,6 +165,30 @@ fun Modifier.dragTilt3D(
             rotationZ = tilt.value.x * 0.08f
             cameraDistance = 14f * density
         }
+        .then(
+            if (depthPx > 0f) {
+                Modifier.drawWithContent {
+                    val t = tilt.value
+                    if (t != Offset.Zero) {
+                        // Extruded side walls: three thin layers offset against
+                        // the tilt, behind the content, reading as thickness.
+                        val nx = -(t.x / maxTilt)
+                        val ny = t.y / maxTilt
+                        for (i in 1..3) {
+                            val f = i / 3f
+                            drawRoundRect(
+                                color = Color.Black.copy(alpha = 0.05f + 0.05f * i),
+                                topLeft = Offset(nx * depthPx * f, ny * depthPx * f),
+                                cornerRadius = CornerRadius(cornerPx),
+                            )
+                        }
+                    }
+                    drawContent()
+                }
+            } else {
+                Modifier
+            },
+        )
         .pointerInput(Unit) {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -156,18 +198,37 @@ fun Modifier.dragTilt3D(
                         val event = awaitPointerEvent(pass = PointerEventPass.Initial)
                         val change = event.changes.firstOrNull() ?: break
                         if (!change.pressed) break
-                        // A scrollable or pager claimed this move: stand down.
-                        if (change.isConsumed) break
-                        val delta = change.positionChange()
-                        if (delta != Offset.Zero) {
-                            last += delta
-                            scope.launch {
-                                tilt.snapTo(
-                                    Offset(
-                                        ((last.x) * sensitivity).coerceIn(-maxTilt, maxTilt),
-                                        ((last.y) * sensitivity).coerceIn(-maxTilt, maxTilt),
-                                    ),
-                                )
+                        if (consumeDrag) {
+                            // This card owns the drag: claim the move before
+                            // the pager/scroll (Main pass) can react.
+                            val delta = change.positionChange()
+                            if (delta != Offset.Zero) {
+                                change.consume()
+                                last += delta
+                                scope.launch {
+                                    tilt.snapTo(
+                                        Offset(
+                                            ((last.x) * sensitivity).coerceIn(-maxTilt, maxTilt),
+                                            ((last.y) * sensitivity).coerceIn(-maxTilt, maxTilt),
+                                        ),
+                                    )
+                                }
+                            }
+                        } else {
+                            // Observation mode: a scrollable or pager claimed
+                            // this move — stand down.
+                            if (change.isConsumed) break
+                            val delta = change.positionChange()
+                            if (delta != Offset.Zero) {
+                                last += delta
+                                scope.launch {
+                                    tilt.snapTo(
+                                        Offset(
+                                            ((last.x) * sensitivity).coerceIn(-maxTilt, maxTilt),
+                                            ((last.y) * sensitivity).coerceIn(-maxTilt, maxTilt),
+                                        ),
+                                    )
+                                }
                             }
                         }
                     }

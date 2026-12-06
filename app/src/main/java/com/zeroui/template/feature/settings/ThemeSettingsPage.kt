@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.zeroui.template.R
 import com.zeroui.template.data.AppearanceSnapshots
 import com.zeroui.template.data.StyleArchive
+import com.zeroui.template.data.styleSlot
 import com.zeroui.template.data.HomeBackground
 import android.widget.Toast
 import android.graphics.BitmapFactory
@@ -103,12 +104,22 @@ internal fun ThemeSettingsPage(
     var snapshots by remember { mutableStateOf(AppearanceSnapshots.all(context)) }
     var showSnapshotSave by remember { mutableStateOf(false) }
     var pendingSnapshotRestore by remember { mutableStateOf<AppearanceSnapshots.Snapshot?>(null) }
-    // Per-theme checkboxes for save (which themes go into the backup) and
-    // restore (which themes to apply). Current theme checked by default.
-    val themeLabels = GlassMode.entries.map { stringResource(it.labelRes) }
-    // Snapshots store all three theme configs plus the link flag; the user
-    // only picks which themes are INCLUDED. All checked by default.
-    var saveSelection by remember { mutableStateOf(GlassMode.entries.map { true }) }
+    // Per-style checkboxes for save (which styles go into the backup) and
+    // restore (which styles to apply). All checked by default.
+    val slotLabels: Map<String, String> = mapOf(
+        StyleArchive.SlotLiquid to stringResource(R.string.ui_style_liquid),
+        StyleArchive.SlotMaterial to stringResource(UiStyle.Material.labelRes),
+        StyleArchive.SlotMiuix to stringResource(UiStyle.Miuix.labelRes),
+        StyleArchive.SlotFrosted to stringResource(GlassMode.Frosted.labelRes),
+    )
+    val frostedLabel = stringResource(GlassMode.Frosted.labelRes)
+    val snapshotSlots = listOf(StyleArchive.SlotLiquid, StyleArchive.SlotMaterial, StyleArchive.SlotMiuix)
+    val snapshotLabels = snapshotSlots.map { slotLabels.getValue(it) }
+    // Snapshots store every style's config plus the link flag; the user only
+    // picks which styles are INCLUDED.
+    var saveSelection by remember {
+        mutableStateOf(snapshotSlots.map { it == controller.settings.styleSlot() || controller.styleLinked })
+    }
     var pendingSnapshotApply by remember { mutableStateOf<AppearanceSnapshots.Snapshot?>(null) }
     var pendingSnapshotDelete by remember { mutableStateOf<AppearanceSnapshots.Snapshot?>(null) }
     var showShare by remember { mutableStateOf(false) }
@@ -239,40 +250,39 @@ internal fun ThemeSettingsPage(
                             // Each style installs the chrome it is designed for;
                             // otherwise the previous style's cards and bars stay
                             // and the three styles render nearly identically.
-                            when (index) {
-                                0 -> {
-                                    controller.setUiStyle(UiStyle.Material)
-                                    controller.setGlassMode(GlassMode.Off)
-                                    val extras = controller.settings.extras
-                                    controller.setExtras(extras.copy(bgCards = CardMaterial.Solid))
-                                }
-                                1 -> {
-                                    controller.setUiStyle(UiStyle.Miuix)
-                                    controller.setGlassMode(GlassMode.Off)
-                                    val extras = controller.settings.extras
-                                    controller.setExtras(
-                                        extras.copy(
-                                            topBarBlur = true,
-                                            bgCards = if (extras.bgCards == CardMaterial.Liquid) {
-                                                CardMaterial.Blur
-                                            } else {
-                                                extras.bgCards
-                                            },
-                                        ),
-                                    )
-                                }
-                                else -> {
-                                    controller.setUiStyle(UiStyle.Miuix)
-                                    controller.setGlassMode(GlassMode.Liquid)
-                                    val extras = controller.settings.extras
-                                    controller.setExtras(
-                                        extras.copy(
-                                            topBarBlur = true,
-                                            bgCards = CardMaterial.Liquid,
-                                        ),
-                                    )
-                                }
+                            // ONE atomic call: the outgoing style is archived
+                            // whole and the incoming one resumes its own config
+                            // (or this baseline the first time), so switching
+                            // styles works with the link off.
+                            val s = controller.settings
+                            val target = when (index) {
+                                0 -> s.copy(
+                                    uiStyle = UiStyle.Material,
+                                    glassMode = GlassMode.Off,
+                                    extras = s.extras.copy(bgCards = CardMaterial.Solid),
+                                )
+                                1 -> s.copy(
+                                    uiStyle = UiStyle.Miuix,
+                                    glassMode = GlassMode.Off,
+                                    extras = s.extras.copy(
+                                        topBarBlur = true,
+                                        bgCards = if (s.extras.bgCards == CardMaterial.Liquid) {
+                                            CardMaterial.Blur
+                                        } else {
+                                            s.extras.bgCards
+                                        },
+                                    ),
+                                )
+                                else -> s.copy(
+                                    uiStyle = UiStyle.Miuix,
+                                    glassMode = GlassMode.Liquid,
+                                    extras = s.extras.copy(
+                                        topBarBlur = true,
+                                        bgCards = CardMaterial.Liquid,
+                                    ),
+                                )
                             }
+                            controller.switchStyle(target)
                         }
                     )
                 }
@@ -614,7 +624,7 @@ internal fun ThemeSettingsPage(
                                     )
                                     Text(
                                         text = AppearanceSnapshots.themes(context, snap.id)
-                                            .joinToString(" · ") { mode -> themeLabels[mode.ordinal] },
+                                            .joinToString(" · ") { slot -> slotLabels[slot] ?: frostedLabel },
                                         modifier = Modifier.padding(top = 2.dp),
                                         fontSize = 10.sp,
                                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -659,16 +669,16 @@ internal fun ThemeSettingsPage(
         title = stringResource(R.string.snapshot_save),
         summary = stringResource(R.string.snapshot_pick_themes),
         confirmText = stringResource(R.string.snapshot_save),
-        themeLabels = themeLabels,
+        themeLabels = snapshotLabels,
         selection = saveSelection,
         onSelectionChange = { saveSelection = it },
         show = showSnapshotSave,
         onDismiss = { showSnapshotSave = false },
         onConfirm = {
             showSnapshotSave = false
-            val configs = GlassMode.entries.mapIndexedNotNull { index, mode ->
+            val configs = snapshotSlots.mapIndexedNotNull { index, slot ->
                 if (saveSelection[index]) {
-                    mode to StyleArchive.configFor(context, mode, controller.settings)
+                    slot to StyleArchive.configFor(context, slot, controller.settings)
                         .copy(styleLinked = controller.styleLinked)
                 } else {
                     null
@@ -685,11 +695,15 @@ internal fun ThemeSettingsPage(
     pendingSnapshotRestore?.let { snap ->
         val payload = remember(snap.id) { AppearanceSnapshots.loadPayload(context, snap.id) }
         var restoreSelection by remember(snap.id) {
-            // v2 payload: themes it contains (legacy: applies to the current
-            // theme only). Nothing included -> fall back to the current theme.
+            // Snapshot payload: styles it contains (legacy: applies to the
+            // current style only). Nothing included -> current style only.
             mutableStateOf(
-                GlassMode.entries.map { mode ->
-                    if (payload.configs.isEmpty()) mode == controller.glassMode else mode in payload.configs
+                snapshotSlots.map { slot ->
+                    if (payload.configs.isEmpty()) {
+                        slot == controller.settings.styleSlot()
+                    } else {
+                        slot in payload.configs
+                    }
                 },
             )
         }
@@ -697,7 +711,7 @@ internal fun ThemeSettingsPage(
             title = stringResource(R.string.appearance_snapshots),
             summary = stringResource(R.string.snapshot_restore_pick),
             confirmText = stringResource(R.string.apply_appearance),
-            themeLabels = themeLabels,
+            themeLabels = snapshotLabels,
             selection = restoreSelection,
             onSelectionChange = { restoreSelection = it },
             show = true,
@@ -708,14 +722,15 @@ internal fun ThemeSettingsPage(
                     controller.restoreSnapshot(payload.legacy)
                     return@SnapshotScopeDialog
                 }
-                // The snapshot also carries the link relation between themes.
+                // The snapshot also carries the link relation between styles.
                 controller.setStyleLinked(payload.linked)
-                GlassMode.entries.forEachIndexed { index, mode ->
+                val currentSlot = controller.settings.styleSlot()
+                snapshotSlots.forEachIndexed { index, slot ->
                     if (restoreSelection[index]) {
-                        payload.configs[mode]?.let { config ->
+                        payload.configs[slot]?.let { config ->
                             StyleArchive.apply(
-                                context, mode, config,
-                                current = controller.glassMode,
+                                context, slot, config,
+                                currentSlot = currentSlot,
                                 restore = controller::restoreSnapshot,
                             )
                         }

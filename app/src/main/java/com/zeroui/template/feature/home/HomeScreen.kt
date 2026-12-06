@@ -359,7 +359,9 @@ private fun WorkingCard(
     // explicit colour would opt the card out of glass). 3D tilt: press-drag.
     val inGlass = LocalCardGlass.current != null
     Card(
-        modifier = modifier.dragTilt3D(),
+        // The status card OWNS its drag: tilting it never swipes the page
+        // under it, and the rotation shows a thin slab of thickness.
+        modifier = modifier.dragTilt3D(depthDp = 12f, cornerRadiusDp = 18f, consumeDrag = true),
         color = if (inGlass) Color.Unspecified else container,
         onClick = onClick,
         showIndication = true,
