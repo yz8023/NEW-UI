@@ -3,10 +3,12 @@ package com.zeroui.template.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.zeroui.kit.theme.GlassMode
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import org.json.JSONObject
 
 /**
  * Appearance snapshots: full parameter backups of the current look. A
@@ -31,12 +33,16 @@ object AppearanceSnapshots {
             ?: emptyList()
 
     /**
-     * Saves [settings] as a new snapshot; [wallpaper] (nullable) is copied
-     * into a small thumbnail for the preview card.
+     * Saves one config PER THEME (glass mode) as a new snapshot; [wallpaper]
+     * (nullable) is copied into a small thumbnail for the preview card.
      */
-    fun save(context: Context, settings: AppSettings, wallpaper: File?): String {
+    fun save(context: Context, configs: Map<GlassMode, AppSettings>, wallpaper: File?): String {
         val id = "snap${System.currentTimeMillis()}"
-        File(dir(context), "$id.json").writeText(SettingsCodec.encode(settings))
+        val payload = JSONObject()
+        configs.forEach { (mode, settings) ->
+            payload.put(mode.name, SettingsCodec.encode(settings))
+        }
+        File(dir(context), "$id.json").writeText(payload.toString())
         if (wallpaper != null && wallpaper.exists()) {
             runCatching {
                 val bitmap = HomeBackground.decode(wallpaper, 360) ?: return@runCatching
@@ -50,12 +56,23 @@ object AppearanceSnapshots {
         return id
     }
 
-    /** Decodes the stored settings of [id]; null when unreadable. */
-    fun load(context: Context, id: String): AppSettings? = runCatching {
+    /** Decodes the per-theme configs of [id]; empty when unreadable. */
+    fun loadConfigs(context: Context, id: String): Map<GlassMode, AppSettings> = runCatching {
         val file = File(dir(context), "$id.json")
-        if (!file.exists()) return@runCatching null
-        SettingsCodec.decode(file.readText()) { _, _ -> }
-    }.getOrNull()
+        if (!file.exists()) return@runCatching emptyMap()
+        val payload = JSONObject(file.readText())
+        GlassMode.entries.mapNotNull { mode ->
+            val raw = payload.optString(mode.name, "")
+            if (raw.isEmpty()) {
+                null
+            } else {
+                mode to runCatching { SettingsCodec.decode(raw) { _, _ -> } }.getOrNull()
+            }
+        }.toMap().filterValues { it != null }.mapValues { it.value!! }
+    }.getOrDefault(emptyMap())
+
+    /** Theme labels included in the snapshot, e.g. ["Liquid","Off"]. */
+    fun themes(context: Context, id: String): List<GlassMode> = loadConfigs(context, id).keys.toList()
 
     /** Thumbnail file of [id]; null when the snapshot has no wallpaper. */
     fun thumb(context: Context, id: String): File? =

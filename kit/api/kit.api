@@ -398,6 +398,7 @@ public final class com.zeroui.kit.glass.GlassTuning$Companion {
   public com.zeroui.kit.glass.GlassTuning$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
 }
 public final class com.zeroui.kit.glass.GlassTuningKt {
+  public static final androidx.compose.runtime.ProvidableCompositionLocal<com.zeroui.kit.theme.CardMaterial> getLocalCardMaterial();
   public static final androidx.compose.runtime.ProvidableCompositionLocal<com.zeroui.kit.glass.GlassTuning> getLocalGlassTuning();
   public static final androidx.compose.runtime.ProvidableCompositionLocal<com.zeroui.kit.glass.GlassTuning> getLocalDockGlassTuning();
   public static final float getBlurRadius(com.zeroui.kit.glass.GlassTuning);

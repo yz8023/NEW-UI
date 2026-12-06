@@ -204,9 +204,12 @@ private fun GlassCard(
 ) {
     val alpha = LocalCardAlpha.current
     if (isMaterial()) {
+        // Over a custom wallpaper the M3 card goes lighter on its feet so the
+        // shared image keeps reading through.
+        val pageFade = if (com.zeroui.kit.glass.LocalPageBackground.current != null) 0.72f else 1f
         MaterialCard(
             modifier,
-            MaterialTheme.colorScheme.surfaceBright.copy(alpha = TranslucentAlpha * alpha),
+            MaterialTheme.colorScheme.surfaceBright.copy(alpha = TranslucentAlpha * alpha * pageFade),
             MaterialTheme.colorScheme.onSurface,
             cornerRadius,
             contentPadding,
@@ -223,8 +226,12 @@ private fun GlassCard(
     val squircle = rememberSquircleShape(cornerRadius)
     val intensity = LocalLiquidIntensity.current
     val tuning = LocalGlassTuning.current
+    // The card material is an OPTIMIZATION, not a theme: the shell stays in
+    // its glass mode and only the cards follow the user's material pick.
+    val material = com.zeroui.kit.glass.LocalCardMaterial.current
     val glassModifier = when {
-        liquid != null -> modifier.liquidGlassOver(
+        material == com.zeroui.kit.theme.CardMaterial.Solid -> modifier
+        liquid != null && material == com.zeroui.kit.theme.CardMaterial.Liquid -> modifier.liquidGlassOver(
             backdrop = liquid.sampled,
             shape = { RoundedCornerShape(cornerRadius) },
             // Micro-dye: a tiny, adjustable mix of the theme colour into the
@@ -240,14 +247,30 @@ private fun GlassCard(
             highlightAlpha = tuning.borderAlpha,
             shadow = null,
         )
+        // Frosted/advanced material: milkier tint and heavier blur, and by
+        // design NO lens edge / highlight / chromatic aberration — that trio
+        // is the liquid glass signature. The two materials stay distinct.
         blur != null -> modifier.frostedGlass(
-            // Frosted pane: milkier tint and heavier blur, and by design NO
-            // lens edge / highlight / chromatic aberration — that trio is the
-            // liquid glass signature. The two materials must stay distinct.
             backdrop = blur,
             shape = squircle,
             tint = base.copy(alpha = BlurTintAlpha * alpha),
             blurRadius = tuning.scaledBlur(34f.dp).value,
+        )
+        // Liquid shell but frosted cards: emulate the pane over the liquid
+        // backdrop — heavy blur, zero refraction, no colour fringes.
+        liquid != null -> modifier.liquidGlassOver(
+            backdrop = liquid.sampled,
+            shape = { RoundedCornerShape(cornerRadius) },
+            tint = base,
+            blurRadius = tuning.scaledBlur(34f.dp),
+            refractionHeight = 0f.dp,
+            refractionAmount = 0f.dp,
+            intensity = intensity,
+            vibrancy = tuning.vibrancy,
+            chromaticAberration = false,
+            tintAlpha = BlurTintAlpha * alpha,
+            highlightAlpha = 0.15f,
+            shadow = null,
         )
         else -> modifier
     }

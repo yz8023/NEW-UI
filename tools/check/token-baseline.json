@@ -11,7 +11,7 @@
   "app/src/main/java/com/zeroui/template/feature/settings/OkColors.kt": 5,
   "app/src/main/java/com/zeroui/template/feature/settings/ReferencesPage.kt": 5,
   "app/src/main/java/com/zeroui/template/feature/settings/ThemeExtras.kt": 7,
-  "app/src/main/java/com/zeroui/template/feature/settings/ThemeSettingsPage.kt": 5,
+  "app/src/main/java/com/zeroui/template/feature/settings/ThemeSettingsPage.kt": 6,
   "app/src/main/java/com/zeroui/template/feature/settings/UiScalePreference.kt": 2,
   "app/src/main/java/com/zeroui/template/feature/update/MarkdownText.kt": 7,
   "app/src/main/java/com/zeroui/template/feature/update/UpdateUi.kt": 1,

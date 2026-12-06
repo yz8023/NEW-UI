@@ -26,6 +26,7 @@ import com.zeroui.kit.glass.LocalShellBackground
 import com.zeroui.kit.glass.ShellGlassHost
 import com.zeroui.kit.glass.isLiquidGlassSupported
 import com.zeroui.kit.theme.GlassMode
+import com.zeroui.kit.glass.LocalCardMaterial
 import com.zeroui.kit.theme.ZeroTheme
 import com.zeroui.template.data.HomeBackground
 import com.zeroui.template.feature.home.rememberPageBackground
@@ -64,12 +65,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
             HighRefreshRateEffect(settings.extras.refreshRate)
+            val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
             val controller = remember(repository) {
                 AppController(
                     settingsState = settingsState,
                     backgroundSeedState = backgroundSeed,
                     update = repository::update,
                     reset = repository::resetAppearance,
+                    context = appContext,
                 )
             }
             ZeroTheme(settings.toThemeSettings(backgroundSeed.intValue)) {
@@ -92,6 +95,7 @@ class MainActivity : ComponentActivity() {
                         LocalShellBackground provides (pageBackground != null),
                         LocalCardAlpha provides settings.extras.bgCardAlpha / 100f,
                         LocalBottomBarBlur provides settings.extras.bottomBarBlur,
+                        LocalCardMaterial provides settings.extras.bgCards,
                         LocalDockGlassTuning provides GlassTuning(
                             blurRadiusDp = settings.extras.dockTuning.blurRadiusDp,
                             refractionHeightDp = settings.extras.dockTuning.refractionHeightDp,

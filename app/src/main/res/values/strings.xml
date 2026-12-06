@@ -480,4 +480,10 @@
     <string name="snapshot_delete_confirm">Delete this snapshot?</string>
     <string name="snapshot_empty">No snapshots yet — save one to keep this look</string>
     <string name="qs_tile_request_failed">Could not add the Quick Settings tile</string>
+    <string name="material_card_standard">Standard</string>
+    <string name="material_card_frosted">Frosted</string>
+    <string name="material_card_liquid">Liquid</string>
+    <string name="snapshot_pick_themes">Choose which glass themes to include in this snapshot</string>
+    <string name="snapshot_restore_pick">Choose which themes to apply from this snapshot</string>
+    <string name="snapshot_all_themes">Select all three themes</string>
 </resources>

@@ -44,6 +44,10 @@ data class GlassTuning(
 private fun clampedOrDefault(value: Float, min: Float, max: Float, fallback: Float): Float =
     if (value.isNaN()) fallback else value.coerceIn(min, max)
 
+/** Card material chosen in settings; provided once at the theme root. */
+val LocalCardMaterial: ProvidableCompositionLocal<com.zeroui.kit.theme.CardMaterial> =
+    staticCompositionLocalOf { com.zeroui.kit.theme.CardMaterial.Liquid }
+
 /** Current glass tuning; provided once at the theme root. */
 val LocalGlassTuning: ProvidableCompositionLocal<GlassTuning> =
     staticCompositionLocalOf { GlassTuning.Default }

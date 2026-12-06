@@ -479,4 +479,10 @@
     <string name="snapshot_delete_confirm">Удалить этот снимок?</string>
     <string name="snapshot_empty">Снимков пока нет — сохраните текущий вид</string>
     <string name="qs_tile_request_failed">Не удалось добавить плитку в шторку</string>
+    <string name="material_card_standard">Стандарт</string>
+    <string name="material_card_frosted">Матовый</string>
+    <string name="material_card_liquid">Жидкий</string>
+    <string name="snapshot_pick_themes">Выберите стеклянные темы для этого снимка</string>
+    <string name="snapshot_restore_pick">Выберите темы для применения из снимка</string>
+    <string name="snapshot_all_themes">Выбрать все три темы</string>
 </resources>

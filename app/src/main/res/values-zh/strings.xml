@@ -479,4 +479,10 @@
     <string name="snapshot_delete_confirm">删除这条快照？</string>
     <string name="snapshot_empty">还没有快照，保存一个留住当前外观</string>
     <string name="qs_tile_request_failed">添加控制中心磁贴失败</string>
+    <string name="material_card_standard">标准</string>
+    <string name="material_card_frosted">磨砂</string>
+    <string name="material_card_liquid">液态</string>
+    <string name="snapshot_pick_themes">选择要纳入此次快照的玻璃主题</string>
+    <string name="snapshot_restore_pick">选择要应用此快照中的哪些主题</string>
+    <string name="snapshot_all_themes">全选三套主题</string>
 </resources>

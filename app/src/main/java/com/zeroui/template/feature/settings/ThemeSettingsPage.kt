@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zeroui.template.R
 import com.zeroui.template.data.AppearanceSnapshots
+import com.zeroui.template.data.StyleArchive
 import com.zeroui.template.data.HomeBackground
 import android.widget.Toast
 import android.graphics.BitmapFactory
@@ -100,6 +101,12 @@ internal fun ThemeSettingsPage(
     var showResetConfirm by remember { mutableStateOf(false) }
     val snapshotSavedMsg = stringResource(R.string.snapshot_saved)
     var snapshots by remember { mutableStateOf(AppearanceSnapshots.all(context)) }
+    var showSnapshotSave by remember { mutableStateOf(false) }
+    var pendingSnapshotRestore by remember { mutableStateOf<AppearanceSnapshots.Snapshot?>(null) }
+    // Per-theme checkboxes for save (which themes go into the backup) and
+    // restore (which themes to apply). Current theme checked by default.
+    val themeLabels = GlassMode.entries.map { stringResource(it.labelRes) }
+    var saveSelection by remember { mutableStateOf(GlassMode.entries.map { it == controller.glassMode }) }
     var pendingSnapshotApply by remember { mutableStateOf<AppearanceSnapshots.Snapshot?>(null) }
     var pendingSnapshotDelete by remember { mutableStateOf<AppearanceSnapshots.Snapshot?>(null) }
     var showShare by remember { mutableStateOf(false) }
@@ -258,13 +265,33 @@ internal fun ThemeSettingsPage(
 
                 val material = isMaterial()
                 if (!material) {
+                    // Card material pick: an OPTIMIZATION of how cards render,
+                    // never a theme change — the shell keeps its glass mode.
                     DropdownPreference(
                         title = stringResource(R.string.advanced_material),
                         startAction = { PreferenceIcon(SettingIcons.material) },
                         summary = stringResource(R.string.advanced_material_sub),
-                        items = GlassMode.entries.map { stringResource(it.labelRes) },
-                        selectedIndex = controller.glassMode.ordinal,
-                        onSelectedIndexChange = { controller.setGlassMode(GlassMode.entries[it]) }
+                        items = listOf(
+                            stringResource(R.string.material_card_standard),
+                            stringResource(R.string.material_card_frosted),
+                            stringResource(R.string.material_card_liquid),
+                        ),
+                        selectedIndex = when (extras.bgCards) {
+                            CardMaterial.Solid -> 0
+                            CardMaterial.Blur -> 1
+                            CardMaterial.Liquid -> 2
+                        },
+                        onSelectedIndexChange = { index ->
+                            controller.setExtras(
+                                extras.copy(
+                                    bgCards = when (index) {
+                                        0 -> CardMaterial.Solid
+                                        1 -> CardMaterial.Blur
+                                        else -> CardMaterial.Liquid
+                                    },
+                                ),
+                            )
+                        }
                     )
                 }
 
@@ -530,10 +557,8 @@ internal fun ThemeSettingsPage(
                         summary = stringResource(R.string.appearance_snapshots_sub),
                         startAction = { PreferenceIcon(SettingIcons.importData) },
                         onClick = {
-                            val wallpaper = HomeBackground.file(context, controller.homeBackground)
-                            AppearanceSnapshots.save(context, controller.settings, wallpaper)
-                            snapshots = AppearanceSnapshots.all(context)
-                            Toast.makeText(context, snapshotSavedMsg, Toast.LENGTH_SHORT).show()
+                            saveSelection = GlassMode.entries.map { it == controller.glassMode }
+                            showSnapshotSave = true
                         },
                     )
                     if (snapshots.isEmpty()) {
@@ -574,6 +599,14 @@ internal fun ThemeSettingsPage(
                                         backgroundOverride = thumbBitmap,
                                     )
                                     Text(
+                                        text = AppearanceSnapshots.themes(context, snap.id)
+                                            .joinToString(" · ") { mode -> themeLabels[mode.ordinal] },
+                                        modifier = Modifier.padding(top = 2.dp),
+                                        fontSize = 10.sp,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = 1,
+                                    )
+                                    Text(
                                         text = AppearanceSnapshots.label(snap.time),
                                         modifier = Modifier
                                             .padding(top = 6.dp, bottom = 2.dp)
@@ -608,17 +641,62 @@ internal fun ThemeSettingsPage(
         },
     )
 
-    SnapshotApplyDialog(
-        show = pendingSnapshotApply != null,
-        onDismiss = { pendingSnapshotApply = null },
+    SnapshotScopeDialog(
+        title = stringResource(R.string.snapshot_save),
+        summary = stringResource(R.string.snapshot_pick_themes),
+        confirmText = stringResource(R.string.snapshot_save),
+        themeLabels = themeLabels,
+        selection = saveSelection,
+        onSelectionChange = { saveSelection = it },
+        show = showSnapshotSave,
+        onDismiss = { showSnapshotSave = false },
         onConfirm = {
-            val snap = pendingSnapshotApply
-            pendingSnapshotApply = null
-            if (snap != null) {
-                AppearanceSnapshots.load(context, snap.id)?.let { controller.restoreSnapshot(it) }
+            showSnapshotSave = false
+            val configs = GlassMode.entries.mapIndexedNotNull { index, mode ->
+                if (saveSelection[index]) {
+                    mode to StyleArchive.configFor(context, mode, controller.settings)
+                } else {
+                    null
+                }
+            }.toMap()
+            if (configs.isNotEmpty()) {
+                val wallpaper = HomeBackground.file(context, controller.homeBackground)
+                AppearanceSnapshots.save(context, configs, wallpaper)
+                snapshots = AppearanceSnapshots.all(context)
+                Toast.makeText(context, snapshotSavedMsg, Toast.LENGTH_SHORT).show()
             }
         },
     )
+    pendingSnapshotRestore?.let { snap ->
+        var restoreSelection by remember(snap.id) {
+            mutableStateOf(GlassMode.entries.map { it in AppearanceSnapshots.themes(context, snap.id) })
+        }
+        SnapshotScopeDialog(
+            title = stringResource(R.string.appearance_snapshots),
+            summary = stringResource(R.string.snapshot_restore_pick),
+            confirmText = stringResource(R.string.apply_appearance),
+            themeLabels = themeLabels,
+            selection = restoreSelection,
+            onSelectionChange = { restoreSelection = it },
+            show = true,
+            onDismiss = { pendingSnapshotRestore = null },
+            onConfirm = {
+                pendingSnapshotRestore = null
+                val configs = AppearanceSnapshots.loadConfigs(context, snap.id)
+                GlassMode.entries.forEachIndexed { index, mode ->
+                    if (restoreSelection[index]) {
+                        configs[mode]?.let { config ->
+                            StyleArchive.apply(
+                                context, mode, config,
+                                current = controller.glassMode,
+                                restore = controller::restoreSnapshot,
+                            )
+                        }
+                    }
+                }
+            },
+        )
+    }
     SnapshotDeleteDialog(
         show = pendingSnapshotDelete != null,
         onDismiss = { pendingSnapshotDelete = null },

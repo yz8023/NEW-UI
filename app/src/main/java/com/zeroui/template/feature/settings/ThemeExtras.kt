@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zeroui.template.R
 import com.zeroui.template.data.AppearanceCode
+import com.zeroui.kit.components.SwitchPreference
 import com.zeroui.kit.components.TextField
 import com.zeroui.kit.components.TextButton
 import com.zeroui.kit.components.WindowDialog
@@ -504,6 +505,63 @@ internal fun SnapshotDeleteDialog(show: Boolean, onDismiss: () -> Unit, onConfir
                 variant = ButtonVariant.Primary,
                 modifier = Modifier.weight(1f),
             )
+        }
+    }
+}
+
+/**
+ * Pick which glass themes a snapshot operation covers: any subset of the
+ * three, with an "all three" shortcut — backups and restores work per theme.
+ */
+@Composable
+internal fun SnapshotScopeDialog(
+    title: String,
+    summary: String,
+    confirmText: String,
+    themeLabels: List<String>,
+    selection: List<Boolean>,
+    onSelectionChange: (List<Boolean>) -> Unit,
+    show: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    WindowDialog(
+        show = show,
+        title = title,
+        summary = summary,
+        onDismissRequest = onDismiss,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            themeLabels.forEachIndexed { index, label ->
+                SwitchPreference(
+                    title = label,
+                    checked = selection.getOrElse(index) { false },
+                    onCheckedChange = { checked ->
+                        onSelectionChange(
+                            selection.toMutableList().also { if (index < it.size) it[index] = checked },
+                        )
+                    },
+                )
+            }
+            TextButton(
+                text = stringResource(R.string.snapshot_all_themes),
+                onClick = { onSelectionChange(themeLabels.map { true }) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextButton(
+                    text = stringResource(R.string.cancel),
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    text = confirmText,
+                    onClick = onConfirm,
+                    variant = ButtonVariant.Primary,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

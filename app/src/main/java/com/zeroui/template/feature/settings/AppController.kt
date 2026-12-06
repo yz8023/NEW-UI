@@ -13,6 +13,7 @@ import com.zeroui.kit.theme.GlassMode
 import com.zeroui.kit.theme.MotionMode
 import com.zeroui.kit.theme.UiStyle
 import com.zeroui.template.data.AppSettings
+import com.zeroui.template.data.StyleArchive
 import com.zeroui.template.data.AppearanceCode
 import com.zeroui.kit.theme.PaletteStyle
 
@@ -23,6 +24,7 @@ class AppController(
     private val backgroundSeedState: IntState,
     private val update: ((AppSettings) -> AppSettings) -> Unit,
     private val reset: () -> Unit,
+    private val context: android.content.Context? = null,
 ) {
     val settings: AppSettings get() = settingsState.value
     val backgroundSeed: Int get() = backgroundSeedState.intValue
@@ -60,7 +62,27 @@ class AppController(
     val extras: AppearanceExtras get() = settings.extras
 
     fun setThemeMode(value: ThemeMode) = update { it.copy(themeMode = value) }
-    fun setGlassMode(value: GlassMode) = update { it.copy(glassMode = value) }
+    /**
+     * Switches the glass theme with per-theme configs: the outgoing theme's
+     * full customization is archived, the incoming theme restores ITS archived
+     * config — three independent themes, no parameter bleed on switch.
+     */
+    fun setGlassMode(value: GlassMode) {
+        val currentMode = settings.glassMode
+        if (value == currentMode) return
+        val ctx = context
+        if (ctx == null) {
+            update { it.copy(glassMode = value) }
+            return
+        }
+        StyleArchive.store(ctx, currentMode, settings)
+        val stored = StyleArchive.read(ctx, value)
+        if (stored != null) {
+            update { stored.copy(glassMode = value, welcomeCompleted = it.welcomeCompleted) }
+        } else {
+            update { it.copy(glassMode = value) }
+        }
+    }
     fun setGlassIntensity(value: Int) = update { it.copy(glassIntensity = value) }
     fun setGlassBlurRadiusDp(value: Float) = update { it.copy(glassBlurRadiusDp = value) }
     fun setGlassRefractionHeightDp(value: Float) = update { it.copy(glassRefractionHeightDp = value) }

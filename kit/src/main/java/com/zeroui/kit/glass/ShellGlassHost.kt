@@ -87,7 +87,29 @@ fun ShellGlassHost(
             }
         }
         else -> {
-            Box(Modifier.fillMaxSize().background(base)) { content() }
+            // Glass off but a wallpaper present: cards can still be frosted
+            // (material pick), so record base + image into a blur layer.
+            if (page != null) {
+                val layer = rememberLayerBackdrop()
+                val backdrop = remember(layer) { BlurBackdrop(layer) }
+                Box(Modifier.fillMaxSize().background(base)) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .graphicsLayer()
+                            .blurSource(backdrop)
+                            .drawBehind {
+                                drawRect(base)
+                                drawPageBackground(page, base)
+                            },
+                    )
+                    CompositionLocalProvider(LocalCardGlass provides CardGlass(blur = backdrop)) {
+                        content()
+                    }
+                }
+            } else {
+                Box(Modifier.fillMaxSize().background(base)) { content() }
+            }
         }
     }
 }
