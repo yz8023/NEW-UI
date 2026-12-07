@@ -38,6 +38,8 @@ import com.zeroui.kit.motion.rememberSystemAnimationsOff
 import com.zeroui.kit.navigation.LocalPredictiveBackMode
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.darkColorScheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -120,19 +122,24 @@ fun ZeroTheme(
     SystemBarAppearance(dark)
     LaunchedEffect(settings.darkMode) { syncApplicationNightMode(context, settings.darkMode) }
 
-    val controller = remember(dark, settings.dynamicColor, settings.seedColor, settings.palette, material) {
+    val controller = remember(dark, settings.dynamicColor, settings.seedColor, settings.palette, settings.globalDye, material) {
         val keyed = settings.dynamicColor && settings.seedColor != 0
+        val dyed = settings.globalDye && keyed
         ThemeController(
-            colorSchemeMode = if (settings.dynamicColor || material) {
-                ColorSchemeMode.MonetSystem
-            } else {
-                ColorSchemeMode.System
+            colorSchemeMode = when {
+                // GLOBAL dye: our tinted-neutrals palette drives EVERY role
+                // (System mode uses the provided light/dark colors directly).
+                dyed -> ColorSchemeMode.System
+                settings.dynamicColor || material -> ColorSchemeMode.MonetSystem
+                else -> ColorSchemeMode.System
             },
             keyColor = when {
                 keyed -> Color(settings.seedColor)
                 material && !settings.dynamicColor -> Color(MaterialBaselineSeed)
                 else -> null
             },
+            lightColors = if (dyed) globalDyeColors(settings.seedColor, dark = false) else lightColorScheme(),
+            darkColors = if (dyed) globalDyeColors(settings.seedColor, dark = true) else darkColorScheme(),
             colorSpec = if (UseColorSpec2025) ThemeColorSpec.Spec2025 else ThemeColorSpec.Spec2021,
             paletteStyle = if (keyed) settings.palette.toMiuix() else ThemePaletteStyle.TonalSpot,
             isDark = dark,
@@ -154,9 +161,9 @@ fun ZeroTheme(
     val baseDensity = LocalDensity.current
     // sp is resolved through density too, so scaling density alone scales text with
     // everything else. fontScale stays whatever the user set in system settings.
-    val density = remember(baseDensity, settings.uiScale) {
-        Density(baseDensity.density * settings.uiScale / 100f, baseDensity.fontScale)
-    }
+    // No remember: a cached Density can lag one frame behind the slider —
+    // compute directly so UI-scale previews live at every step.
+    val density = Density(baseDensity.density * settings.uiScale / 100f, baseDensity.fontScale)
     val systemHaptics = LocalHapticFeedback.current
 
     MiuixTheme(controller = controller) {

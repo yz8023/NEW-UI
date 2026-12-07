@@ -26,6 +26,8 @@ data class AppSettings(
     val monet: Boolean = false,
     val monetKeyColor: Int = 0,
     val monetPaletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
+    /** GLOBAL dye: the picked colour tints every surface, not just accents. */
+    val monetGlobalDye: Boolean = false,
     val pureBlack: Boolean = false,
     val reduceMotion: MotionMode = MotionMode.System,
     val glassMode: GlassMode = GlassMode.Liquid,
@@ -173,6 +175,10 @@ fun AppSettings.toThemeSettings(backgroundSeed: Int): ThemeSettings = ThemeSetti
     glassBorderAlpha = glassBorderAlpha,
     glassVibrancy = glassVibrancy,
     glassChromatic = glassChromatic,
+    // THE dye slider's data path: without this mapping the theme input kept
+    // the default and the slider changed nothing at either end.
+    glassPrimaryMix = glassPrimaryMix,
+    globalDye = monetGlobalDye,
     reboundDamping = reboundDamping,
     listDensity = extras.listDensity,
     topBar = extras.topBar,

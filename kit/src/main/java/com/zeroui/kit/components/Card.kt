@@ -207,9 +207,15 @@ private fun GlassCard(
         // Over a custom wallpaper the M3 card goes lighter on its feet so the
         // shared image keeps reading through.
         val pageFade = if (com.zeroui.kit.glass.LocalPageBackground.current != null) 0.72f else 1f
+        // Material cards follow the theme dye (half strength).
+        val materialTint = lerp(
+            MaterialTheme.colorScheme.surfaceBright,
+            MaterialTheme.colorScheme.primary,
+            com.zeroui.kit.glass.LocalGlassTuning.current.primaryMix * 0.5f,
+        )
         MaterialCard(
             modifier,
-            MaterialTheme.colorScheme.surfaceBright.copy(alpha = TranslucentAlpha * alpha * pageFade),
+            materialTint.copy(alpha = TranslucentAlpha * alpha * pageFade),
             MaterialTheme.colorScheme.onSurface,
             cornerRadius,
             contentPadding,
@@ -253,7 +259,9 @@ private fun GlassCard(
         blur != null -> modifier.frostedGlass(
             backdrop = blur,
             shape = squircle,
-            tint = base.copy(alpha = BlurTintAlpha * alpha),
+            // Frosted cards take the theme dye too.
+            tint = lerp(base, MiuixTheme.colorScheme.primary, tuning.primaryMix)
+                .copy(alpha = BlurTintAlpha * alpha),
             blurRadius = tuning.scaledBlur(34f.dp).value,
         )
         // Liquid shell but frosted cards: emulate the pane over the liquid
@@ -261,7 +269,8 @@ private fun GlassCard(
         liquid != null -> modifier.liquidGlassOver(
             backdrop = liquid.sampled,
             shape = { RoundedCornerShape(cornerRadius) },
-            tint = base,
+            // Frosted emulation over a liquid shell: dye as well.
+            tint = lerp(base, MiuixTheme.colorScheme.primary, tuning.primaryMix),
             blurRadius = tuning.scaledBlur(34f.dp),
             refractionHeight = 0f.dp,
             refractionAmount = 0f.dp,

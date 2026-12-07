@@ -540,6 +540,8 @@ public final class com.zeroui.kit.theme.GlassMode extends java.lang.Enum<com.zer
   public static com.zeroui.kit.theme.GlassMode valueOf(java.lang.String);
   public static kotlin.enums.EnumEntries<com.zeroui.kit.theme.GlassMode> getEntries();
 }
+public final class com.zeroui.kit.theme.GlobalDyeKt {
+}
 public final class com.zeroui.kit.theme.ListDensity extends java.lang.Enum<com.zeroui.kit.theme.ListDensity> {
   public static final com.zeroui.kit.theme.ListDensity Standard;
   public static final com.zeroui.kit.theme.ListDensity Compact;
@@ -582,8 +584,8 @@ public final class com.zeroui.kit.theme.PureBlackKt {
 }
 public final class com.zeroui.kit.theme.ThemeSettings {
   public static final int $stable;
-  public com.zeroui.kit.theme.ThemeSettings(com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, float, float, float, float, float, boolean, boolean, float, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode);
-  public com.zeroui.kit.theme.ThemeSettings(com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, float, float, float, float, float, boolean, boolean, float, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode, int, kotlin.jvm.internal.DefaultConstructorMarker);
+  public com.zeroui.kit.theme.ThemeSettings(com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, float, float, float, float, float, boolean, boolean, float, boolean, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode);
+  public com.zeroui.kit.theme.ThemeSettings(com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, float, float, float, float, float, boolean, boolean, float, boolean, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode, int, kotlin.jvm.internal.DefaultConstructorMarker);
   public final com.zeroui.kit.theme.UiStyle getStyle();
   public final com.zeroui.kit.theme.DarkMode getDarkMode();
   public final boolean getDynamicColor();
@@ -601,6 +603,7 @@ public final class com.zeroui.kit.theme.ThemeSettings {
   public final boolean getGlassVibrancy();
   public final boolean getGlassChromatic();
   public final float getGlassPrimaryMix();
+  public final boolean getGlobalDye();
   public final int getReboundDamping();
   public final com.zeroui.kit.theme.ListDensity getListDensity();
   public final com.zeroui.kit.theme.TopBarStyle getTopBar();
@@ -629,18 +632,19 @@ public final class com.zeroui.kit.theme.ThemeSettings {
   public final boolean component16();
   public final boolean component17();
   public final float component18();
-  public final int component19();
-  public final com.zeroui.kit.theme.ListDensity component20();
-  public final com.zeroui.kit.theme.TopBarStyle component21();
-  public final boolean component22();
+  public final boolean component19();
+  public final int component20();
+  public final com.zeroui.kit.theme.ListDensity component21();
+  public final com.zeroui.kit.theme.TopBarStyle component22();
   public final boolean component23();
   public final boolean component24();
   public final boolean component25();
-  public final com.zeroui.kit.theme.DialogPosition component26();
-  public final com.zeroui.kit.components.SettingIconStyle component27();
-  public final com.zeroui.kit.navigation.PredictiveBackMode component28();
-  public final com.zeroui.kit.theme.ThemeSettings copy(com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, float, float, float, float, float, boolean, boolean, float, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode);
-  public static com.zeroui.kit.theme.ThemeSettings copy$default(com.zeroui.kit.theme.ThemeSettings, com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, float, float, float, float, float, boolean, boolean, float, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode, int, java.lang.Object);
+  public final boolean component26();
+  public final com.zeroui.kit.theme.DialogPosition component27();
+  public final com.zeroui.kit.components.SettingIconStyle component28();
+  public final com.zeroui.kit.navigation.PredictiveBackMode component29();
+  public final com.zeroui.kit.theme.ThemeSettings copy(com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, float, float, float, float, float, boolean, boolean, float, boolean, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode);
+  public static com.zeroui.kit.theme.ThemeSettings copy$default(com.zeroui.kit.theme.ThemeSettings, com.zeroui.kit.theme.UiStyle, com.zeroui.kit.theme.DarkMode, boolean, int, com.zeroui.kit.theme.PaletteStyle, boolean, com.zeroui.kit.theme.MotionMode, int, com.zeroui.kit.theme.GlassMode, int, float, float, float, float, float, boolean, boolean, float, boolean, int, com.zeroui.kit.theme.ListDensity, com.zeroui.kit.theme.TopBarStyle, boolean, boolean, boolean, boolean, com.zeroui.kit.theme.DialogPosition, com.zeroui.kit.components.SettingIconStyle, com.zeroui.kit.navigation.PredictiveBackMode, int, java.lang.Object);
   public java.lang.String toString();
   public int hashCode();
   public boolean equals(java.lang.Object);

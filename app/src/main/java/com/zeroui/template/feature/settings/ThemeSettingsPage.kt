@@ -271,6 +271,7 @@ internal fun ThemeSettingsPage(
                                 ListRow(
                                     title = stringResource(R.string.monet_key_color),
                                     summary = when {
+                                        controller.settings.monetGlobalDye -> stringResource(R.string.monet_global_dye_title)
                                         key == 0 -> stringResource(R.string.monet_key_color_wallpaper)
                                         key == KeyColorFromBackground -> stringResource(R.string.monet_key_color_background)
                                         presetIndex < 0 -> stringResource(R.string.monet_key_color_custom)
@@ -913,7 +914,8 @@ internal fun ThemeSettingsPage(
         onDismiss = { showGlobalDye = false },
         onConfirm = { argb ->
             showGlobalDye = false
-            controller.setMonetKeyColor(argb)
+            // GLOBAL dye: the picked colour seeds every surface in the scheme.
+            controller.setGlobalDyeColor(argb)
         },
     )
     CustomKeyColorDialog(

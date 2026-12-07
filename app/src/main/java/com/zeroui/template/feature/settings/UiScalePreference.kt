@@ -71,7 +71,13 @@ internal fun UiScalePreference() {
     if (showInput) {
         UiScaleInputDialog(
             initial = extras.uiScale,
-            onDismiss = { showInput = false },
+            onDismiss = {
+                showInput = false
+                // Leaving the dialog without confirming restores the value the
+                // user started with (the preview applied their typing live).
+                commit(extras.uiScale)
+            },
+            onPreview = { v -> commit(v) },
             onConfirm = { v ->
                 showInput = false
                 commit(v)
@@ -81,12 +87,22 @@ internal fun UiScalePreference() {
 }
 
 @Composable
-private fun UiScaleInputDialog(initial: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+private fun UiScaleInputDialog(
+    initial: Int,
+    onDismiss: () -> Unit,
+    onPreview: (Int) -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
     var text by remember { mutableStateOf(initial.toString()) }
     ManagedDialog(onDismiss = onDismiss, title = stringResource(R.string.ui_scale)) {
         TextField(
             value = text,
-            onValueChange = { v -> text = v.filter { it.isDigit() }.take(3) },
+            onValueChange = { v ->
+                text = v.filter { it.isDigit() }.take(3)
+                // LIVE preview: every typed digit rescales the UI behind the
+                // dialog immediately.
+                text.toIntOrNull()?.let { onPreview(it.coerceIn(UiScaleRange.first, UiScaleRange.last)) }
+            },
             label = stringResource(R.string.ui_scale_input_hint, UiScaleRange.first, UiScaleRange.last),
             useLabelAsPlaceholder = true,
             singleLine = true,

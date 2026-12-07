@@ -140,7 +140,11 @@ class AppController(
     fun setPredictiveBackMode(value: PredictiveBackMode) = edit { it.copy(predictiveBack = value) }
     fun setIconStyle(value: SettingIconStyle) = edit { it.copy(iconStyle = value) }
     fun setMonet(value: Boolean) = edit { it.copy(monet = value) }
-    fun setMonetKeyColor(value: Int) = edit { it.copy(monetKeyColor = value) }
+    /** A plain colour pick (preset/background/custom) is NOT a global dye. */
+    fun setMonetKeyColor(value: Int) = edit { it.copy(monetKeyColor = value, monetGlobalDye = false) }
+
+    /** The GLOBAL dye pick: this colour seeds every surface in the scheme. */
+    fun setGlobalDyeColor(value: Int) = edit { it.copy(monetKeyColor = value, monetGlobalDye = true) }
     fun setMonetPaletteStyle(value: PaletteStyle) = edit { it.copy(monetPaletteStyle = value) }
     fun setUiStyle(value: UiStyle) = update { it.copy(uiStyle = value) }
     fun setHomeBackground(value: String) = edit { it.copy(homeBackground = value) }
