@@ -14,8 +14,8 @@ android {
         applicationId = "com.zeroui.template"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 15
-        versionName = "2.1"
+        versionCode = 16
+        versionName = "2.2"
     }
     buildTypes {
         release {

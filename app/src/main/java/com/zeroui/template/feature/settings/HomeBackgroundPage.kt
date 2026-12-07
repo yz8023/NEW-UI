@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.zeroui.template.R
 import com.zeroui.template.data.HomeBackground
+import com.zeroui.kit.components.CircularProgressIndicator
 import com.zeroui.kit.components.SectionTitle
 import com.zeroui.kit.components.SwitchPreference
 import com.zeroui.kit.components.TextField
@@ -139,6 +140,9 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
     val history by produceState(emptyList<File>(), historyVersion) {
         value = withContext(Dispatchers.IO) { HomeBackground.history(context) }
     }
+    // Soft built-in wallpapers: which preset is being rendered right now.
+    var busyPresetId by remember { mutableStateOf<String?>(null) }
+    val softAppliedMsg = stringResource(R.string.soft_wp_applied)
     var pendingDelete by remember { mutableStateOf<File?>(null) }
 
     val importFailed = stringResource(R.string.home_bg_import_failed)
@@ -585,6 +589,25 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
             HistoryCard(
                 history = history,
                 current = current,
+                busyPresetId = busyPresetId,
+                onApplyPreset = { preset ->
+                    if (busyPresetId == null) {
+                        busyPresetId = preset.id
+                        scope.launch {
+                            val imported = withContext(Dispatchers.IO) {
+                                SoftWallpaper.apply(context, preset, keep = current)
+                            }
+                            busyPresetId = null
+                            if (imported != null) {
+                                controller.setHomeBackground(imported)
+                                historyVersion++
+                                toast(softAppliedMsg)
+                            } else {
+                                toast(importFailed)
+                            }
+                        }
+                    }
+                },
                 onApply = { file ->
                     if (file.name != current) {
                         // Apply at the card's own strip position: no touch, no
@@ -654,6 +677,8 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
 private fun HistoryCard(
     history: List<File>,
     current: String,
+    busyPresetId: String?,
+    onApplyPreset: (SoftWallpaper.Preset) -> Unit,
     onApply: (File) -> Unit,
     onDelete: (File) -> Unit,
 ) {
@@ -684,7 +709,63 @@ private fun HistoryCard(
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
 
-                Spacer(Modifier.height(14.dp))
+                // Built-in soft wallpapers: rendered on device, no network.
+                // Light base + pastel halos for calm home pages.
+                Spacer(Modifier.height(12.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    itemsIndexed(SoftWallpaper.presets, key = { _, it -> it.id }) { _, preset ->
+                        val thumb by produceState<ImageBitmap?>(null, preset.id) {
+                            value = withContext(Dispatchers.IO) {
+                                SoftWallpaper.thumb(preset).asImageBitmap()
+                            }
+                        }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.width(104.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 96.dp, height = 200.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .combinedClickable(onClick = { onApplyPreset(preset) }),
+                            ) {
+                                val image = thumb
+                                if (image != null) {
+                                    Image(
+                                        bitmap = image,
+                                        contentDescription = preset.id,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    Box(
+                                        Modifier.fillMaxSize()
+                                            .background(MiuixTheme.colorScheme.surfaceContainerHigh),
+                                    )
+                                }
+                                if (busyPresetId == preset.id) {
+                                    Box(
+                                        Modifier.fillMaxSize()
+                                            .background(Color.Black.copy(alpha = 0.25f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        CircularProgressIndicator()
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Text(
+                                text = stringResource(preset.labelRes),
+                                fontSize = 10.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+
+                Spacer(Modifier.height(8.dp))
                 HorizontalDivider(thickness = 0.5.dp, color = MiuixTheme.colorScheme.dividerLine)
                 Spacer(Modifier.height(14.dp))
 
