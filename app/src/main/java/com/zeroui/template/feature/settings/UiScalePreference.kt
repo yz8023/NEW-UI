@@ -52,7 +52,13 @@ internal fun UiScalePreference() {
         bottomAction = {
             Slider(
                 value = draft,
-                onValueChange = { draft = it },
+                // Live preview: every step applies immediately so the UI
+                // rescales WHILE the user drags, not only on release.
+                onValueChange = { v ->
+                    draft = v
+                    val pct = v.roundToInt()
+                    if (pct != extras.uiScale) commit(pct)
+                },
                 valueRange = UiScaleRange.first.toFloat()..UiScaleRange.last.toFloat(),
                 onValueChangeFinished = { commit(draft.roundToInt()) },
                 keyPoints = UiScaleKeyPoints.map { it.toFloat() },

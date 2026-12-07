@@ -498,4 +498,8 @@
     <string name="snapshot_export_done">外观包已导出</string>
     <string name="snapshot_export_failed">导出失败</string>
     <string name="snapshot_export_pick_dir">请先选择导出目录</string>
+    <string name="snapshot_import_done">已导入 %1$d 个外观快照</string>
+    <string name="snapshot_import_failed">不是外观包或已损坏</string>
+    <string name="monet_global_dye_title">全局染色</string>
+    <string name="monet_global_dye_summary">所选颜色将应用于整套界面,包括卡片、弹窗与气泡</string>
 </resources>

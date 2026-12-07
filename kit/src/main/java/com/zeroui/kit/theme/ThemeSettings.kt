@@ -105,6 +105,8 @@ data class ThemeSettings(
     val glassBorderAlpha: Float = 1f,
     val glassVibrancy: Boolean = true,
     val glassChromatic: Boolean = true,
+    /** Micro-dye of the theme colour into glass surfaces (0..0.5). */
+    val glassPrimaryMix: Float = 0.12f,
     val reboundDamping: Int = 50,
     val listDensity: ListDensity = ListDensity.Standard,
     val topBar: TopBarStyle = TopBarStyle.Large,

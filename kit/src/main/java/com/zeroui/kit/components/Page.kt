@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.zeroui.kit.R
 import com.zeroui.kit.glass.LocalCardGlass
 import com.zeroui.kit.glass.BlurredTopBar
+import com.zeroui.kit.glass.LocalGlassTuning
 import com.zeroui.kit.glass.liquidGlass
 import com.zeroui.kit.glass.rememberTopBarBackdrop
 import com.zeroui.kit.glass.topBarBlurSource
@@ -84,7 +86,11 @@ fun ZeroPageFrame(
                             // Lens effects only support corner-based shapes;
                             // RectangleShape crashes at draw time.
                             shape = { RoundedCornerShape(0.dp) },
-                            tint = MiuixTheme.colorScheme.surface,
+                            tint = lerp(
+                                MiuixTheme.colorScheme.surface,
+                                MiuixTheme.colorScheme.primary,
+                                LocalGlassTuning.current.primaryMix * 0.75f,
+                            ),
                             tintAlpha = 0.34f,
                             blurRadius = 10.dp,
                             refractionHeight = 6.dp,

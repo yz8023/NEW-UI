@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -603,10 +604,14 @@ private fun Modifier.dialogGlass(cornerRadius: Dp): Modifier {
         return background(MiuixTheme.colorScheme.surface.copy(alpha = 0.92f), RoundedCornerShape(cornerRadius))
     }
     val tuning = LocalGlassTuning.current
+    val scheme = MiuixTheme.colorScheme
     return liquidGlassOver(
         backdrop = liquid.sampled,
         shape = { RoundedCornerShape(cornerRadius) },
-        tint = MiuixTheme.colorScheme.surface,
+        // Dye dialogs/bubbles with the theme colour: lerp toward primary by
+        // the user's mix so they follow the global dye, not just the neutral
+        // surface.
+        tint = lerp(scheme.surface, scheme.primary, tuning.primaryMix),
         blurRadius = tuning.blurRadius,
         refractionHeight = tuning.refractionHeightDp.dp,
         refractionAmount = tuning.refractionAmountDp.dp,
@@ -627,10 +632,12 @@ private fun Modifier.dialogGlassSheet(): Modifier {
         return background(MiuixTheme.colorScheme.surface.copy(alpha = 0.96f), shape)
     }
     val tuning = LocalGlassTuning.current
+    val scheme = MiuixTheme.colorScheme
     return liquidGlassOver(
         backdrop = liquid.sampled,
         shape = { shape },
-        tint = MiuixTheme.colorScheme.surface,
+        // Same theme dye as the dialog pane above.
+        tint = lerp(scheme.surface, scheme.primary, tuning.primaryMix),
         blurRadius = tuning.blurRadius,
         refractionHeight = tuning.refractionHeightDp.dp,
         refractionAmount = tuning.refractionAmountDp.dp,

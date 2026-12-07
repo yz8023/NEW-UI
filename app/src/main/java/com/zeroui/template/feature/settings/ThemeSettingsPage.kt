@@ -36,7 +36,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -48,6 +55,8 @@ import com.zeroui.template.data.AppearanceSnapshots
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -132,8 +141,13 @@ internal fun ThemeSettingsPage(
     var showApply by remember { mutableStateOf(false) }
     var shareCode by remember { mutableStateOf("") }
     var showExportDialog by remember { mutableStateOf(false) }
+    var showGlobalDye by remember { mutableStateOf(false) }
+    val globalDyeTitle = stringResource(R.string.monet_global_dye_title)
+    val globalDyeSummary = stringResource(R.string.monet_global_dye_summary)
     val extras = controller.extras
     val scope = rememberCoroutineScope()
+    val importDoneFmt = stringResource(R.string.snapshot_import_done)
+    val importFailedMsg = stringResource(R.string.snapshot_import_failed)
     val exportDoneMsg = stringResource(R.string.snapshot_export_done)
     val exportFailedMsg = stringResource(R.string.snapshot_export_failed)
     val exportPickDirMsg = stringResource(R.string.snapshot_export_pick_dir)
@@ -150,6 +164,27 @@ internal fun ThemeSettingsPage(
             )
         }
         controller.setSnapshotExportDir(uri.toString())
+    }
+    // Import an appearance pack (zip) from any app built on this template.
+    val importZipLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val count = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        AppearanceSnapshots.importZip(context, input.readBytes())
+                    } ?: 0
+                }.getOrDefault(0)
+            }
+            snapshots = AppearanceSnapshots.all(context)
+            Toast.makeText(
+                context,
+                if (count > 0) importDoneFmt.format(count) else importFailedMsg,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
     }
     val exportManualLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip"),
@@ -248,6 +283,9 @@ internal fun ThemeSettingsPage(
                                     selected = key,
                                     backgroundSeed = controller.backgroundSeed,
                                     onWallpaper = { controller.setMonetKeyColor(0) },
+                                    // Long press the wallpaper swatch: pick a
+                                    // colour that dyes the WHOLE interface.
+                                    onWallpaperLongClick = { showGlobalDye = true },
                                     onBackground = { controller.setMonetKeyColor(KeyColorFromBackground) },
                                     onPreset = { controller.setMonetKeyColor(it) },
 
@@ -612,6 +650,9 @@ internal fun ThemeSettingsPage(
                     title = stringResource(R.string.share_appearance),
                     startAction = { PreferenceIcon(SettingIcons.share) },
                     summary = stringResource(R.string.share_appearance_sub),
+                    // Long press: pack ALL snapshots with their backgrounds
+                    // into a zip archive and export it to files.
+                    modifier = Modifier.longPressThen { showExportDialog = true },
                     onClick = {
                         shareCode = AppearanceCode.export(controller.settings)
                         showShare = true
@@ -621,6 +662,11 @@ internal fun ThemeSettingsPage(
                     title = stringResource(R.string.apply_appearance),
                     startAction = { PreferenceIcon(SettingIcons.importData) },
                     summary = stringResource(R.string.apply_appearance_sub),
+                    // Long press: import an appearance pack (zip) from files —
+                    // works across any app built on this template.
+                    modifier = Modifier.longPressThen {
+                        importZipLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                    },
                     onClick = { showApply = true }
                 )
                 ArrowPreference(
@@ -860,6 +906,17 @@ internal fun ThemeSettingsPage(
 
     val key = controller.monetKeyColor
     CustomKeyColorDialog(
+        show = showGlobalDye,
+        title = globalDyeTitle,
+        summary = globalDyeSummary,
+        initial = if (key != 0 && key != KeyColorFromBackground) key else DefaultCustomKeyColor,
+        onDismiss = { showGlobalDye = false },
+        onConfirm = { argb ->
+            showGlobalDye = false
+            controller.setMonetKeyColor(argb)
+        },
+    )
+    CustomKeyColorDialog(
         show = showCustomColor,
         initial = if (key != 0 && key != KeyColorFromBackground && MonetKeyColors.none { it.argb == key }) key
         else DefaultCustomKeyColor,
@@ -1071,4 +1128,48 @@ private fun PreviewTab(sizeDp: Int, color: androidx.compose.ui.graphics.Color) {
             .clip(RoundedCornerShape(3.dp))
             .background(color)
     )
+}
+
+/**
+ * Long-press detector that runs on the Initial pass WITHOUT consuming
+ * gestures: taps and scrolls pass through to the row underneath untouched.
+ * A completed long press fires [action] and then swallows the rest of the
+ * gesture so the row's own click does not also fire.
+ */
+@Composable
+private fun Modifier.longPressThen(action: () -> Unit): Modifier = composed {
+    val scope = rememberCoroutineScope()
+    var pending by remember { mutableStateOf<Job?>(null) }
+    var fired by remember { mutableStateOf(false) }
+    Modifier.pointerInput(action) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            fired = false
+            pending = scope.launch {
+                delay(viewConfiguration.longPressTimeoutMillis)
+                action()
+                fired = true
+                down.consume()
+            }
+            try {
+                while (true) {
+                    val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull() ?: break
+                    if (!change.pressed) break
+                    val job = pending
+                    if (job?.isActive == true) {
+                        // Movement cancels the pending long press; the gesture
+                        // stays free for scrolling and the row's own handling.
+                        if (change.positionChange() != Offset.Zero) job.cancel()
+                    } else if (fired) {
+                        // Long press fired: swallow the rest so the click below
+                        // does not also trigger.
+                        change.consume()
+                    }
+                }
+            } finally {
+                pending?.cancel()
+            }
+        }
+    }
 }

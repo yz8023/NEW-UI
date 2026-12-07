@@ -12,6 +12,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import org.json.JSONObject
 
@@ -213,6 +214,39 @@ object AppearanceSnapshots {
             file.writeBytes(bytes)
             file.absolutePath
         }.getOrNull()
+    }
+
+    /**
+     * Imports a zip pack produced by [zip] (or by any app built on this
+     * template — the format is generic): per snapshot a config json, its
+     * thumbnail and its background images. Returns the number of imported
+     * snapshot configs; the MAX cap applies after import.
+     */
+    fun importZip(context: Context, bytes: ByteArray): Int {
+        val target = dir(context)
+        var imported = 0
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (!entry.isDirectory) {
+                    // Entries are "snapXXX/snapXXX.json" style; take the base
+                    // name so packs from other template-based apps import 1:1.
+                    val name = entry.name.substringAfterLast('/')
+                    if (name.startsWith("snap") && name.contains('.')) {
+                        runCatching {
+                            File(target, name).outputStream().use { zip.copyTo(it) }
+                            if (name.endsWith(".json")) imported++
+                        }
+                    }
+                }
+                zip.closeEntry()
+            }
+        }
+        if (imported > 0) {
+            // Same cap as saving: keep the newest snapshots only.
+            all(context).drop(MAX).forEach { delete(context, it.id) }
+        }
+        return imported
     }
 
     /** Default archive file name, e.g. NEW-UI-appearance-1206-1533.zip. */

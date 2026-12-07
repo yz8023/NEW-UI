@@ -190,6 +190,9 @@ fun ZeroTheme(
                         borderAlpha = settings.glassBorderAlpha,
                         vibrancy = settings.glassVibrancy,
                         chromaticAberration = settings.glassChromatic,
+                        // The theme-dye mix MUST reach the tuning, otherwise
+                        // the glass strength slider does nothing at either end.
+                        primaryMix = settings.glassPrimaryMix,
                     ).clamped(),
                     LocalMotionDamping provides settings.reboundDamping / 100f,
                     LocalListDensity provides settings.listDensity,

@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -71,10 +72,13 @@ internal fun CustomKeyColorDialog(
     initial: Int,
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit,
+    title: String = stringResource(R.string.monet_custom_color_title),
+    summary: String? = null,
 ) {
     WindowDialog(
         show = show,
-        title = stringResource(R.string.monet_custom_color_title),
+        title = title,
+        summary = summary,
         onDismissRequest = onDismiss,
     ) {
         var draft by remember(initial) { mutableStateOf(Color(initial)) }
@@ -117,6 +121,7 @@ internal fun KeyColorRow(
     selected: Int,
     backgroundSeed: Int,
     onWallpaper: () -> Unit,
+    onWallpaperLongClick: (() -> Unit)? = null,
     onBackground: () -> Unit,
     onPreset: (Int) -> Unit,
     onCustom: () -> Unit,
@@ -156,6 +161,7 @@ internal fun KeyColorRow(
                 label = stringResource(R.string.monet_key_color_wallpaper),
                 icon = MiuixIcons.Background,
                 onClick = onWallpaper,
+                onLongClick = onWallpaperLongClick,
             )
         }
         if (showBackground) {
@@ -192,6 +198,7 @@ private fun KeySwatch(
     label: String,
     onClick: () -> Unit,
     icon: ImageVector? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val ring = MiuixTheme.colorScheme.primary
     Box(
@@ -199,7 +206,18 @@ private fun KeySwatch(
             .size(40.dp)
             .clip(CircleShape)
             .then(if (selected) Modifier.border(2.dp, ring, CircleShape) else Modifier)
-            .clickable(onClickLabel = label, role = Role.RadioButton, onClick = onClick)
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(
+                        onClickLabel = label,
+                        role = Role.RadioButton,
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                    )
+                } else {
+                    Modifier.clickable(onClickLabel = label, role = Role.RadioButton, onClick = onClick)
+                }
+            )
             .semantics { contentDescription = label }
             .padding(5.dp),
         contentAlignment = Alignment.Center,

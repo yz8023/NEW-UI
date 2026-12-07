@@ -499,4 +499,8 @@
     <string name="snapshot_export_done">Appearance pack exported</string>
     <string name="snapshot_export_failed">Export failed</string>
     <string name="snapshot_export_pick_dir">Pick an export folder first</string>
+    <string name="snapshot_import_done">Imported %1$d appearance snapshots</string>
+    <string name="snapshot_import_failed">Not an appearance pack (or unreadable)</string>
+    <string name="monet_global_dye_title">Global dye colour</string>
+    <string name="monet_global_dye_summary">The picked colour seeds the whole interface — cards, dialogs and bubbles included</string>
 </resources>
