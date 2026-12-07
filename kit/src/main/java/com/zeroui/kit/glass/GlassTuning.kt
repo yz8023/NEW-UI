@@ -33,7 +33,7 @@ data class GlassTuning(
         borderAlpha = clampedOrDefault(borderAlpha, 0f, 1f, Default.borderAlpha),
         vibrancy = vibrancy,
         chromaticAberration = chromaticAberration,
-        primaryMix = clampedOrDefault(primaryMix, 0f, 0.5f, Default.primaryMix),
+        primaryMix = clampedOrDefault(primaryMix, 0f, 1f, Default.primaryMix),
     )
 
     companion object {

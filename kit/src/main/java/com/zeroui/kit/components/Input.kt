@@ -37,7 +37,6 @@ import androidx.compose.material3.Slider as MaterialSlider
 import androidx.compose.material3.Switch as MaterialSwitch
 import androidx.compose.material3.Text as MaterialText
 import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
-import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
 import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
 
@@ -304,7 +303,9 @@ fun Slider(
             onValueChangeFinished = onValueChangeFinished,
         )
     } else {
-        MiuixSlider(
+        // LiveScaleSlider: miuix Slider with per-event re-anchoring so drags
+        // survive live density changes (UI-scale preview) with zero drift.
+        LiveScaleSlider(
             value = value,
             onValueChange = onValueChange,
             modifier = modifier,

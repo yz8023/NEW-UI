@@ -124,6 +124,11 @@ public final class com.zeroui.kit.components.InputKt {
   public static final void TextField-lotaTJQ(androidx.compose.ui.text.input.TextFieldValue, kotlin.jvm.functions.Function1<? super androidx.compose.ui.text.input.TextFieldValue, kotlin.Unit>, androidx.compose.ui.Modifier, long, float, java.lang.String, boolean, boolean, boolean, androidx.compose.ui.text.TextStyle, androidx.compose.foundation.text.KeyboardOptions, androidx.compose.foundation.text.KeyboardActions, kotlin.jvm.functions.Function2<? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, kotlin.jvm.functions.Function2<? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, boolean, int, int, androidx.compose.ui.text.input.VisualTransformation, kotlin.jvm.functions.Function1<? super androidx.compose.ui.text.TextLayoutResult, kotlin.Unit>, androidx.compose.foundation.interaction.MutableInteractionSource, androidx.compose.ui.graphics.Brush, androidx.compose.runtime.Composer, int, int, int, int);
   public static final void Slider(float, kotlin.jvm.functions.Function1<? super java.lang.Float, kotlin.Unit>, androidx.compose.ui.Modifier, boolean, kotlin.ranges.ClosedFloatingPointRange<java.lang.Float>, kotlin.jvm.functions.Function0<kotlin.Unit>, java.util.List<java.lang.Float>, androidx.compose.runtime.Composer, int, int);
 }
+public final class com.zeroui.kit.components.LiveScaleSliderKt {
+  public static final void LiveScaleSlider-9UqVb8Q(float, kotlin.jvm.functions.Function1<? super java.lang.Float, kotlin.Unit>, androidx.compose.ui.Modifier, boolean, kotlin.ranges.ClosedFloatingPointRange<java.lang.Float>, int, kotlin.jvm.functions.Function0<kotlin.Unit>, boolean, float, com.zeroui.kit.components.SliderColors, com.zeroui.kit.components.SliderDefaults$SliderHapticEffect, boolean, java.util.List<java.lang.Float>, float, androidx.compose.runtime.Composer, int, int, int);
+  public static final void LiveVerticalSlider-fs30GE4(float, kotlin.jvm.functions.Function1<? super java.lang.Float, kotlin.Unit>, androidx.compose.ui.Modifier, boolean, kotlin.ranges.ClosedFloatingPointRange<java.lang.Float>, int, kotlin.jvm.functions.Function0<kotlin.Unit>, boolean, float, com.zeroui.kit.components.SliderColors, boolean, com.zeroui.kit.components.SliderDefaults$SliderHapticEffect, boolean, java.util.List<java.lang.Float>, float, androidx.compose.runtime.Composer, int, int, int);
+  public static final void LiveRangeSlider-xKBSf-U(kotlin.ranges.ClosedFloatingPointRange<java.lang.Float>, kotlin.jvm.functions.Function1<? super kotlin.ranges.ClosedFloatingPointRange<java.lang.Float>, kotlin.Unit>, androidx.compose.ui.Modifier, boolean, kotlin.ranges.ClosedFloatingPointRange<java.lang.Float>, int, kotlin.jvm.functions.Function0<kotlin.Unit>, float, com.zeroui.kit.components.SliderColors, com.zeroui.kit.components.SliderDefaults$SliderHapticEffect, boolean, java.util.List<java.lang.Float>, float, androidx.compose.runtime.Composer, int, int, int);
+}
 public final class com.zeroui.kit.components.MiscKt {
   public static final void SectionTitle(java.lang.String, androidx.compose.ui.Modifier, androidx.compose.foundation.layout.PaddingValues, androidx.compose.runtime.Composer, int, int);
   public static final void TabRow(java.util.List<java.lang.String>, int, kotlin.jvm.functions.Function1<? super java.lang.Integer, kotlin.Unit>, androidx.compose.ui.Modifier, androidx.compose.runtime.Composer, int, int);
@@ -291,6 +296,31 @@ public final class com.zeroui.kit.components.SlicePosition extends java.lang.Enu
 public final class com.zeroui.kit.components.SlicePosition$Companion {
   public final com.zeroui.kit.components.SlicePosition of(int, int);
   public com.zeroui.kit.components.SlicePosition$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class com.zeroui.kit.components.SliderColors {
+  public static final int $stable;
+  public final com.zeroui.kit.components.SliderColors copy-FD3wquc(long, long, long, long, long, long, long, long);
+  public static com.zeroui.kit.components.SliderColors copy-FD3wquc$default(com.zeroui.kit.components.SliderColors, long, long, long, long, long, long, long, long, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+  public com.zeroui.kit.components.SliderColors(long, long, long, long, long, long, long, long, kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class com.zeroui.kit.components.SliderDefaults {
+  public static final com.zeroui.kit.components.SliderDefaults INSTANCE;
+  public static final int $stable;
+  public final float getMinHeight-D9Ej5fM();
+  public final float getKeyPointRadius-D9Ej5fM();
+  public final com.zeroui.kit.components.SliderDefaults$SliderHapticEffect getDefaultHapticEffect();
+  public final com.zeroui.kit.components.SliderColors sliderColors-oq7We08(long, long, long, long, long, long, long, long, androidx.compose.runtime.Composer, int, int);
+}
+public final class com.zeroui.kit.components.SliderDefaults$SliderHapticEffect extends java.lang.Enum<com.zeroui.kit.components.SliderDefaults$SliderHapticEffect> {
+  public static final com.zeroui.kit.components.SliderDefaults$SliderHapticEffect None;
+  public static final com.zeroui.kit.components.SliderDefaults$SliderHapticEffect Edge;
+  public static final com.zeroui.kit.components.SliderDefaults$SliderHapticEffect Step;
+  public static com.zeroui.kit.components.SliderDefaults$SliderHapticEffect[] values();
+  public static com.zeroui.kit.components.SliderDefaults$SliderHapticEffect valueOf(java.lang.String);
+  public static kotlin.enums.EnumEntries<com.zeroui.kit.components.SliderDefaults$SliderHapticEffect> getEntries();
 }
 public final class com.zeroui.kit.components.TextKt {
   public static final void Text-gdXNr2s(java.lang.String, androidx.compose.ui.Modifier, long, androidx.compose.ui.text.TextStyle, long, androidx.compose.ui.text.font.FontWeight, androidx.compose.ui.text.style.TextAlign, long, int, boolean, int, int, androidx.compose.runtime.Composer, int, int, int);

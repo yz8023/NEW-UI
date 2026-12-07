@@ -900,7 +900,7 @@ fun GlassIntensityPage(pad: PaddingValues) {
                 title = stringResource(R.string.glass_param_primary_mix),
                 summary = stringResource(R.string.glass_param_primary_mix_sub),
                 value = controller.glassPrimaryMix,
-                valueRange = 0f..0.5f,
+                valueRange = 0f..1f,
                 format = { "${(100 * it).toInt()}%" },
                 icon = SettingIcons.monet,
                 onValueChange = { controller.setGlassPrimaryMix(it) },

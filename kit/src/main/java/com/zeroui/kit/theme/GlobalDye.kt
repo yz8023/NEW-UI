@@ -18,11 +18,11 @@ import top.yukonga.miuix.kmp.theme.Colors
 internal fun globalDyeColors(seed: Int, dark: Boolean): Colors {
     val hct = Hct.fromInt(seed)
     val hue = hct.hue
-    // Surfaces keep the hue with enough chroma to read as dyed (36) while
-    // variants stay a notch quieter (24). The primary palette keeps the seed
-    // colour's own vividness.
-    val neutral = TonalPalette.fromHueAndChroma(hue, 36.0)
-    val neutralVariant = TonalPalette.fromHueAndChroma(hue, 24.0)
+    // Surfaces keep the hue with a gentle, clearly visible chroma (18) and
+    // variants a notch quieter (12) — dyed but not oversaturated. The primary
+    // palette keeps the seed colour's own vividness.
+    val neutral = TonalPalette.fromHueAndChroma(hue, 18.0)
+    val neutralVariant = TonalPalette.fromHueAndChroma(hue, 12.0)
     val primaryPalette = TonalPalette.fromHueAndChroma(hue, hct.chroma.coerceAtLeast(48.0))
     val secondaryPalette = TonalPalette.fromHueAndChroma(hue, 16.0)
     val tertiaryPalette = TonalPalette.fromHueAndChroma((hue + 60.0) % 360.0, 24.0)
