@@ -499,6 +499,10 @@
     <string name="snapshot_export_done">Appearance pack exported</string>
     <string name="snapshot_export_failed">Export failed</string>
     <string name="snapshot_export_pick_dir">Pick an export folder first</string>
+    <string name="snapshot_export_select">Select sets to export</string>
+    <string name="snapshot_export_select_sub">Any subset — one, several or all. Each selected snapshot ships with its own backgrounds.</string>
+    <string name="snapshot_select_all">Select all</string>
+    <string name="snapshot_select_none">Clear selection</string>
     <string name="snapshot_import_done">Imported %1$d appearance snapshots</string>
     <string name="snapshot_import_failed">Not an appearance pack (or unreadable)</string>
     <string name="monet_global_dye_title">Global dye colour</string>

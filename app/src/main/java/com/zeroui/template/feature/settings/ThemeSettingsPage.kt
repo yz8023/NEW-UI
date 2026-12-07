@@ -140,7 +140,10 @@ internal fun ThemeSettingsPage(
     var showShare by remember { mutableStateOf(false) }
     var showApply by remember { mutableStateOf(false) }
     var shareCode by remember { mutableStateOf("") }
+    var showExportSelect by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
+    // null = the whole library; otherwise exactly the picked snapshot ids.
+    var pendingExportIds by remember { mutableStateOf<List<String>?>(null) }
     var showGlobalDye by remember { mutableStateOf(false) }
     val globalDyeTitle = stringResource(R.string.monet_global_dye_title)
     val globalDyeSummary = stringResource(R.string.monet_global_dye_summary)
@@ -194,12 +197,13 @@ internal fun ThemeSettingsPage(
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
                     context.contentResolver.openOutputStream(uri)?.use { out ->
-                        out.write(AppearanceSnapshots.zip(context, null))
+                        out.write(AppearanceSnapshots.zip(context, pendingExportIds))
                     } ?: false
                     true
                 }.getOrDefault(false)
             }
             Toast.makeText(context, if (ok) exportDoneMsg else exportFailedMsg, Toast.LENGTH_SHORT).show()
+            pendingExportIds = null
         }
     }
     fun exportToDefault() {
@@ -212,13 +216,14 @@ internal fun ThemeSettingsPage(
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val bytes = AppearanceSnapshots.zip(context, null)
+                    val bytes = AppearanceSnapshots.zip(context, pendingExportIds)
                     AppearanceSnapshots.exportToConfigured(
                         context, dir, AppearanceSnapshots.exportFileName(), bytes,
                     )
                 }.getOrNull()
             }
             Toast.makeText(context, if (result != null) exportDoneMsg else exportFailedMsg, Toast.LENGTH_SHORT).show()
+            pendingExportIds = null
         }
     }
 
@@ -651,9 +656,9 @@ internal fun ThemeSettingsPage(
                     title = stringResource(R.string.share_appearance),
                     startAction = { PreferenceIcon(SettingIcons.share) },
                     summary = stringResource(R.string.share_appearance_sub),
-                    // Long press: pack ALL snapshots with their backgrounds
-                    // into a zip archive and export it to files.
-                    modifier = Modifier.longPressThen { showExportDialog = true },
+                    // Long press: pick the snapshots to pack (any subset —
+                    // one, several or all) with their backgrounds into a zip.
+                    modifier = Modifier.longPressThen { showExportSelect = true },
                     onClick = {
                         shareCode = AppearanceCode.export(controller.settings)
                         showShare = true
@@ -852,12 +857,40 @@ internal fun ThemeSettingsPage(
             },
         )
     }
+    val exportRows = remember(showExportSelect, snapshots) {
+        if (!showExportSelect) {
+            emptyList()
+        } else {
+            snapshots.map { snap ->
+                SnapshotExportRow(
+                    snap.id,
+                    AppearanceSnapshots.label(snap.time) + " · " +
+                        AppearanceSnapshots.themes(context, snap.id)
+                            .joinToString(" · ") { slotLabels[it] ?: frostedLabel },
+                )
+            }
+        }
+    }
+    SnapshotSelectExportDialog(
+        show = showExportSelect,
+        rows = exportRows,
+        onDismiss = { showExportSelect = false },
+        onConfirm = { ids ->
+            showExportSelect = false
+            pendingExportIds = ids
+            showExportDialog = true
+        },
+    )
     SnapshotExportDialog(
         show = showExportDialog,
-        onDismiss = { showExportDialog = false },
+        onDismiss = {
+            showExportDialog = false
+            pendingExportIds = null
+        },
         onDefault = {
             showExportDialog = false
             exportToDefault()
+            pendingExportIds = null
         },
         onManual = {
             showExportDialog = false

@@ -572,6 +572,12 @@ public final class com.zeroui.kit.theme.GlassMode extends java.lang.Enum<com.zer
 }
 public final class com.zeroui.kit.theme.GlobalDyeKt {
 }
+public final class com.zeroui.kit.theme.KitVersion {
+  public static final com.zeroui.kit.theme.KitVersion INSTANCE;
+  public static final java.lang.String VERSION;
+  public static final int MIN_HOST_CONTRACT;
+  public static final int $stable;
+}
 public final class com.zeroui.kit.theme.ListDensity extends java.lang.Enum<com.zeroui.kit.theme.ListDensity> {
   public static final com.zeroui.kit.theme.ListDensity Standard;
   public static final com.zeroui.kit.theme.ListDensity Compact;

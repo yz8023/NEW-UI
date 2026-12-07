@@ -498,6 +498,10 @@
     <string name="snapshot_export_done">Пакет оформления экспортирован</string>
     <string name="snapshot_export_failed">Не удалось экспортировать</string>
     <string name="snapshot_export_pick_dir">Сначала выберите папку экспорта</string>
+    <string name="snapshot_export_select">Выберите наборы для экспорта</string>
+    <string name="snapshot_export_select_sub">Любая комбинация — один, несколько или все. В архив войдут выбранные снимки вместе с обоями.</string>
+    <string name="snapshot_select_all">Выбрать все</string>
+    <string name="snapshot_select_none">Снять выбор</string>
     <string name="snapshot_import_done">Импортировано снимков: %1$d</string>
     <string name="snapshot_import_failed">Не пакет оформления или повреждён</string>
     <string name="monet_global_dye_title">Глобальная окраска</string>

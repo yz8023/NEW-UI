@@ -584,6 +584,69 @@ internal fun SnapshotScopeDialog(
     }
 }
 
+/** One selectable row in the export picker: snapshot id + display title. */
+internal data class SnapshotExportRow(val id: String, val title: String)
+
+/**
+ * Long-press export, step one: pick WHICH appearance snapshots go into the
+ * archive — any subset, a single one, several or all of them.
+ */
+@Composable
+internal fun SnapshotSelectExportDialog(
+    show: Boolean,
+    rows: List<SnapshotExportRow>,
+    onDismiss: () -> Unit,
+    onConfirm: (List<String>) -> Unit,
+) {
+    var selection by remember(show, rows) { mutableStateOf(rows.map { true }) }
+    val allOn = selection.all { it }
+    WindowDialog(
+        show = show,
+        title = stringResource(R.string.snapshot_export_select),
+        summary = stringResource(R.string.snapshot_export_select_sub),
+        onDismissRequest = onDismiss,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            rows.forEachIndexed { index, row ->
+                SwitchPreference(
+                    title = row.title,
+                    checked = selection.getOrElse(index) { false },
+                    onCheckedChange = { checked ->
+                        selection = selection.toMutableList()
+                            .also { if (index < it.size) it[index] = checked }
+                    },
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        TextButton(
+            text = stringResource(if (allOn) R.string.snapshot_select_none else R.string.snapshot_select_all),
+            onClick = { selection = rows.map { !allOn } },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(4.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextButton(
+                text = stringResource(R.string.cancel),
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                text = stringResource(R.string.ok),
+                onClick = {
+                    val ids = rows.mapIndexed { index, row -> index to row.id }
+                        .filter { selection.getOrElse(it.first) { false } }
+                        .map { it.second }
+                    onConfirm(ids)
+                },
+                enabled = selection.any { it },
+                variant = ButtonVariant.Primary,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
 /**
  * Choose where an appearance zip archive goes: the configured default folder
  * or a manual location picked per export.
