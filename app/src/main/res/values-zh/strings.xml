@@ -489,4 +489,31 @@
     <string name="snapshot_delete_confirm">删除这条快照？</string>
     <string name="snapshot_empty">还没有快照，保存一个留住当前外观</string>
     <string name="qs_tile_request_failed">添加控制中心磁贴失败</string>
+
+    <!-- 恢复的键:工作区回退把它们从仓库丢掉了,已发布版本仍带这些文案。 -->
+    <string name="material_card_standard">纯色卡片</string>
+    <string name="material_card_frosted">磨砂卡片</string>
+    <string name="material_card_liquid">液态玻璃卡片</string>
+    <string name="monet_global_dye_title">全局染色</string>
+    <string name="monet_global_dye_summary">所选颜色对整套界面生效,不止强调色</string>
+    <string name="qs_tile_added">磁贴已添加到控制中心</string>
+    <string name="qs_tile_already_added">磁贴已在控制中心</string>
+    <string name="snapshot_all_themes">全选三套主题</string>
+    <string name="snapshot_export">导出外观包</string>
+    <string name="snapshot_export_sub">把快照及配套壁纸打包为 zip 归档</string>
+    <string name="snapshot_export_default">默认目录</string>
+    <string name="snapshot_export_manual">选择位置…</string>
+    <string name="snapshot_export_done">外观包已导出</string>
+    <string name="snapshot_export_failed">导出失败</string>
+    <string name="snapshot_export_pick_dir">请先选择导出目录</string>
+    <string name="snapshot_export_select">选择要导出的套数</string>
+    <string name="snapshot_export_select_sub">任意选择——单套、多套或全部,包内含所选快照及其配套壁纸。</string>
+    <string name="snapshot_import_done">已导入 %1$d 个快照</string>
+    <string name="snapshot_import_failed">导入失败</string>
+    <string name="snapshot_pick_themes">选择主题</string>
+    <string name="snapshot_restore_pick">恢复到…</string>
+    <string name="snapshot_select_all">全选</string>
+    <string name="snapshot_select_none">全不选</string>
+    <string name="style_linked">主题联动</string>
+    <string name="style_linked_sub">三套玻璃主题共用全部外观参数</string>
 </resources>

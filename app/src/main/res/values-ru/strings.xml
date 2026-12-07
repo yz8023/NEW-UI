@@ -489,4 +489,30 @@
     <string name="snapshot_delete_confirm">Удалить этот снимок?</string>
     <string name="snapshot_empty">Снимков пока нет — сохраните текущий вид</string>
     <string name="qs_tile_request_failed">Не удалось добавить плитку в шторку</string>
+
+    <string name="material_card_standard">Однотонная карточка</string>
+    <string name="material_card_frosted">Матовая карточка</string>
+    <string name="material_card_liquid">Жидкая карточка</string>
+    <string name="monet_global_dye_title">Глобальная окраска</string>
+    <string name="monet_global_dye_summary">Выбранный цвет окрашивает весь интерфейс, а не только акценты</string>
+    <string name="qs_tile_added">Плитка добавлена в центр управления</string>
+    <string name="qs_tile_already_added">Плитка уже в центре управления</string>
+    <string name="snapshot_all_themes">Выбрать все три темы</string>
+    <string name="snapshot_export">Экспорт набора оформления</string>
+    <string name="snapshot_export_sub">Упаковать снимки и обои в zip-архив</string>
+    <string name="snapshot_export_default">Папка по умолчанию</string>
+    <string name="snapshot_export_manual">Выбрать место…</string>
+    <string name="snapshot_export_done">Набор оформления экспортирован</string>
+    <string name="snapshot_export_failed">Не удалось экспортировать</string>
+    <string name="snapshot_export_pick_dir">Сначала выберите папку экспорта</string>
+    <string name="snapshot_export_select">Выберите наборы для экспорта</string>
+    <string name="snapshot_export_select_sub">Любая комбинация — один, несколько или все. Снимки войдут в архив вместе с обоями.</string>
+    <string name="snapshot_import_done">Импортировано снимков: %1$d</string>
+    <string name="snapshot_import_failed">Не удалось импортировать</string>
+    <string name="snapshot_pick_themes">Выберите темы</string>
+    <string name="snapshot_restore_pick">Восстановить в…</string>
+    <string name="snapshot_select_all">Выбрать все</string>
+    <string name="snapshot_select_none">Снять выбор</string>
+    <string name="style_linked">Связать темы</string>
+    <string name="style_linked_sub">Все параметры оформления общие для трёх тем</string>
 </resources>
