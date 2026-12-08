@@ -3,7 +3,9 @@ package com.zeroui.template.feature.tools
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -50,20 +53,26 @@ private suspend fun dirSizeMib(dir: File): Double = withContext(Dispatchers.IO) 
 /** Compact overview tile used by the sample settings tab. */
 @Composable
 private fun StatTile(modifier: Modifier, value: String, label: String) {
-    ListCard(modifier) {
-        Text(
-            text = value,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = MiuixTheme.colorScheme.primary,
-            maxLines = 1,
-        )
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            maxLines = 1,
-        )
+    ListCard(modifier.heightIn(min = 76.dp)) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(vertical = 4.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = value,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MiuixTheme.colorScheme.primary,
+                maxLines = 1,
+            )
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -100,7 +109,7 @@ fun ToolsScreen(bottomPadding: Dp) {
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     StatTile(Modifier.weight(1f), stateLabel, stringResource(R.string.tools_stat_state))
                     StatTile(Modifier.weight(1f), modeLabel, stringResource(R.string.tools_stat_mode))

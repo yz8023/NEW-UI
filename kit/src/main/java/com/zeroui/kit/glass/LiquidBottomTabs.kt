@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -96,132 +98,142 @@ fun LiquidBottomTabs(
 
     val tabsBackdrop = rememberLayerBackdrop()
 
-    BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
+    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val animationScope = rememberCoroutineScope()
+    // The dock reads its own tuning (LocalDockGlassTuning) so the bottom bar
+    // can be tuned independently from every other glass component.
+    val tuning = LocalDockGlassTuning.current
+    val bottomBlur = LocalBottomBarBlur.current
+    val damping = LocalMotionDamping.current
+
+    val currentOnTabSelected by rememberUpdatedState(onTabSelected)
+    var currentIndex by remember(selectedTabIndex) { mutableIntStateOf(selectedTabIndex()) }
+
+    // Measured inside BoxWithConstraints; the ancestor gesture reads these.
+    val tabWidthState = remember { mutableStateOf(1f) }
+    val barWidthState = remember { mutableStateOf(1f) }
+    val offsetAnimationState = remember { mutableStateOf(Animatable(0f)) }
+
+    val dampedDragAnimation = remember(animationScope, tabsCount, damping) {
+        DampedDragAnimation(
+            animationScope = animationScope,
+            initialValue = selectedTabIndex().toFloat(),
+            valueRange = 0f..(tabsCount - 1).toFloat(),
+            visibilityThreshold = 0.001f,
+            initialScale = 1f,
+            pressedScale = 78f / 56f,
+            onDragStarted = {},
+            onDragStopped = {
+                val targetIndex = targetValue.roundToInt().coerceIn(0, tabsCount - 1)
+                currentIndex = targetIndex
+                animateToValue(targetIndex.toFloat())
+                animationScope.launch {
+                    offsetAnimationState.value.animateTo(0f, spring(reboundDampingRatio(1f, damping), 300f, 0.5f))
+                }
+            },
+            onDrag = { _, dragAmount ->
+                updateValue(
+                    (targetValue + dragAmount.x / tabWidthState.value * if (isLtr) 1f else -1f)
+                        .coerceIn(0f, (tabsCount - 1).toFloat())
+                )
+                animationScope.launch {
+                    offsetAnimationState.value.snapTo(offsetAnimationState.value.value + dragAmount.x)
+                }
+            },
+            damping = damping,
+        )
+    }
+
+
+    // Drag from ANYWHERE on the bar. Attached to the OUTERMOST container
+    // (ancestor of every child) and listening on the INITIAL pass: parent-first
+    // tunneling guarantees it sees and owns the pointer BEFORE tab clickables
+    // and the pill's own drag. A horizontal-slop claim SNAPS the pill to the
+    // finger and follows it 1:1 (Initial-pass consumption cancels child drags).
+    // A vertical movement first is released untouched so page scrolls keep
+    // working; plain taps stay unconsumed so tab clicks keep working.
+    val barDragGesture = Modifier.pointerInput(dampedDragAnimation, tabsCount) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var pointerId = down.id
+            var claimed = false
+            var vertical = false
+            var lastX = down.position.x
+            val slop = viewConfiguration.touchSlop
+            try {
+                while (true) {
+                    val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                    if (!change.pressed) break
+                    val dxTotal = change.position.x - down.position.x
+                    val dyTotal = change.position.y - down.position.y
+                    if (!claimed && !vertical) {
+                        if (abs(dxTotal) >= slop && abs(dxTotal) > abs(dyTotal)) {
+                            claimed = true
+                            with(dampedDragAnimation) {
+                                onDragStarted(change.position)
+                                press()
+                                // Follow the finger: SNAP to the touched slot
+                                // instantly, then keep following 1:1.
+                                val fingerX = if (isLtr) change.position.x
+                                    else barWidthState.value - change.position.x
+                                val fraction = (fingerX / barWidthState.value).coerceIn(0f, 1f)
+                                snapToValue(fraction * (tabsCount - 1))
+                            }
+                            lastX = change.position.x
+                        } else if (abs(dyTotal) >= slop && abs(dyTotal) >= abs(dxTotal)) {
+                            vertical = true
+                        }
+                    }
+                    if (claimed) {
+                        val dx = change.position.x - lastX
+                        lastX = change.position.x
+                        with(dampedDragAnimation) { onDrag(IntSize.Zero, Offset(dx, 0f)) }
+                        change.consume()
+                    }
+                    pointerId = change.id
+                }
+                if (claimed) {
+                    with(dampedDragAnimation) {
+                        onDragStopped()
+                        release()
+                    }
+                }
+            } catch (e: CancellationException) {
+                if (claimed) {
+                    with(dampedDragAnimation) {
+                        onDragStopped()
+                        release()
+                    }
+                }
+                throw e
+            }
+        }
+    }
+    LaunchedEffect(selectedTabIndex) {
+        snapshotFlow { selectedTabIndex() }.collectLatest { currentIndex = it }
+    }
+    LaunchedEffect(dampedDragAnimation) {
+        snapshotFlow { currentIndex }.drop(1).collectLatest { index ->
+            dampedDragAnimation.animateToValue(index.toFloat())
+            currentOnTabSelected(index)
+        }
+    }
+
+    BoxWithConstraints(modifier.then(barDragGesture), contentAlignment = Alignment.CenterStart) {
         val density = LocalDensity.current
         val tabWidth = with(density) { (constraints.maxWidth.toFloat() - 8f.dp.toPx()) / tabsCount }
+        SideEffect {
+            tabWidthState.value = tabWidth
+            barWidthState.value = constraints.maxWidth.toFloat()
+        }
 
-        val offsetAnimation = remember { Animatable(0f) }
+        val offsetAnimation = offsetAnimationState.value
 
         val panelOffset by remember(density) {
             derivedStateOf {
                 val fraction = (offsetAnimation.value / constraints.maxWidth).coerceIn(-1f, 1f)
                 with(density) { 4f.dp.toPx() * fraction.sign * EaseOut.transform(abs(fraction)) }
-            }
-        }
-
-        val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
-        val animationScope = rememberCoroutineScope()
-        // The dock reads its own tuning (LocalDockGlassTuning) so the bottom bar
-        // can be tuned independently from every other glass component.
-        val tuning = LocalDockGlassTuning.current
-        val bottomBlur = LocalBottomBarBlur.current
-        val damping = LocalMotionDamping.current
-
-        val currentOnTabSelected by rememberUpdatedState(onTabSelected)
-        var currentIndex by remember(selectedTabIndex) { mutableIntStateOf(selectedTabIndex()) }
-
-        val dampedDragAnimation = remember(animationScope, tabsCount, damping) {
-            DampedDragAnimation(
-                animationScope = animationScope,
-                initialValue = selectedTabIndex().toFloat(),
-                valueRange = 0f..(tabsCount - 1).toFloat(),
-                visibilityThreshold = 0.001f,
-                initialScale = 1f,
-                pressedScale = 78f / 56f,
-                onDragStarted = {},
-                onDragStopped = {
-                    val targetIndex = targetValue.roundToInt().coerceIn(0, tabsCount - 1)
-                    currentIndex = targetIndex
-                    animateToValue(targetIndex.toFloat())
-                    animationScope.launch {
-                        offsetAnimation.animateTo(0f, spring(reboundDampingRatio(1f, damping), 300f, 0.5f))
-                    }
-                },
-                onDrag = { _, dragAmount ->
-                    updateValue(
-                        (targetValue + dragAmount.x / tabWidth * if (isLtr) 1f else -1f)
-                            .coerceIn(0f, (tabsCount - 1).toFloat())
-                    )
-                    animationScope.launch {
-                        offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
-                    }
-                },
-                damping = damping,
-            )
-        }
-        LaunchedEffect(selectedTabIndex) {
-            snapshotFlow { selectedTabIndex() }.collectLatest { currentIndex = it }
-        }
-
-        // Drag from ANYWHERE on the bar. Runs on the INITIAL pass and on the
-        // outermost container, so it sees and owns the pointer BEFORE every
-        // child (tab clickables, the pill's own drag). A horizontal-slop claim
-        // makes the pill snap to the finger and follow it 1:1; consumption on
-        // the Initial pass cancels child taps. A vertical movement first is
-        // released untouched so page scrolls keep working.
-        val barDragGesture = Modifier.pointerInput(dampedDragAnimation, tabsCount) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                var pointerId = down.id
-                var claimed = false
-                var vertical = false
-                var lastX = down.position.x
-                val slop = viewConfiguration.touchSlop
-                try {
-                    while (true) {
-                        val event = awaitPointerEvent(pass = PointerEventPass.Initial)
-                        val change = event.changes.firstOrNull { it.id == pointerId } ?: break
-                        if (!change.pressed) break
-                        val dxTotal = change.position.x - down.position.x
-                        val dyTotal = change.position.y - down.position.y
-                        if (!claimed && !vertical) {
-                            if (abs(dxTotal) >= slop && abs(dxTotal) > abs(dyTotal)) {
-                                claimed = true
-                                with(dampedDragAnimation) {
-                                    onDragStarted(change.position)
-                                    press()
-                                    // Follow the finger: jump to the touched slot first.
-                                    val fingerX = if (isLtr) change.position.x
-                                        else constraints.maxWidth.toFloat() - change.position.x
-                                    val fraction = (fingerX / constraints.maxWidth.toFloat()).coerceIn(0f, 1f)
-                                    val jump = (fraction * (tabsCount - 1) - targetValue) *
-                                        tabWidth * if (isLtr) 1f else -1f
-                                    onDrag(IntSize.Zero, Offset(jump, 0f))
-                                }
-                                lastX = change.position.x
-                            } else if (abs(dyTotal) >= slop && abs(dyTotal) >= abs(dxTotal)) {
-                                vertical = true
-                            }
-                        }
-                        if (claimed) {
-                            val dx = change.position.x - lastX
-                            lastX = change.position.x
-                            with(dampedDragAnimation) { onDrag(IntSize.Zero, Offset(dx, 0f)) }
-                            change.consume()
-                        }
-                        pointerId = change.id
-                    }
-                    if (claimed) {
-                        with(dampedDragAnimation) {
-                            onDragStopped()
-                            release()
-                        }
-                    }
-                } catch (e: CancellationException) {
-                    if (claimed) {
-                        with(dampedDragAnimation) {
-                            onDragStopped()
-                            release()
-                        }
-                    }
-                    throw e
-                }
-            }
-        }
-        LaunchedEffect(dampedDragAnimation) {
-            snapshotFlow { currentIndex }.drop(1).collectLatest { index ->
-                dampedDragAnimation.animateToValue(index.toFloat())
-                currentOnTabSelected(index)
             }
         }
 
@@ -366,16 +378,6 @@ fun LiquidBottomTabs(
                 )
                 .height(innerHeight)
                 .fillMaxWidth(1f / tabsCount)
-        )
-
-        // Transparent full-size gesture layer on TOP of the bar: it owns the
-        // pointer on the INITIAL pass (its listener is the first Initial
-        // listener because it is the topmost hit target), so drags start
-        // anywhere on the bar — tab taps stay unconsumed for taps.
-        Box(
-            Modifier
-                .matchParentSize()
-                .then(barDragGesture)
         )
     }
 }

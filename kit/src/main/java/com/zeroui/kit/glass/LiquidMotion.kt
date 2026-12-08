@@ -184,6 +184,14 @@ internal class DampedDragAnimation(
         }
     }
 
+    /** Instant reposition (no spring): the finger-follow jump on the dock. */
+    fun snapToValue(value: Float) {
+        val target = value.coerceIn(valueRange)
+        animationScope.launch {
+            valueAnimation.snapTo(target)
+        }
+    }
+
     fun animateToValue(value: Float) {
         animationScope.launch {
             mutatorMutex.mutate {

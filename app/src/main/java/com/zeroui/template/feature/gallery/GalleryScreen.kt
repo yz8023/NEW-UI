@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
@@ -73,7 +75,7 @@ fun GalleryScreen(bottomInset: Dp, onNavigate: (AppRoute) -> Unit) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val copiedMsg = stringResource(R.string.gallery_copied)
-    val integrateCmd = "bash tools/compat/integrate.sh <你的项目路径>"
+    val integrateCmd = stringResource(R.string.gallery_integrate_prompt)
 
     ZeroPage(
         title = stringResource(R.string.tab_components),
@@ -85,7 +87,7 @@ fun GalleryScreen(bottomInset: Dp, onNavigate: (AppRoute) -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 GalleryStatTile(
                     Modifier.weight(1f),
@@ -99,7 +101,7 @@ fun GalleryScreen(bottomInset: Dp, onNavigate: (AppRoute) -> Unit) {
                 )
                 GalleryStatTile(
                     Modifier.weight(1f),
-                    "Miuix · M3",
+                    "×2",
                     stringResource(R.string.gallery_stat_styles),
                 )
             }
@@ -136,6 +138,12 @@ fun GalleryScreen(bottomInset: Dp, onNavigate: (AppRoute) -> Unit) {
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                 )
+                Text(
+                    text = stringResource(R.string.gallery_integrate_prompt_hint),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    fontSize = 11.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
             }
         }
     }
@@ -144,18 +152,22 @@ fun GalleryScreen(bottomInset: Dp, onNavigate: (AppRoute) -> Unit) {
 /** Compact overview tile on the gallery landing page. */
 @Composable
 private fun GalleryStatTile(modifier: Modifier, value: String, label: String) {
-    ListCard(modifier) {
-        Column(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
+    ListCard(modifier.heightIn(min = 76.dp)) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(vertical = 4.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(
                 text = value,
-                fontSize = 20.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.primary,
                 maxLines = 1,
             )
             Text(
                 text = label,
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 maxLines = 1,
             )
