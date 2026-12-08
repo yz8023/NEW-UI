@@ -190,10 +190,6 @@ from `:app` — a versioned, migration-safe JSON store with backups.
   (without the property both styles ship and stay switchable).
 - CI gate: `tools/ci.sh` runs unit tests, lint and the token/API boundary checks.
 
-## Projects using NEW UI
-
-- [CZero](https://github.com/Xocio/CZero)
-
 ## Referenced projects
 
 This app stands on the following open-source projects. Every author is credited in the app's About page as well.

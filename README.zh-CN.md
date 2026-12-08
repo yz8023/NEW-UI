@@ -186,10 +186,6 @@ kit 常用件速览：
 - 预置单一风格：`./gradlew assembleRelease -Pzeroui.style=material`（不传则两种风格都保留）。
 - CI 门禁：`tools/ci.sh` 跑单元测试、lint 与 token/API 边界检查。
 
-## 采用 NEW UI 的项目
-
-- [CZero](https://github.com/Xocio/CZero)
-
 ## 参考项目
 
 本项目建立在以下开源项目之上，每一位作者也都在应用的「关于」页中致谢。

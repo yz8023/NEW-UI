@@ -20,7 +20,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -54,18 +57,53 @@ import com.zeroui.kit.components.TextButton
 import com.zeroui.kit.components.TextField
 import com.zeroui.kit.components.ZeroPage
 import com.zeroui.kit.navigation.DeferUntilSettled
+import com.zeroui.kit.theme.KitVersion
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.zeroui.kit.theme.ZeroTheme
 import com.zeroui.template.R
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.sp
 import com.zeroui.template.navigation.AppRoute
 import kotlinx.coroutines.launch
 
 /** Components tab listing the gallery sections. */
 @Composable
 fun GalleryScreen(bottomInset: Dp, onNavigate: (AppRoute) -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    val copiedMsg = stringResource(R.string.gallery_copied)
+    val integrateCmd = "bash tools/compat/integrate.sh <你的项目路径>"
+
     ZeroPage(
         title = stringResource(R.string.tab_components),
         bottomInset = bottomInset,
     ) {
+        // Quick stats: what this engine ships, at a glance.
+        item {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                GalleryStatTile(
+                    Modifier.weight(1f),
+                    "${GallerySection.entries.size}",
+                    stringResource(R.string.gallery_stat_groups),
+                )
+                GalleryStatTile(
+                    Modifier.weight(1f),
+                    KitVersion.VERSION,
+                    stringResource(R.string.gallery_stat_engine),
+                )
+                GalleryStatTile(
+                    Modifier.weight(1f),
+                    "Miuix · M3",
+                    stringResource(R.string.gallery_stat_styles),
+                )
+            }
+        }
         item {
             ListCard(DemoCardModifier) {
                 GallerySection.entries.forEach { section ->
@@ -76,6 +114,51 @@ fun GalleryScreen(bottomInset: Dp, onNavigate: (AppRoute) -> Unit) {
                     )
                 }
             }
+        }
+        // Integration hint for template adopters: copy the one-liner.
+        item { SectionTitle(stringResource(R.string.gallery_integrate_title)) }
+        item {
+            ListCard(DemoCardModifier) {
+                Text(
+                    text = stringResource(R.string.gallery_integrate_sub),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    fontSize = 13.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                TextButton(
+                    text = stringResource(R.string.gallery_integrate_copy),
+                    onClick = {
+                        clipboard.setText(AnnotatedString(integrateCmd))
+                        Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
+                    },
+                    variant = ButtonVariant.Primary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Compact overview tile on the gallery landing page. */
+@Composable
+private fun GalleryStatTile(modifier: Modifier, value: String, label: String) {
+    ListCard(modifier) {
+        Column(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
+            Text(
+                text = value,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MiuixTheme.colorScheme.primary,
+                maxLines = 1,
+            )
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                maxLines = 1,
+            )
         }
     }
 }

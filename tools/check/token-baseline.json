@@ -1,4 +1,5 @@
 {
+  "app/src/main/java/com/zeroui/template/feature/gallery/GalleryScreen.kt": 3,
   "app/src/main/java/com/zeroui/template/feature/home/HomeBackgroundImage.kt": 1,
   "app/src/main/java/com/zeroui/template/feature/home/HomeScreen.kt": 8,
   "app/src/main/java/com/zeroui/template/feature/home/SystemInfoCard.kt": 2,
@@ -13,6 +14,7 @@
   "app/src/main/java/com/zeroui/template/feature/settings/ThemeExtras.kt": 7,
   "app/src/main/java/com/zeroui/template/feature/settings/ThemeSettingsPage.kt": 6,
   "app/src/main/java/com/zeroui/template/feature/settings/UiScalePreference.kt": 2,
+  "app/src/main/java/com/zeroui/template/feature/tools/ToolsScreen.kt": 2,
   "app/src/main/java/com/zeroui/template/feature/update/MarkdownText.kt": 7,
   "app/src/main/java/com/zeroui/template/feature/update/UpdateUi.kt": 1,
   "app/src/main/java/com/zeroui/template/feature/welcome/WelcomeFx.kt": 8,

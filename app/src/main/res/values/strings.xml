@@ -519,4 +519,25 @@
     <string name="snapshot_select_none">Clear selection</string>
     <string name="style_linked">Link themes</string>
     <string name="style_linked_sub">All appearance parameters are shared by the three glass themes</string>
+
+    <string name="gallery_stat_groups">Component groups</string>
+    <string name="gallery_stat_engine">Engine</string>
+    <string name="gallery_stat_styles">Two looks</string>
+    <string name="gallery_integrate_title">Use this UI</string>
+    <string name="gallery_integrate_sub">Wire this engine into your own project with one command; doctor.sh verifies the result.</string>
+    <string name="gallery_integrate_copy">Copy integration command</string>
+    <string name="gallery_copied">Copied</string>
+    <string name="tools_section_overview">Overview</string>
+    <string name="tools_stat_state">State</string>
+    <string name="tools_stat_mode">Mode</string>
+    <string name="tools_stat_cache">Cache</string>
+    <string name="tools_on">On</string>
+    <string name="tools_off">Off</string>
+    <string name="tools_section_data">Data</string>
+    <string name="tools_cache_clear">Clear cache</string>
+    <string name="tools_cache_sub">Free the space used by app caches</string>
+    <string name="tools_cache_cleared">Cache cleared</string>
+    <string name="tools_section_about">About</string>
+    <string name="tools_app_version">App version</string>
+    <string name="tools_engine_version">Engine version</string>
 </resources>

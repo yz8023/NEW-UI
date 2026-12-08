@@ -515,4 +515,25 @@
     <string name="snapshot_select_none">Снять выбор</string>
     <string name="style_linked">Связать темы</string>
     <string name="style_linked_sub">Все параметры оформления общие для трёх тем</string>
+
+    <string name="gallery_stat_groups">Группы компонентов</string>
+    <string name="gallery_stat_engine">Движок</string>
+    <string name="gallery_stat_styles">Два стиля</string>
+    <string name="gallery_integrate_title">Использовать этот UI</string>
+    <string name="gallery_integrate_sub">Подключите движок к своему проекту одной командой; doctor.sh проверит результат.</string>
+    <string name="gallery_integrate_copy">Скопировать команду</string>
+    <string name="gallery_copied">Скопировано</string>
+    <string name="tools_section_overview">Обзор</string>
+    <string name="tools_stat_state">Состояние</string>
+    <string name="tools_stat_mode">Режим</string>
+    <string name="tools_stat_cache">Кэш</string>
+    <string name="tools_on">Вкл</string>
+    <string name="tools_off">Выкл</string>
+    <string name="tools_section_data">Данные</string>
+    <string name="tools_cache_clear">Очистить кэш</string>
+    <string name="tools_cache_sub">Освободить место, занятое кэшем приложения</string>
+    <string name="tools_cache_cleared">Кэш очищен</string>
+    <string name="tools_section_about">О программе</string>
+    <string name="tools_app_version">Версия приложения</string>
+    <string name="tools_engine_version">Версия движка</string>
 </resources>

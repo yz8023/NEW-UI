@@ -516,4 +516,25 @@
     <string name="snapshot_select_none">全不选</string>
     <string name="style_linked">主题联动</string>
     <string name="style_linked_sub">三套玻璃主题共用全部外观参数</string>
+
+    <string name="gallery_stat_groups">组件分组</string>
+    <string name="gallery_stat_engine">引擎版本</string>
+    <string name="gallery_stat_styles">双风格</string>
+    <string name="gallery_integrate_title">使用这套 UI</string>
+    <string name="gallery_integrate_sub">一条命令把本引擎接入你的项目,doctor.sh 校验接入结果。</string>
+    <string name="gallery_integrate_copy">复制接入命令</string>
+    <string name="gallery_copied">已复制</string>
+    <string name="tools_section_overview">概览</string>
+    <string name="tools_stat_state">状态</string>
+    <string name="tools_stat_mode">模式</string>
+    <string name="tools_stat_cache">缓存</string>
+    <string name="tools_on">开启</string>
+    <string name="tools_off">关闭</string>
+    <string name="tools_section_data">数据</string>
+    <string name="tools_cache_clear">清理缓存</string>
+    <string name="tools_cache_sub">释放应用缓存占用的空间</string>
+    <string name="tools_cache_cleared">缓存已清理</string>
+    <string name="tools_section_about">关于</string>
+    <string name="tools_app_version">应用版本</string>
+    <string name="tools_engine_version">引擎版本</string>
 </resources>

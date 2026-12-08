@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -152,12 +153,15 @@ fun LiquidBottomTabs(
             snapshotFlow { selectedTabIndex() }.collectLatest { currentIndex = it }
         }
 
-        // Drag from ANYWHERE on the bar: after a horizontal-slop claim the
-        // pill snaps to the finger and follows it 1:1; a vertical movement
-        // first is released untouched so page scrolls keep working.
+        // Drag from ANYWHERE on the bar. Runs on the INITIAL pass and on the
+        // outermost container, so it sees and owns the pointer BEFORE every
+        // child (tab clickables, the pill's own drag). A horizontal-slop claim
+        // makes the pill snap to the finger and follow it 1:1; consumption on
+        // the Initial pass cancels child taps. A vertical movement first is
+        // released untouched so page scrolls keep working.
         val barDragGesture = Modifier.pointerInput(dampedDragAnimation, tabsCount) {
             awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 var pointerId = down.id
                 var claimed = false
                 var vertical = false
@@ -165,7 +169,7 @@ fun LiquidBottomTabs(
                 val slop = viewConfiguration.touchSlop
                 try {
                     while (true) {
-                        val event = awaitPointerEvent()
+                        val event = awaitPointerEvent(pass = PointerEventPass.Initial)
                         val change = event.changes.firstOrNull { it.id == pointerId } ?: break
                         if (!change.pressed) break
                         val dxTotal = change.position.x - down.position.x
@@ -264,8 +268,7 @@ fun LiquidBottomTabs(
                 .then(interactiveHighlight.modifier)
                 .height(barHeight)
                 .fillMaxWidth()
-                .padding(4f.dp)
-                .then(barDragGesture),
+                .padding(4f.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             val rowScope = this
@@ -363,6 +366,16 @@ fun LiquidBottomTabs(
                 )
                 .height(innerHeight)
                 .fillMaxWidth(1f / tabsCount)
+        )
+
+        // Transparent full-size gesture layer on TOP of the bar: it owns the
+        // pointer on the INITIAL pass (its listener is the first Initial
+        // listener because it is the topmost hit target), so drags start
+        // anywhere on the bar — tab taps stay unconsumed for taps.
+        Box(
+            Modifier
+                .matchParentSize()
+                .then(barDragGesture)
         )
     }
 }
