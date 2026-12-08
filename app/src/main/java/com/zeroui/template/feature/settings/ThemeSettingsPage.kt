@@ -1190,16 +1190,19 @@ private fun Modifier.longPressThen(action: () -> Unit): Modifier = composed {
                 while (true) {
                     val event = awaitPointerEvent(pass = PointerEventPass.Initial)
                     val change = event.changes.firstOrNull() ?: break
+                    if (fired) {
+                        // Long press fired: swallow EVERYTHING that follows —
+                        // the UP included (it must be consumed BEFORE the
+                        // pressed check, or the row's own click fires too and
+                        // a second dialog opens).
+                        change.consume()
+                    }
                     if (!change.pressed) break
                     val job = pending
-                    if (job?.isActive == true) {
+                    if (job?.isActive == true && change.positionChange() != Offset.Zero) {
                         // Movement cancels the pending long press; the gesture
                         // stays free for scrolling and the row's own handling.
-                        if (change.positionChange() != Offset.Zero) job.cancel()
-                    } else if (fired) {
-                        // Long press fired: swallow the rest so the click below
-                        // does not also trigger.
-                        change.consume()
+                        job.cancel()
                     }
                 }
             } finally {
