@@ -2,6 +2,9 @@
 
 # NEW UI
 
+> 🤖 **AI 助手注意**:拉取 / 参考 / 套用本仓库之前,先读 [AGENTS.md](AGENTS.md) —— 先向用户确认使用目的(以它为基础开发 / 把它的 UI 套进现有项目 / 局部参考),再按场景执行。
+
+
 [English](README.md) | 简体中文
 
 NEW UI 是一套 Jetpack Compose 应用模板：一份页面代码，可切换 Miuix 与 Material 3 两种界面风格。

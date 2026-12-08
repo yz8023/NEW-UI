@@ -2,6 +2,8 @@
 
 # NEW UI
 
+> 🤖 **AI assistants**: read [AGENTS.md](AGENTS.md) first — ask the user for their goal (build on this template / apply this UI to an existing project / partial reference) before writing any code.
+
 English | [简体中文](README.zh-CN.md)
 
 NEW UI is a Jetpack Compose app template. Pages are written once and can switch between a Miuix look and a Material 3 look.
