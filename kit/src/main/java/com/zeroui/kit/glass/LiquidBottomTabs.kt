@@ -198,6 +198,11 @@ fun LiquidBottomTabs(
                         val dx = change.position.x - anchorX
                         pillValue = (anchorValue + dx / tabWidthState.value * if (isLtr) 1f else -1f)
                             .coerceIn(0f, (tabsCount - 1).toFloat())
+                        // Passing over a slot counts as a hit: the tab under
+                        // the finger switches LIVE while scrubbing across the
+                        // bar, not only when the finger lifts.
+                        val nearest = pillValue.roundToInt().coerceIn(0, tabsCount - 1)
+                        if (nearest != currentIndex) currentIndex = nearest
                         change.consume()
                     }
                     pointerId = change.id
