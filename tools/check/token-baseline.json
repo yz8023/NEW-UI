@@ -18,7 +18,7 @@
   "app/src/main/java/com/zeroui/template/feature/welcome/WelcomeFx.kt": 8,
   "app/src/main/java/com/zeroui/template/feature/welcome/WelcomeScreen.kt": 1,
   "kit/src/main/java/com/zeroui/kit/components/BreathingDot.kt": 1,
-  "kit/src/main/java/com/zeroui/kit/components/Button.kt": 4,
+  "kit/src/main/java/com/zeroui/kit/components/Button.kt": 8,
   "kit/src/main/java/com/zeroui/kit/components/Card.kt": 11,
   "kit/src/main/java/com/zeroui/kit/components/Dialog.kt": 23,
   "kit/src/main/java/com/zeroui/kit/components/Feedback.kt": 16,

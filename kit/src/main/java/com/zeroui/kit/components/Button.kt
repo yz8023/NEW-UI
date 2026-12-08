@@ -31,6 +31,7 @@ import com.zeroui.kit.glass.LocalGlassTuning
 import com.zeroui.kit.glass.blurRadius
 import com.zeroui.kit.glass.liquidGlassOver
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.zeroui.kit.theme.LocalIsDark
 import com.zeroui.kit.theme.isMaterial
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.IconButtonDefaults
@@ -67,7 +68,15 @@ fun Button(
 ) {
     if (!isMaterial()) {
         val base = if (variant == ButtonVariant.Primary) {
-            ButtonDefaults.buttonColorsPrimary()
+            // Same soft-fill rule as TextButton: container pair in light.
+            if (LocalIsDark.current) {
+                ButtonDefaults.buttonColorsPrimary()
+            } else {
+                ButtonDefaults.buttonColorsPrimary(
+                    color = MiuixTheme.colorScheme.primaryContainer,
+                    contentColor = MiuixTheme.colorScheme.onPrimaryContainer,
+                )
+            }
         } else {
             ButtonDefaults.buttonColors()
         }
@@ -93,7 +102,11 @@ fun Button(
             ) {
                 val scheme = MiuixTheme.colorScheme
                 ProvideContentColor(
-                    if (variant == ButtonVariant.Primary) scheme.onPrimary else scheme.onSurface,
+                    when {
+                        variant != ButtonVariant.Primary -> scheme.onSurface
+                        LocalIsDark.current -> scheme.onPrimary
+                        else -> scheme.onPrimaryContainer
+                    },
                 ) {
                     content()
                 }
@@ -160,7 +173,17 @@ fun TextButton(
 ) {
     if (!isMaterial()) {
         val base = if (variant == ButtonVariant.Primary) {
-            ButtonDefaults.textButtonColorsPrimary()
+            // Large filled areas use the soft container pair in light themes:
+            // a deep primary slab on tinted surfaces reads harsh. Dark keeps
+            // the classic primary fill.
+            if (LocalIsDark.current) {
+                ButtonDefaults.textButtonColorsPrimary()
+            } else {
+                ButtonDefaults.textButtonColorsPrimary(
+                    color = MiuixTheme.colorScheme.primaryContainer,
+                    textColor = MiuixTheme.colorScheme.onPrimaryContainer,
+                )
+            }
         } else {
             ButtonDefaults.textButtonColors()
         }
@@ -187,7 +210,11 @@ fun TextButton(
                     text = text,
                     style = textStyle ?: MiuixTheme.textStyles.main,
                     color = contentColor.takeOrElse {
-                        if (variant == ButtonVariant.Primary) scheme.onPrimary else scheme.onSurface
+                        when {
+                            variant != ButtonVariant.Primary -> scheme.onSurface
+                            LocalIsDark.current -> scheme.onPrimary
+                            else -> scheme.onPrimaryContainer
+                        }
                     },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -298,7 +325,11 @@ private fun Modifier.glassButton(
     val tuning = LocalGlassTuning.current
     val scheme = MiuixTheme.colorScheme
     val tint = dye.takeOrElse {
-        if (variant == ButtonVariant.Primary) scheme.primary else scheme.surface
+        when {
+            variant != ButtonVariant.Primary -> scheme.surface
+            LocalIsDark.current -> scheme.primary
+            else -> scheme.primaryContainer
+        }
     }
     val tintAlpha = if (dye.isSpecified) {
         0.45f

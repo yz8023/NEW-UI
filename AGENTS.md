@@ -68,6 +68,26 @@
 | Scaffold + TopAppBar | kit 页面骨架(照 kit 默认 TopBar 样式) |
 | `colorScheme.*` | `MiuixTheme.colorScheme.*` |
 
+## 间距与配色规范(1:1 复刻的底线,违反 = 返工)
+
+**1:1 复刻的含义**:套用 NEW-UI = 像素级使用 kit 的默认值,不是"画一个感觉像的"。
+除非文档明确说明,禁止重设颜色、圆角、内边距、字号、阴影、动效参数。
+
+**间距(解决"按钮与边框、文字与边框没有距离")**
+- 按钮一律用 kit 的 `Button` / `TextButton`(自带 insideMargin 内边距)——
+  **禁止** `Box + border` 自绘按钮、禁止裸 Text 加边框;
+- 页面水平边距 12dp(kit 页面骨架默认);卡片内容外边距 16dp;
+- 卡片内相邻元素(图标↔文字↔按钮)间距 ≥ 12dp;文字与所在容器边缘 ≥ 12dp;
+- 列表行用 `SwitchPreference` / `ArrowPreference` 等现成行组件,不要手搓行布局。
+
+**配色(解决"主题色按钮又深又突兀")**
+- **浅色主题下,大面积填充(主按钮、选中态背景)禁止用深 primary 直铺**——
+  那会在浅色界面上投下一块高对比深色。kit ≥ v2.3 的 `Button/TextButton` Primary
+  变体已自动柔化:浅色= `primaryContainer + onPrimaryContainer`(柔和同族浅底+深字),深色= `primary + onPrimary`;
+- 深 primary 只用于**小面积强调**:图标、链接、选中描边、小徽标;
+- 需要大面积主题色氛围时开启**全局染色**( surfaces 带色、低饱和),而不是把 primary 铺满;
+- 自绘任何选中态时,照同一规则:`primaryContainer/onPrimaryContainer`(浅)或 `primary/onPrimary`(深)。
+
 ## 红线(违反 = 返工)
 
 1. **不自创**颜色 / 圆角 / 阴影 / 模糊 / 动效参数——一律用 kit 默认值与 `GlassTuning` 通道。

@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,7 +36,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -60,6 +64,7 @@ import com.zeroui.kit.theme.LocalIsDark
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -146,6 +151,69 @@ fun LiquidBottomTabs(
         LaunchedEffect(selectedTabIndex) {
             snapshotFlow { selectedTabIndex() }.collectLatest { currentIndex = it }
         }
+
+        // Drag from ANYWHERE on the bar: after a horizontal-slop claim the
+        // pill snaps to the finger and follows it 1:1; a vertical movement
+        // first is released untouched so page scrolls keep working.
+        val barDragGesture = Modifier.pointerInput(dampedDragAnimation, tabsCount) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                var pointerId = down.id
+                var claimed = false
+                var vertical = false
+                var lastX = down.position.x
+                val slop = viewConfiguration.touchSlop
+                try {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                        if (!change.pressed) break
+                        val dxTotal = change.position.x - down.position.x
+                        val dyTotal = change.position.y - down.position.y
+                        if (!claimed && !vertical) {
+                            if (abs(dxTotal) >= slop && abs(dxTotal) > abs(dyTotal)) {
+                                claimed = true
+                                with(dampedDragAnimation) {
+                                    onDragStarted(change.position)
+                                    press()
+                                    // Follow the finger: jump to the touched slot first.
+                                    val fingerX = if (isLtr) change.position.x
+                                        else constraints.maxWidth.toFloat() - change.position.x
+                                    val fraction = (fingerX / constraints.maxWidth.toFloat()).coerceIn(0f, 1f)
+                                    val jump = (fraction * (tabsCount - 1) - targetValue) *
+                                        tabWidth * if (isLtr) 1f else -1f
+                                    onDrag(IntSize.Zero, Offset(jump, 0f))
+                                }
+                                lastX = change.position.x
+                            } else if (abs(dyTotal) >= slop && abs(dyTotal) >= abs(dxTotal)) {
+                                vertical = true
+                            }
+                        }
+                        if (claimed) {
+                            val dx = change.position.x - lastX
+                            lastX = change.position.x
+                            with(dampedDragAnimation) { onDrag(IntSize.Zero, Offset(dx, 0f)) }
+                            change.consume()
+                        }
+                        pointerId = change.id
+                    }
+                    if (claimed) {
+                        with(dampedDragAnimation) {
+                            onDragStopped()
+                            release()
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    if (claimed) {
+                        with(dampedDragAnimation) {
+                            onDragStopped()
+                            release()
+                        }
+                    }
+                    throw e
+                }
+            }
+        }
         LaunchedEffect(dampedDragAnimation) {
             snapshotFlow { currentIndex }.drop(1).collectLatest { index ->
                 dampedDragAnimation.animateToValue(index.toFloat())
@@ -196,7 +264,8 @@ fun LiquidBottomTabs(
                 .then(interactiveHighlight.modifier)
                 .height(barHeight)
                 .fillMaxWidth()
-                .padding(4f.dp),
+                .padding(4f.dp)
+                .then(barDragGesture),
             verticalAlignment = Alignment.CenterVertically
         ) {
             val rowScope = this
