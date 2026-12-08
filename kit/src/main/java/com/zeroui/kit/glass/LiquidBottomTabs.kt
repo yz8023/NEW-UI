@@ -1,7 +1,6 @@
 package com.zeroui.kit.glass
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -20,8 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -66,6 +64,7 @@ import com.kyant.shapes.Capsule
 import com.zeroui.kit.theme.LocalIsDark
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
@@ -112,8 +111,31 @@ fun LiquidBottomTabs(
     // Measured inside BoxWithConstraints; the ancestor gesture reads these.
     val tabWidthState = remember { mutableStateOf(1f) }
     val barWidthState = remember { mutableStateOf(1f) }
-    val offsetAnimationState = remember { mutableStateOf(Animatable(0f)) }
 
+    // The pill's position in tab units, written SYNCHRONOUSLY by the ancestor
+    // gesture (a plain state, not an Animatable: restricted pointer scopes
+    // cannot run suspending snaps, and an async snap gets cancelled by the
+    // next spring update — the pill snapped back to its old slot instead of
+    // following the finger). Settled by a spring job when a drag or an
+    // external selection finishes.
+    var pillValue by remember(selectedTabIndex) {
+        mutableFloatStateOf(selectedTabIndex().toFloat())
+    }
+    val settleJob = remember { mutableStateOf<Job?>(null) }
+
+    fun settlePill(targetIndex: Int) {
+        currentIndex = targetIndex
+        settleJob.value?.cancel()
+        settleJob.value = animationScope.launch {
+            val animation = Animatable(pillValue)
+            animation.animateTo(
+                targetIndex.toFloat(),
+                spring(reboundDampingRatio(1f, damping), 300f, 0.01f),
+            ) { pillValue = animation.value }
+        }
+    }
+
+    // Scale/press feedback only; the pill VALUE is driven by pillValue above.
     val dampedDragAnimation = remember(animationScope, tabsCount, damping) {
         DampedDragAnimation(
             animationScope = animationScope,
@@ -123,23 +145,8 @@ fun LiquidBottomTabs(
             initialScale = 1f,
             pressedScale = 78f / 56f,
             onDragStarted = {},
-            onDragStopped = {
-                val targetIndex = targetValue.roundToInt().coerceIn(0, tabsCount - 1)
-                currentIndex = targetIndex
-                animateToValue(targetIndex.toFloat())
-                animationScope.launch {
-                    offsetAnimationState.value.animateTo(0f, spring(reboundDampingRatio(1f, damping), 300f, 0.5f))
-                }
-            },
-            onDrag = { _, dragAmount ->
-                updateValue(
-                    (targetValue + dragAmount.x / tabWidthState.value * if (isLtr) 1f else -1f)
-                        .coerceIn(0f, (tabsCount - 1).toFloat())
-                )
-                animationScope.launch {
-                    offsetAnimationState.value.snapTo(offsetAnimationState.value.value + dragAmount.x)
-                }
-            },
+            onDragStopped = {},
+            onDrag = { _, _ -> },
             damping = damping,
         )
     }
@@ -158,7 +165,8 @@ fun LiquidBottomTabs(
             var pointerId = down.id
             var claimed = false
             var vertical = false
-            var lastX = down.position.x
+            var anchorValue = 0f
+            var anchorX = 0f
             val slop = viewConfiguration.touchSlop
             try {
                 while (true) {
@@ -170,52 +178,65 @@ fun LiquidBottomTabs(
                     if (!claimed && !vertical) {
                         if (abs(dxTotal) >= slop && abs(dxTotal) > abs(dyTotal)) {
                             claimed = true
+                            anchorX = change.position.x
                             with(dampedDragAnimation) {
                                 onDragStarted(change.position)
                                 press()
-                                // Follow the finger: SNAP to the touched slot
-                                // instantly, then keep following 1:1.
-                                val fingerX = if (isLtr) change.position.x
-                                    else barWidthState.value - change.position.x
-                                val fraction = (fingerX / barWidthState.value).coerceIn(0f, 1f)
-                                snapToValue(fraction * (tabsCount - 1))
                             }
-                            lastX = change.position.x
+                            // TELEPORT the pill to the finger, then follow 1:1.
+                            settleJob.value?.cancel()
+                            val fingerX = if (isLtr) anchorX
+                                else barWidthState.value - anchorX
+                            val fraction = (fingerX / barWidthState.value).coerceIn(0f, 1f)
+                            anchorValue = fraction * (tabsCount - 1)
+                            pillValue = anchorValue
                         } else if (abs(dyTotal) >= slop && abs(dyTotal) >= abs(dxTotal)) {
                             vertical = true
                         }
                     }
                     if (claimed) {
-                        val dx = change.position.x - lastX
-                        lastX = change.position.x
-                        with(dampedDragAnimation) { onDrag(IntSize.Zero, Offset(dx, 0f)) }
+                        val dx = change.position.x - anchorX
+                        pillValue = (anchorValue + dx / tabWidthState.value * if (isLtr) 1f else -1f)
+                            .coerceIn(0f, (tabsCount - 1).toFloat())
                         change.consume()
                     }
                     pointerId = change.id
                 }
                 if (claimed) {
-                    with(dampedDragAnimation) {
-                        onDragStopped()
-                        release()
+                    settlePill(pillValue.roundToInt().coerceIn(0, tabsCount - 1))
+                    with(dampedDragAnimation) { release() }
+                } else if (!vertical) {
+                    // Plain tap ANYWHERE: the pill jumps straight to the
+                    // finger's focus (nearest slot) instead of sliding.
+                    val fingerX = if (isLtr) down.position.x
+                        else barWidthState.value - down.position.x
+                    val index = ((fingerX / barWidthState.value).coerceIn(0f, 1f) * (tabsCount - 1))
+                        .roundToInt().coerceIn(0, tabsCount - 1)
+                    if (index != currentIndex) {
+                        settleJob.value?.cancel()
+                        pillValue = index.toFloat()
+                        currentIndex = index
                     }
                 }
             } catch (e: CancellationException) {
                 if (claimed) {
-                    with(dampedDragAnimation) {
-                        onDragStopped()
-                        release()
-                    }
+                    settlePill(pillValue.roundToInt().coerceIn(0, tabsCount - 1))
+                    with(dampedDragAnimation) { release() }
                 }
                 throw e
             }
         }
     }
     LaunchedEffect(selectedTabIndex) {
-        snapshotFlow { selectedTabIndex() }.collectLatest { currentIndex = it }
+        snapshotFlow { selectedTabIndex() }.collectLatest { index ->
+            if (index != currentIndex) {
+                currentIndex = index
+                settlePill(index)
+            }
+        }
     }
     LaunchedEffect(dampedDragAnimation) {
         snapshotFlow { currentIndex }.drop(1).collectLatest { index ->
-            dampedDragAnimation.animateToValue(index.toFloat())
             currentOnTabSelected(index)
         }
     }
@@ -228,23 +249,14 @@ fun LiquidBottomTabs(
             barWidthState.value = constraints.maxWidth.toFloat()
         }
 
-        val offsetAnimation = offsetAnimationState.value
-
-        val panelOffset by remember(density) {
-            derivedStateOf {
-                val fraction = (offsetAnimation.value / constraints.maxWidth).coerceIn(-1f, 1f)
-                with(density) { 4f.dp.toPx() * fraction.sign * EaseOut.transform(abs(fraction)) }
-            }
-        }
-
         val interactiveHighlight = remember(animationScope, dampedDragAnimation, damping) {
             InteractiveHighlight(
                 animationScope = animationScope,
                 damping = damping,
                 position = { size, _ ->
                     Offset(
-                        if (isLtr) (dampedDragAnimation.value + 0.5f) * tabWidth + panelOffset
-                        else size.width - (dampedDragAnimation.value + 0.5f) * tabWidth + panelOffset,
+                        if (isLtr) (pillValue + 0.5f) * tabWidth
+                        else size.width - (pillValue + 0.5f) * tabWidth,
                         size.height / 2f
                     )
                 }
@@ -253,7 +265,6 @@ fun LiquidBottomTabs(
 
         Row(
             Modifier
-                .graphicsLayer { translationX = panelOffset }
                 .drawBackdrop(
                     backdrop = backdrop.sampled,
                     shape = { Capsule() },
@@ -300,7 +311,6 @@ fun LiquidBottomTabs(
                     .clearAndSetSemantics {}
                     .alpha(0f)
                     .layerBackdrop(tabsBackdrop)
-                    .graphicsLayer { translationX = panelOffset }
                     .drawBackdrop(
                         backdrop = backdrop.sampled,
                         shape = { Capsule() },
@@ -338,11 +348,10 @@ fun LiquidBottomTabs(
                 .padding(horizontal = 4f.dp)
                 .graphicsLayer {
                     translationX =
-                        if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
-                        else size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
+                        if (isLtr) pillValue * tabWidth
+                        else size.width - (pillValue + 1f) * tabWidth
                 }
                 .then(interactiveHighlight.gestureModifier)
-                .then(dampedDragAnimation.modifier)
                 .drawBackdrop(
                     backdrop = rememberCombinedBackdrop(backdrop.sampled, tabsBackdrop),
                     shape = { Capsule() },

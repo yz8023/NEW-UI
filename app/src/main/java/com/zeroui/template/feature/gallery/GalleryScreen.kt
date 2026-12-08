@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
@@ -152,15 +150,15 @@ fun GalleryScreen(bottomInset: Dp, onNavigate: (AppRoute) -> Unit) {
 /** Compact overview tile on the gallery landing page. */
 @Composable
 private fun GalleryStatTile(modifier: Modifier, value: String, label: String) {
-    ListCard(modifier.heightIn(min = 76.dp)) {
+    ListCard(modifier) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().height(64.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = value,
-                fontSize = 18.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.primary,
                 maxLines = 1,

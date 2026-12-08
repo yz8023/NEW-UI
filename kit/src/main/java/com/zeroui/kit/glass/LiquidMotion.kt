@@ -184,12 +184,12 @@ internal class DampedDragAnimation(
         }
     }
 
-    /** Instant reposition (no spring): the finger-follow jump on the dock. */
-    fun snapToValue(value: Float) {
-        val target = value.coerceIn(valueRange)
-        animationScope.launch {
-            valueAnimation.snapTo(target)
-        }
+    /** Instant reposition (no spring): the finger-follow jump on the dock.
+     *  Suspend + synchronous: an async snap gets cancelled by the next spring
+     *  update (Animatable mutation queue), so the pill would snap back to its
+     *  old slot instead of following the finger. */
+    suspend fun snapToImmediate(value: Float) {
+        valueAnimation.snapTo(value.coerceIn(valueRange))
     }
 
     fun animateToValue(value: Float) {

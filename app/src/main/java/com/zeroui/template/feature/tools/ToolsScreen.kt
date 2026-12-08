@@ -5,7 +5,7 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -53,15 +53,15 @@ private suspend fun dirSizeMib(dir: File): Double = withContext(Dispatchers.IO) 
 /** Compact overview tile used by the sample settings tab. */
 @Composable
 private fun StatTile(modifier: Modifier, value: String, label: String) {
-    ListCard(modifier.heightIn(min = 76.dp)) {
+    ListCard(modifier) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().height(64.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = value,
-                fontSize = 18.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.primary,
                 maxLines = 1,

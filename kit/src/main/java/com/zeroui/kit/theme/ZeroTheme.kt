@@ -1,17 +1,13 @@
 package com.zeroui.kit.theme
 
 import android.app.Activity
-import android.app.UiModeManager
-import android.content.Context
 import android.content.ContextWrapper
-import android.os.Build
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -19,7 +15,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
@@ -118,9 +113,7 @@ fun ZeroTheme(
         DarkMode.Light -> false
         DarkMode.Dark -> true
     }
-    val context = LocalContext.current
     SystemBarAppearance(dark)
-    LaunchedEffect(settings.darkMode) { syncApplicationNightMode(context, settings.darkMode) }
 
     val controller = remember(dark, settings.dynamicColor, settings.seedColor, settings.palette, settings.globalDye, material) {
         val keyed = settings.dynamicColor && settings.seedColor != 0
@@ -248,24 +241,5 @@ private fun SystemBarAppearance(dark: Boolean) {
             isAppearanceLightStatusBars = !dark
             isAppearanceLightNavigationBars = !dark
         }
-    }
-}
-
-/**
- * Publishes the dark selection to the system on Android 12 and above.
- * The splash screen is drawn by the system before any of our code runs; without this
- * it follows the system theme and flashes the wrong color on a forced light or dark app.
- */
-private fun syncApplicationNightMode(context: Context, mode: DarkMode) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-    val manager = context.getSystemService(UiModeManager::class.java) ?: return
-    runCatching {
-        manager.setApplicationNightMode(
-            when (mode) {
-                DarkMode.System -> UiModeManager.MODE_NIGHT_AUTO
-                DarkMode.Light -> UiModeManager.MODE_NIGHT_NO
-                DarkMode.Dark -> UiModeManager.MODE_NIGHT_YES
-            },
-        )
     }
 }

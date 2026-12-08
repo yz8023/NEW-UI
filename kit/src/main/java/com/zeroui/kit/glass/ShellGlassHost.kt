@@ -40,76 +40,45 @@ fun ShellGlassHost(
         MiuixTheme.colorScheme.background
     }
     val dark = LocalIsDark.current
+    val liquidActive = liquidEnabled && isLiquidGlassSupported()
+    val frostedActive = !liquidActive && frostedEnabled && shaderUsable()
     val aurora = page == null && (liquidEnabled || frostedEnabled)
     val phase = if (aurora) rememberAuroraPhase() else 0f
-    when {
-        liquidEnabled && isLiquidGlassSupported() -> {
-            val backdrop = rememberLiquidBackdrop()
-            Box(Modifier.fillMaxSize().background(base)) {
-                if (backdrop != null) {
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .graphicsLayer()
-                            .liquidSource(backdrop)
-                            .drawBehind {
-                                drawRect(base)
-                                page?.let { drawPageBackground(it, base) }
-                                if (aurora) drawAurora(phase, dark)
-                            },
-                    )
-                    CompositionLocalProvider(LocalCardGlass provides CardGlass(liquid = backdrop)) {
-                        content()
-                    }
-                } else {
-                    content()
-                }
+
+    // The glass style is resolved BEFORE content composes and content() has
+    // exactly ONE call site: a style switch must not move content into another
+    // composition slot, or the whole navigation state (back stack, tabs,
+    // scroll) resets to the root page on every style change.
+    val needsBlurLayer = frostedActive || page != null
+    val blurLayer = if (needsBlurLayer) rememberLayerBackdrop() else null
+    val glass = when {
+        liquidActive -> rememberLiquidBackdrop()?.let { CardGlass(liquid = it) }
+        needsBlurLayer && blurLayer != null ->
+            remember(blurLayer) { BlurBackdrop(blurLayer) }.let { CardGlass(blur = it) }
+        else -> null
+    }
+
+    Box(Modifier.fillMaxSize().background(base)) {
+        if (glass != null || page != null) {
+            val liquidBackdrop = glass?.liquid
+            val blurBackdrop = glass?.blur
+            val sample: Modifier = when {
+                liquidBackdrop != null ->
+                    Modifier.matchParentSize().graphicsLayer().liquidSource(liquidBackdrop)
+                blurBackdrop != null ->
+                    Modifier.matchParentSize().graphicsLayer().blurSource(blurBackdrop)
+                else -> Modifier.matchParentSize()
             }
+            Box(
+                sample.drawBehind {
+                    drawRect(base)
+                    page?.let { drawPageBackground(it, base) }
+                    if (aurora) drawAurora(phase, dark)
+                },
+            )
         }
-        frostedEnabled && shaderUsable() -> {
-            val layer = rememberLayerBackdrop()
-            val backdrop = remember(layer) { BlurBackdrop(layer) }
-            Box(Modifier.fillMaxSize().background(base)) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .graphicsLayer()
-                        .blurSource(backdrop)
-                        .drawBehind {
-                            drawRect(base)
-                            page?.let { drawPageBackground(it, base) }
-                            if (aurora) drawAurora(phase, dark)
-                        },
-                )
-                CompositionLocalProvider(LocalCardGlass provides CardGlass(blur = backdrop)) {
-                    content()
-                }
-            }
-        }
-        else -> {
-            // Glass off but a wallpaper present: cards can still be frosted
-            // (material pick), so record base + image into a blur layer.
-            if (page != null) {
-                val layer = rememberLayerBackdrop()
-                val backdrop = remember(layer) { BlurBackdrop(layer) }
-                Box(Modifier.fillMaxSize().background(base)) {
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .graphicsLayer()
-                            .blurSource(backdrop)
-                            .drawBehind {
-                                drawRect(base)
-                                drawPageBackground(page, base)
-                            },
-                    )
-                    CompositionLocalProvider(LocalCardGlass provides CardGlass(blur = backdrop)) {
-                        content()
-                    }
-                }
-            } else {
-                Box(Modifier.fillMaxSize().background(base)) { content() }
-            }
+        CompositionLocalProvider(LocalCardGlass provides glass) {
+            content()
         }
     }
 }
