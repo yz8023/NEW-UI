@@ -3,7 +3,7 @@
   "app/src/main/java/com/zeroui/template/feature/home/HomeBackgroundImage.kt": 1,
   "app/src/main/java/com/zeroui/template/feature/home/HomeScreen.kt": 8,
   "app/src/main/java/com/zeroui/template/feature/home/SystemInfoCard.kt": 2,
-  "app/src/main/java/com/zeroui/template/feature/main/MainScreen.kt": 5,
+  "app/src/main/java/com/zeroui/template/feature/main/MainScreen.kt": 6,
   "app/src/main/java/com/zeroui/template/feature/settings/AppSettingsScreen.kt": 32,
   "app/src/main/java/com/zeroui/template/feature/settings/ContributorWall.kt": 4,
   "app/src/main/java/com/zeroui/template/feature/settings/HomeBackgroundPage.kt": 14,
@@ -37,6 +37,7 @@
   "kit/src/main/java/com/zeroui/kit/glass/Aurora.kt": 8,
   "kit/src/main/java/com/zeroui/kit/glass/Blur.kt": 4,
   "kit/src/main/java/com/zeroui/kit/glass/LiquidBottomTabs.kt": 1,
+  "kit/src/main/java/com/zeroui/kit/glass/LiquidDockFab.kt": 2,
   "kit/src/main/java/com/zeroui/kit/glass/LiquidSlider.kt": 3,
   "kit/src/main/java/com/zeroui/kit/glass/LiquidToggle.kt": 2,
   "kit/src/main/java/com/zeroui/kit/glass/ShellGlassHost.kt": 2

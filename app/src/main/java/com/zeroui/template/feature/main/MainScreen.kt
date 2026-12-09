@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.zeroui.kit.components.ConfirmDialog
 import com.zeroui.kit.components.Icon
 import com.zeroui.kit.glass.LiquidBottomTab
+import com.zeroui.kit.glass.LiquidDockFab
 import com.zeroui.kit.glass.LiquidBottomTabs
 import com.zeroui.kit.glass.LocalLiquidBottomTabActive
 import com.zeroui.kit.glass.LocalLiquidIntensity
@@ -418,26 +419,63 @@ fun MainScreen(
                             .padding(bottom = LiquidNavBottomGap)
                             .retreatWhenCovered(navTransition, NavEdge.Bottom, reducedMotion, LiquidNavBottomGap),
                     ) {
-                        LiquidBottomTabs(
-                            selectedTabIndex = selectedTabProvider,
-                            onTabSelected = goToTab,
-                            backdrop = LocalCardGlass.current?.liquid?.plus(liquidBackdrop)
-                                ?: liquidBackdrop,
-                            tabsCount = visibleTabs.size,
-                            modifier = Modifier.width(NavGlassWidth),
-                            barHeight = NavGlassHeight,
-                            intensity = intensity,
-                        ) {
-                            val iconColor = MiuixTheme.colorScheme.onSurfaceContainer
-                            visibleTabs.forEach { entry ->
-                                LiquidBottomTab(onClick = { goToTab(visibleTabs.indexOf(entry)) }) {
-                                    val active = LocalLiquidBottomTabActive.current
-                                    Icon(
-                                        imageVector = mainTabIcon(entry),
-                                        contentDescription = stringResource(entry.labelRes),
-                                        tint = if (active) iconColor else iconColor.copy(alpha = 0.4f),
-                                        modifier = Modifier.size(28.dp),
-                                    )
+                        val dockBackdrop = LocalCardGlass.current?.liquid?.plus(liquidBackdrop)
+                            ?: liquidBackdrop
+                        if (LocalAppearanceExtras.current.dockFab) {
+                            // Floating-button dock style: the bar collapses
+                            // into a draggable glass ball; tap/long-press
+                            // expands it back into the full dock.
+                            var fabExpanded by rememberSaveable { mutableStateOf(false) }
+                            LiquidDockFab(
+                                expanded = fabExpanded,
+                                onExpandedChange = { fabExpanded = it },
+                                backdrop = dockBackdrop,
+                                selectedTabIndex = selectedTabProvider,
+                                onTabSelected = { index ->
+                                    goToTab(index)
+                                    fabExpanded = false
+                                },
+                                tabsCount = visibleTabs.size,
+                                ballIcon = mainTabIcon(tab),
+                                capsuleWidth = NavGlassWidth,
+                                barHeight = NavGlassHeight,
+                                intensity = intensity,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                val iconColor = MiuixTheme.colorScheme.onSurfaceContainer
+                                visibleTabs.forEach { entry ->
+                                    LiquidBottomTab(onClick = { goToTab(visibleTabs.indexOf(entry)) }) {
+                                        val active = LocalLiquidBottomTabActive.current
+                                        Icon(
+                                            imageVector = mainTabIcon(entry),
+                                            contentDescription = stringResource(entry.labelRes),
+                                            tint = if (active) iconColor else iconColor.copy(alpha = 0.4f),
+                                            modifier = Modifier.size(28.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            LiquidBottomTabs(
+                                selectedTabIndex = selectedTabProvider,
+                                onTabSelected = goToTab,
+                                backdrop = dockBackdrop,
+                                tabsCount = visibleTabs.size,
+                                modifier = Modifier.width(NavGlassWidth),
+                                barHeight = NavGlassHeight,
+                                intensity = intensity,
+                            ) {
+                                val iconColor = MiuixTheme.colorScheme.onSurfaceContainer
+                                visibleTabs.forEach { entry ->
+                                    LiquidBottomTab(onClick = { goToTab(visibleTabs.indexOf(entry)) }) {
+                                        val active = LocalLiquidBottomTabActive.current
+                                        Icon(
+                                            imageVector = mainTabIcon(entry),
+                                            contentDescription = stringResource(entry.labelRes),
+                                            tint = if (active) iconColor else iconColor.copy(alpha = 0.4f),
+                                            modifier = Modifier.size(28.dp),
+                                        )
+                                    }
                                 }
                             }
                         }

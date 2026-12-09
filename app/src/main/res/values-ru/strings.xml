@@ -538,4 +538,6 @@
     <string name="tools_section_about">О программе</string>
     <string name="tools_app_version">Версия приложения</string>
     <string name="tools_engine_version">Версия движка</string>
+    <string name="nav_dock_fab">Плавающий Dock</string>
+    <string name="nav_dock_fab_sub">Панель сворачивается в стеклянную плавающую кнопку: коснитесь или удерживайте для раскрытия, перетаскивайте свободно — остановится у ближайшего центра или края.</string>
 </resources>

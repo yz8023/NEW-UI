@@ -28,6 +28,7 @@ import com.zeroui.kit.components.ListRow
 import com.zeroui.kit.components.Card
 import com.zeroui.kit.components.Icon
 import com.zeroui.kit.components.SectionTitle
+import com.zeroui.kit.components.SwitchPreference
 import com.zeroui.kit.components.Switch
 import com.zeroui.kit.components.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -70,6 +71,19 @@ internal fun NavTabsPage(pad: PaddingValues) {
         modifier = Modifier.fillMaxSize().dragContainer(dragDropState),
         contentPadding = pad
     ) {
+        item(key = "dockFab") {
+            Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), contentPadding = PaddingValues(0.dp)) {
+                SwitchPreference(
+                    title = stringResource(R.string.nav_dock_fab),
+                    summary = stringResource(R.string.nav_dock_fab_sub),
+                    checked = controller.extras.dockFab,
+                    onCheckedChange = { checked ->
+                        controller.setExtras(controller.extras.copy(dockFab = checked))
+                    },
+                )
+            }
+        }
+
         item(key = "navShownTitle") { SectionTitle(stringResource(R.string.nav_tabs_shown)) }
         itemsIndexed(shown, key = { _, tab -> tab.name }) { index, tab ->
             DraggableItem(dragDropState, NAV_TABS_HEADER + index) {

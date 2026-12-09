@@ -448,6 +448,9 @@ public final class com.zeroui.kit.glass.LiquidBottomTabsKt {
 public final class com.zeroui.kit.glass.LiquidButtonKt {
   public static final void LiquidButton-Z2rwAZA(kotlin.jvm.functions.Function0<kotlin.Unit>, com.zeroui.kit.glass.LiquidBackdrop, androidx.compose.ui.Modifier, boolean, boolean, long, long, float, float, kotlin.jvm.functions.Function3<? super androidx.compose.foundation.layout.RowScope, ? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, androidx.compose.runtime.Composer, int, int);
 }
+public final class com.zeroui.kit.glass.LiquidDockFabKt {
+  public static final void LiquidDockFab-LBhLsqs(boolean, kotlin.jvm.functions.Function1<? super java.lang.Boolean, kotlin.Unit>, com.zeroui.kit.glass.LiquidBackdrop, kotlin.jvm.functions.Function0<java.lang.Integer>, kotlin.jvm.functions.Function1<? super java.lang.Integer, kotlin.Unit>, int, androidx.compose.ui.graphics.vector.ImageVector, float, androidx.compose.ui.Modifier, float, float, kotlin.jvm.functions.Function3<? super androidx.compose.foundation.layout.RowScope, ? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>, androidx.compose.runtime.Composer, int, int, int);
+}
 public final class com.zeroui.kit.glass.LiquidGlassKt {
   public static final boolean isLiquidGlassSupported();
   public static final androidx.compose.runtime.ProvidableCompositionLocal<java.lang.Float> getLocalLiquidIntensity();

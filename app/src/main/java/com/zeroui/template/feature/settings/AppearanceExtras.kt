@@ -94,6 +94,8 @@ data class AppearanceExtras(
     val topBar: TopBarStyle = TopBarStyle.Large,
     val topBarBlur: Boolean = true,
     val bottomBarBlur: Boolean = true,
+    /** Dock style: false = the glass bar, true = a floating glass button. */
+    val dockFab: Boolean = false,
     val elasticScroll: Boolean = true,
     val homeTitle: HomeTitle = HomeTitle.AppName,
     val wideNav: WideNav = WideNav.Rail,

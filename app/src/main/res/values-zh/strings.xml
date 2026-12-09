@@ -539,4 +539,6 @@
     <string name="tools_section_about">关于</string>
     <string name="tools_app_version">应用版本</string>
     <string name="tools_engine_version">引擎版本</string>
+    <string name="nav_dock_fab">悬浮 Dock</string>
+    <string name="nav_dock_fab_sub">底栏收起为一颗玻璃悬浮按钮:点按或长按展开切页,可任意拖动,松手停在最近的中心或边缘。</string>
 </resources>
