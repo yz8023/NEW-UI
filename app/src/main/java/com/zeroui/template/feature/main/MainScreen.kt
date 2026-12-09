@@ -429,6 +429,10 @@ fun MainScreen(
                                 blur = backdrop.takeIf { bottomBlur },
                                 ballIcon = mainTabIcon(tab),
                                 intensity = intensity,
+                                locked = LocalAppearanceExtras.current.dockFabLocked,
+                                onSwitchPage = { delta ->
+                                    goToTab((selectedTabProvider() + delta).coerceIn(0, visibleTabs.size - 1))
+                                },
                                 dock = { materialBar() },
                             )
                             LaunchedEffect(tab) { if (fabExpanded) fabExpanded = false }
