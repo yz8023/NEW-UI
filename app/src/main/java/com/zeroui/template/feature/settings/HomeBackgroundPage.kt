@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -213,6 +214,15 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                         items = DimLabels.map { stringResource(it) },
                         selectedIndex = dimIndex,
                         onSelectedIndexChange = { controller.setHomeBackgroundDim(DimLevels[it]) }
+                    )
+                    TuningSlider(
+                        title = stringResource(R.string.card_texture),
+                        summary = stringResource(R.string.card_texture_sub),
+                        value = controller.textureStrength / 100f,
+                        valueRange = 0f..1f,
+                        format = { "${(100 * it).toInt()}%" },
+                        icon = SettingIcons.material,
+                        onValueChange = { v -> controller.setTextureStrength((100 * v).toInt()) },
                     )
                     val extras = controller.extras
                     DropdownPreference(
@@ -608,6 +618,7 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                 history = history,
                 current = current,
                 busyPresetId = busyPresetId,
+                texture = controller.textureStrength / 100f,
                 onSaveRequest = { saveRequest = it },
                 onExportAllRequest = { exportAllRequest = true },
                 onApplyPreset = { preset ->
@@ -782,6 +793,7 @@ private fun HistoryCard(
     onDelete: (File) -> Unit,
     onSaveRequest: (File) -> Unit,
     onExportAllRequest: () -> Unit,
+    texture: Float,
 ) {
     Column(Modifier.padding(vertical = 6.dp)) {
         Card(
@@ -847,6 +859,21 @@ private fun HistoryCard(
                                             .background(MiuixTheme.colorScheme.surfaceContainerHigh),
                                     )
                                 }
+                                Box(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                0f to Color.Transparent,
+                                                1f to Color.Black.copy(alpha = 0.22f * texture),
+                                            )
+                                        )
+                                )
+                                Box(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .border(0.5.dp, Color.White.copy(alpha = 0.20f * texture), RoundedCornerShape(14.dp))
+                                )
                                 if (busyPresetId == preset.id) {
                                     Box(
                                         Modifier.fillMaxSize()
@@ -997,6 +1024,7 @@ private fun HistoryCard(
                             focused = index == focusIndex,
                             ratio = ratio,
                             tilt = tilt,
+                            texture = texture,
                             onClick = { onApply(file) },
                             onLongClick = { onDelete(file) },
                             onDoubleClick = { onSaveRequest(file) },
@@ -1017,6 +1045,8 @@ private fun HistoryThumb(
     focused: Boolean,
     ratio: Float,
     tilt: Float = 0f,
+    /** Card texture strength 0..1 (settings "质感"), scales sheen/scrim/bevel. */
+    texture: Float = 0.6f,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1047,7 +1077,7 @@ private fun HistoryThumb(
         label = "thumbLift",
     )
     val elevation by animateDpAsState(
-        targetValue = if (focused) 16.dp else 0.dp,
+        targetValue = if (focused) 16.dp else (4f * texture).dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow,
@@ -1135,6 +1165,39 @@ private fun HistoryThumb(
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
+            )
+        }
+        // Material texture: diagonal gloss sheen, bottom scrim and a hairline
+        // bevel — all scaled by the texture-strength setting (0 = flat).
+        if (texture > 0f) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .drawBehind {
+                        drawRect(
+                            Brush.linearGradient(
+                                0f to Color.White.copy(alpha = 0.16f * texture),
+                                0.55f to Color.Transparent,
+                                start = Offset.Zero,
+                                end = Offset(size.width * 0.75f, size.height * 0.45f),
+                            )
+                        )
+                    }
+            )
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.30f * texture),
+                        )
+                    )
+            )
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .border(0.5.dp, Color.White.copy(alpha = 0.22f * texture), thumbShape)
             )
         }
         if (selected) {

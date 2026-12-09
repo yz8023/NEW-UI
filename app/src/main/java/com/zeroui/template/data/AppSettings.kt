@@ -14,6 +14,7 @@ import com.zeroui.template.feature.settings.KeyColorFromBackground
 import com.zeroui.template.feature.settings.ThemeMode
 import com.zeroui.template.feature.settings.WallpaperSource
 import kotlinx.serialization.Serializable
+import com.zeroui.kit.theme.ColorSpecPref
 import com.zeroui.kit.theme.PaletteStyle
 
 /** Persisted user settings. */
@@ -28,6 +29,8 @@ data class AppSettings(
     val monetPaletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     /** GLOBAL dye: the picked colour tints every surface, not just accents. */
     val monetGlobalDye: Boolean = false,
+    /** Dynamic-colour spec: 0 follows the OS, 1 = 2021 classic, 2 = 2025 expressive. */
+    val colorSpec: Int = 0,
     val pureBlack: Boolean = false,
     val reduceMotion: MotionMode = MotionMode.System,
     val glassMode: GlassMode = GlassMode.Liquid,
@@ -55,6 +58,8 @@ data class AppSettings(
     val iconStyle: SettingIconStyle = SettingIconStyle.Filled,
     val homeBackground: String = "",
     val homeBackgroundDim: Int = 40,
+    /** Card texture intensity for wallpaper thumbnails, percent (0..100). */
+    val textureStrength: Int = 60,
     val wallpaperSource: WallpaperSource = WallpaperSource.Local,
     val wallpaperUrl: String = "",
     val wallpaperCache: Boolean = true,
@@ -163,6 +168,11 @@ fun AppSettings.toThemeSettings(backgroundSeed: Int): ThemeSettings = ThemeSetti
     dynamicColor = monet,
     seedColor = if (monetKeyColor == KeyColorFromBackground) backgroundSeed else monetKeyColor,
     palette = monetPaletteStyle,
+    colorSpec = when (colorSpec) {
+        1 -> ColorSpecPref.Spec2021
+        2 -> ColorSpecPref.Spec2025
+        else -> ColorSpecPref.System
+    },
     pureBlack = pureBlack,
     motion = reduceMotion,
     uiScale = extras.uiScale,

@@ -87,6 +87,9 @@ val LocalDialogPosition = staticCompositionLocalOf { DialogPosition.Bottom }
  * @property glassIntensity Strength of Liquid Glass in percent.
  */
 @Immutable
+/** Dynamic-colour spec preference: follow the OS, or force one generation. */
+enum class ColorSpecPref { System, Spec2021, Spec2025 }
+
 data class ThemeSettings(
     val style: UiStyle = UiStyle.Miuix,
     val darkMode: DarkMode = DarkMode.System,
@@ -109,6 +112,8 @@ data class ThemeSettings(
     val glassPrimaryMix: Float = 0.12f,
     /** GLOBAL dye: the picked colour tints every surface, not just accents. */
     val globalDye: Boolean = false,
+    /** Colour-spec choice for both the Miuix and Material palette paths. */
+    val colorSpec: ColorSpecPref = ColorSpecPref.System,
     val reboundDamping: Int = 50,
     val listDensity: ListDensity = ListDensity.Standard,
     val topBar: TopBarStyle = TopBarStyle.Large,

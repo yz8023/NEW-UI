@@ -115,7 +115,7 @@ fun ZeroTheme(
     }
     SystemBarAppearance(dark)
 
-    val controller = remember(dark, settings.dynamicColor, settings.seedColor, settings.palette, settings.globalDye, material) {
+    val controller = remember(dark, settings.dynamicColor, settings.seedColor, settings.palette, settings.globalDye, settings.colorSpec, material) {
         val keyed = settings.dynamicColor && settings.seedColor != 0
         val dyed = settings.globalDye && keyed
         ThemeController(
@@ -133,14 +133,18 @@ fun ZeroTheme(
             },
             lightColors = if (dyed) globalDyeColors(settings.seedColor, dark = false) else lightColorScheme(),
             darkColors = if (dyed) globalDyeColors(settings.seedColor, dark = true) else darkColorScheme(),
-            colorSpec = if (UseColorSpec2025) ThemeColorSpec.Spec2025 else ThemeColorSpec.Spec2021,
+            colorSpec = when (settings.colorSpec) {
+                ColorSpecPref.Spec2021 -> ThemeColorSpec.Spec2021
+                ColorSpecPref.Spec2025 -> ThemeColorSpec.Spec2025
+                ColorSpecPref.System -> if (UseColorSpec2025) ThemeColorSpec.Spec2025 else ThemeColorSpec.Spec2021
+            },
             paletteStyle = if (keyed) settings.palette.toMiuix() else ThemePaletteStyle.TonalSpot,
             isDark = dark,
         )
     }
     val black = settings.pureBlack && dark
     val materialColors = if (material) {
-        val scheme = rememberMaterialColorScheme(dark, settings.dynamicColor, settings.seedColor, settings.palette)
+        val scheme = rememberMaterialColorScheme(dark, settings.dynamicColor, settings.seedColor, settings.palette, settings.colorSpec)
         remember(scheme, black) { if (black) scheme.pureBlack() else scheme }
     } else {
         null

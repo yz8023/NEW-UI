@@ -55,6 +55,8 @@ class AppController(
     val monet: Boolean get() = settings.monet
     val monetKeyColor: Int get() = settings.monetKeyColor
     val monetPaletteStyle: PaletteStyle get() = settings.monetPaletteStyle
+    val colorSpec: Int get() = settings.colorSpec
+    val textureStrength: Int get() = settings.textureStrength
     val uiStyle: UiStyle get() = settings.uiStyle
     val homeBackground: String get() = settings.homeBackground
     val homeBackgroundDim: Int get() = settings.homeBackgroundDim
@@ -146,6 +148,8 @@ class AppController(
     /** The GLOBAL dye pick: this colour seeds every surface in the scheme. */
     fun setGlobalDyeColor(value: Int) = edit { it.copy(monetKeyColor = value, monetGlobalDye = true) }
     fun setMonetPaletteStyle(value: PaletteStyle) = edit { it.copy(monetPaletteStyle = value) }
+    fun setColorSpec(value: Int) = edit { it.copy(colorSpec = value) }
+    fun setTextureStrength(value: Int) = edit { it.copy(textureStrength = value.coerceIn(0, 100)) }
     fun setUiStyle(value: UiStyle) = update { it.copy(uiStyle = value) }
     fun setHomeBackground(value: String) = edit { it.copy(homeBackground = value) }
     fun setHomeBackgroundDim(value: Int) = edit { it.copy(homeBackgroundDim = value) }

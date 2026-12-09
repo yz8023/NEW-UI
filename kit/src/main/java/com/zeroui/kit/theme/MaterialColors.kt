@@ -34,29 +34,35 @@ internal fun rememberMaterialColorScheme(
     dynamicColor: Boolean,
     seedColor: Int,
     palette: PaletteStyle,
+    specPref: ColorSpecPref = ColorSpecPref.System,
 ): ColorScheme {
     val context = LocalContext.current
-    return remember(dark, dynamicColor, seedColor, palette) {
+    return remember(dark, dynamicColor, seedColor, palette, specPref) {
         when {
             // Wallpaper colors exist from Android 12; older systems fall through to
             // the baseline palette.
             dynamicColor && seedColor == 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
                 if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            dynamicColor && seedColor != 0 -> colorSchemeFromSeed(seedColor, palette, dark)
+            dynamicColor && seedColor != 0 -> colorSchemeFromSeed(seedColor, palette, dark, specPref)
             else -> colorSchemeFromSeed(MaterialBaselineSeed, PaletteStyle.TonalSpot, dark)
         }
     }
 }
 
 /** Generates a Material color scheme from [seed]. */
-internal fun colorSchemeFromSeed(seed: Int, style: PaletteStyle, dark: Boolean): ColorScheme {
+internal fun colorSchemeFromSeed(
+    seed: Int,
+    style: PaletteStyle,
+    dark: Boolean,
+    specPref: ColorSpecPref = ColorSpecPref.System,
+): ColorScheme {
     // The 2025 spec only defines these four variants.
     val spec2025Supported =style == PaletteStyle.TonalSpot || style == PaletteStyle.Neutral ||
         style == PaletteStyle.Vibrant || style == PaletteStyle.Expressive
-    val spec = if (UseColorSpec2025 && spec2025Supported) {
-        ColorSpec.SpecVersion.SPEC_2025
-    } else {
-        ColorSpec.SpecVersion.SPEC_2021
+    val spec = when (specPref) {
+        ColorSpecPref.Spec2021 -> ColorSpec.SpecVersion.SPEC_2021
+        ColorSpecPref.Spec2025 -> if (spec2025Supported) ColorSpec.SpecVersion.SPEC_2025 else ColorSpec.SpecVersion.SPEC_2021
+        ColorSpecPref.System -> if (UseColorSpec2025 && spec2025Supported) ColorSpec.SpecVersion.SPEC_2025 else ColorSpec.SpecVersion.SPEC_2021
     }
     val hct = Hct.fromInt(seed)
     val platform = DynamicScheme.Platform.PHONE

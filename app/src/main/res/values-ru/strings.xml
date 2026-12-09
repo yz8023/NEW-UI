@@ -131,6 +131,13 @@
     <string name="home_bg_dim_medium">Среднее</string>
     <string name="home_bg_dim_none">Нет</string>
     <string name="home_bg_dim_sub">Вуаль поверх изображения</string>
+    <string name="color_spec">Цветовая спецификация</string>
+    <string name="color_spec_sub">Правила генерации палитры: классика 2021 или экспрессивная 2025</string>
+    <string name="color_spec_auto">Как в системе</string>
+    <string name="color_spec_2021">Классическая (2021)</string>
+    <string name="color_spec_2025">Экспрессивная (2025)</string>
+    <string name="card_texture">Текстура карточек</string>
+    <string name="card_texture_sub">Блеск, затемнение и рельефная рамка на карточках обоев</string>
     <string name="home_bg_entry_off">Не задан</string>
     <string name="home_bg_entry_on">Задан</string>
     <string name="home_bg_history">Локальные обои</string>

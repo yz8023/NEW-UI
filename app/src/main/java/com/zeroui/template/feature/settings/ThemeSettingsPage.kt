@@ -312,6 +312,18 @@ internal fun ThemeSettingsPage(
                                         }
                                     )
                                 }
+                                DropdownPreference(
+                                    title = stringResource(R.string.color_spec),
+                                    summary = stringResource(R.string.color_spec_sub),
+                                    startAction = { PreferenceIcon(SettingIcons.monet) },
+                                    items = listOf(
+                                        stringResource(R.string.color_spec_auto),
+                                        stringResource(R.string.color_spec_2021),
+                                        stringResource(R.string.color_spec_2025),
+                                    ),
+                                    selectedIndex = controller.colorSpec,
+                                    onSelectedIndexChange = { controller.setColorSpec(it) }
+                                )
                             }
                         }
                     }

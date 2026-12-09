@@ -132,6 +132,13 @@
     <string name="home_bg_dim_medium">Medium</string>
     <string name="home_bg_dim_none">None</string>
     <string name="home_bg_dim_sub">Adds a layer of the page color over the image to keep text legible</string>
+    <string name="color_spec">Colour spec</string>
+    <string name="color_spec_sub">Palette generation generation: classic 2021 or the expressive 2025 rules</string>
+    <string name="color_spec_auto">Follow system</string>
+    <string name="color_spec_2021">Classic (2021)</string>
+    <string name="color_spec_2025">Expressive (2025)</string>
+    <string name="card_texture">Card texture</string>
+    <string name="card_texture_sub">Sheen, scrim and bevel on wallpaper cards</string>
     <string name="home_bg_entry_off">Use an image as the home page background</string>
     <string name="home_bg_entry_on">Custom image in use</string>
     <string name="home_bg_history">Local wallpapers</string>

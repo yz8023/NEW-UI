@@ -115,13 +115,17 @@ fun rememberHomeBackground(): ImageBitmap? {
         WallpaperSource.Local -> "local:$name#$blur"
     }
     val bitmap by produceState(HomeBackgroundCache.peek(key), key) {
+        // Decode no larger than the screen: full-camera-resolution wallpapers
+        // (4000px = ~55MB ARGB) were the top jank suspect on mid devices.
+        val dm = context.resources.displayMetrics
+        val screenMax = maxOf(dm.widthPixels, dm.heightPixels)
         value = HomeBackgroundCache.peek(key) ?: withContext(Dispatchers.IO) {
             when (source) {
                 WallpaperSource.System -> SystemWallpaper.load(context)
                     ?.let { SystemWallpaper.toBitmap(it) }
                 WallpaperSource.Network -> if (cacheToDisk) {
                     if (name.isEmpty()) null
-                    else HomeBackground.file(context, name)?.let { HomeBackground.decode(it, 2048) }
+                    else HomeBackground.file(context, name)?.let { HomeBackground.decode(it, screenMax) }
                 } else {
                     urls.getOrNull(liveIndex)?.let { NetworkWallpaper.fetchBitmap(it) }?.let { raw ->
                         // Landscape random sources on a portrait screen would
@@ -136,7 +140,7 @@ fun rememberHomeBackground(): ImageBitmap? {
                 }
                 WallpaperSource.Local ->
                     if (name.isEmpty()) null
-                    else HomeBackground.file(context, name)?.let { HomeBackground.decode(it, 2048) }
+                    else HomeBackground.file(context, name)?.let { HomeBackground.decode(it, screenMax) }
             }?.let { src ->
                 if (blur > 0) {
                     // Never recycle the decoded source: even though it looks
