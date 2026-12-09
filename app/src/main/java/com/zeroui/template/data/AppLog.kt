@@ -29,6 +29,10 @@ object AppLog {
         val level: Level,
         val tag: String,
         val message: String,
+        /** Name of the thread that produced the entry. */
+        val thread: String = "",
+        /** Call site as `File.kt:42`, captured when the entry was recorded. */
+        val where: String? = null,
     )
 
     private const val MaxEntries = 1000
@@ -59,7 +63,18 @@ object AppLog {
     fun e(tag: String, message: String) = log(Level.ERROR, tag, message)
 
     fun log(level: Level, tag: String, message: String) {
-        val entry = Entry(System.currentTimeMillis(), level, tag, message)
+        val caller = runCatching { Throwable().stackTrace }.getOrNull()
+            ?.firstOrNull { !it.className.startsWith("com.zeroui.template.data.AppLog") }
+        val entry = Entry(
+            time = System.currentTimeMillis(),
+            level = level,
+            tag = tag,
+            message = message,
+            thread = Thread.currentThread().name,
+            where = caller?.let { frame ->
+                (frame.fileName ?: frame.className.substringAfterLast('.')) + ":" + frame.lineNumber
+            },
+        )
         synchronized(lock) {
             buffer.addLast(entry)
             while (buffer.size > MaxEntries) buffer.removeFirst()
@@ -70,8 +85,12 @@ object AppLog {
             runCatching {
                 val day = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date(entry.time))
                 val time = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date(entry.time))
+                val meta = buildString {
+                    if (entry.thread.isNotBlank()) append(" [").append(entry.thread).append("]")
+                    if (!entry.where.isNullOrBlank()) append(" @").append(entry.where)
+                }
                 File(dir, "app-$day.log")
-                    .appendText("$time ${level.label} $tag: $message\n")
+                    .appendText("$time ${level.label} $tag: $message$meta\n")
             }
         }
     }
@@ -131,7 +150,11 @@ object AppLog {
         }
         val trail = snapshot().joinToString("") { entry ->
             val time = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date(entry.time))
-            "$time ${entry.level.label} ${entry.tag}: ${entry.message}\n"
+            val meta = buildString {
+                if (entry.thread.isNotBlank()) append(" [").append(entry.thread).append("]")
+                if (!entry.where.isNullOrBlank()) append(" @").append(entry.where)
+            }
+            "$time ${entry.level.label} ${entry.tag}: ${entry.message}$meta\n"
         }
         val logcat = logcatTail()
         val context = if (logcat.isEmpty()) "" else buildString {

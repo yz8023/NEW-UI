@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,6 +92,14 @@ fun LogViewerPage(pad: PaddingValues) {
     val crash by produceState(initialValue = null as CrashStats.Summary?, context) {
         value = withContext(Dispatchers.IO) { CrashStats.summary(context) }
     }
+    // Full crash report for the scrollable detail box (head alone hides the
+    // interesting frames far too often).
+    val crashBody by produceState(initialValue = "", crash?.lastFile) {
+        value = withContext(Dispatchers.IO) {
+            val file = crash?.lastFile ?: return@withContext ""
+            runCatching { file.readText() }.getOrDefault("")
+        }
+    }
 
     val timeFormat = remember { SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US) }
     val statusText = status
@@ -141,17 +153,25 @@ fun LogViewerPage(pad: PaddingValues) {
                             color = Color(0xFFE53935),
                         )
                         Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = summary.lastHead.orEmpty(),
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .height(220.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.55f))
-                                .padding(10.dp),
-                        )
+                                .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.55f)),
+                        ) {
+                            Text(
+                                text = crashBody.ifEmpty { summary.lastHead.orEmpty() }
+                                    .let { if (it.length > 16000) it.take(16000) + "\n…" else it },
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(10.dp),
+                            )
+                        }
                         Spacer(Modifier.height(10.dp))
                         TextButton(
                             text = stringResource(R.string.log_export),
@@ -323,7 +343,15 @@ fun LogViewerPage(pad: PaddingValues) {
                         )
                     }
                     Spacer(Modifier.height(8.dp))
-                    val visible = logs.filter { it.level in filter }.takeLast(300).asReversed()
+                    Text(
+                        text = "${logs.size} / 1000",
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.7f),
+                        modifier = Modifier.align(Alignment.End),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    val visible = logs.filter { it.level in filter }.asReversed()
                     if (visible.isEmpty()) {
                         Text(
                             text = stringResource(R.string.log_empty),
@@ -331,7 +359,14 @@ fun LogViewerPage(pad: PaddingValues) {
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                     } else {
-                        visible.forEach { entry -> LogRow(entry, timeFormat) }
+                        // Fixed-height window with its own scroll: the page
+                        // must NOT stretch with the log, the window scrolls
+                        // up/down inside the card.
+                        Box(Modifier.fillMaxWidth().height(340.dp)) {
+                            LazyColumn(Modifier.fillMaxSize()) {
+                                items(visible.size) { index -> LogRow(visible[index], timeFormat) }
+                            }
+                        }
                     }
                 }
             }
@@ -349,29 +384,54 @@ private fun LogRow(entry: AppLog.Entry, format: SimpleDateFormat) {
         AppLog.Level.WARN -> Color(0xFFFFA000)
         AppLog.Level.ERROR -> Color(0xFFE53935)
     }
-    Row(modifier = Modifier.padding(vertical = 3.dp)) {
-        Text(
-            text = format.format(Date(entry.time)),
-            fontSize = 10.sp,
-            fontFamily = FontFamily.Monospace,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.7f),
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = entry.level.label,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace,
-            color = levelColor,
-            modifier = Modifier.width(14.dp),
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = "${entry.tag}: ${entry.message}",
-            fontSize = 11.sp,
-            fontFamily = FontFamily.Monospace,
-            color = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
+    SelectionContainer {
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = format.format(Date(entry.time)),
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.7f),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = entry.level.label,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    color = levelColor,
+                    modifier = Modifier.width(14.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = entry.tag,
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Text(
+                text = entry.message,
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace,
+                color = MiuixTheme.colorScheme.onSurface,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            val meta = listOfNotNull(
+                entry.thread.takeIf { it.isNotBlank() },
+                entry.where?.takeIf { it.isNotBlank() },
+            ).joinToString(" · ")
+            if (meta.isNotEmpty()) {
+                Text(
+                    text = meta,
+                    fontSize = 9.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.55f),
+                    maxLines = 1,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }
