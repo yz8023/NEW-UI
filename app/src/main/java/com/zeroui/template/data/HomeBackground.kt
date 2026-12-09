@@ -4,6 +4,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.provider.MediaStore
 import android.graphics.ImageDecoder
 import android.net.Uri
@@ -20,6 +23,7 @@ import kotlin.math.roundToInt
 object HomeBackground {
     private const val DIR = "home_bg"
     private const val PREFIX = "bg_"
+    private const val ORIG_SUFFIX = ".orig"
 
     const val MAX_HISTORY = 200
 
@@ -58,10 +62,21 @@ object HomeBackground {
         return seed or 0xFF000000.toInt()
     }
 
+    /** True when [displayName] already exists in the media gallery. */
+    fun galleryHas(context: Context, displayName: String): Boolean = runCatching {
+        context.contentResolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Images.Media._ID),
+            "${MediaStore.Images.Media.DISPLAY_NAME} = ?",
+            arrayOf(displayName),
+            null,
+        )?.use { it.count > 0 } ?: false
+    }.getOrDefault(false)
+
     /** Saves [file] into DCIM/壁纸图片 via MediaStore; returns true on success. */
-    fun saveToGallery(context: Context, file: File): Boolean = runCatching {
+    fun saveToGallery(context: Context, file: File, displayName: String = file.name): Boolean = runCatching {
         val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
+            put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
             put(MediaStore.Images.Media.MIME_TYPE, "image/*")
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 put(MediaStore.Images.Media.RELATIVE_PATH, "DCIM/" + context.getString(com.zeroui.template.R.string.gallery_folder))
@@ -76,13 +91,28 @@ object HomeBackground {
     }.getOrDefault(false)
 
     fun history(context: Context): List<File> =
-        dir(context).listFiles { f -> f.isFile && f.name.startsWith(PREFIX) }
-            ?.sortedByDescending { it.lastModified() }
-            .orEmpty()
+        dir(context).listFiles { f ->
+            f.isFile && f.name.startsWith(PREFIX) && !f.name.endsWith(ORIG_SUFFIX)
+        }?.sortedByDescending { it.lastModified() }.orEmpty()
 
     fun import(context: Context, uri: Uri, keep: String): String? {
         val resolver = context.contentResolver
-        return save(context, keep) {
+        // Local picks live OUTSIDE the history set (no bg_ prefix): applying
+        // a local image must not push it into the history strip. The digest
+        // tag also dedupes re-picks of the same image.
+        val digest = runCatching {
+            val md = MessageDigest.getInstance("SHA-1")
+            resolver.openInputStream(uri)?.use { input ->
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    md.update(buf, 0, n)
+                }
+            }
+            md.digest().take(8).joinToString("") { "%02x".format(it) }
+        }.getOrNull() ?: return null
+        return save(context, keep, "wall_$digest") {
             decodeForScreen(context, { ImageDecoder.createSource(resolver, uri) }) { resolver.openInputStream(uri) }
         }
     }
@@ -106,9 +136,21 @@ object HomeBackground {
             // not jump the card to the front), only return the name.
             return it.name
         }
-        return save(context, keep, tag) {
+        val saved = save(context, keep, tag) {
             decodeForScreen(context, { ImageDecoder.createSource(raw) }) { raw.inputStream() }
+        } ?: return null
+        // Keep the pristine downloaded source next to the processed file so
+        // the save dialog can offer 原图 (unprocessed) vs 当前使用的图. Capped
+        // at 8MB to bound the history folder; bigger sources fall back to the
+        // processed file when saving.
+        if (raw.length() <= 8L * 1024 * 1024) {
+            runCatching {
+                File(dir(context), "$tag.orig").takeIf { !it.isFile }?.let { side ->
+                    raw.copyTo(side, overwrite = false)
+                }
+            }
         }
+        return saved
     }
 
     private fun save(
@@ -136,6 +178,12 @@ object HomeBackground {
         return name
     }
 
+    /** Removes the history file together with its pristine-source sidecar. */
+    fun deleteWithOriginal(context: Context, name: String) {
+        file(context, name)?.delete()
+        file(context, name.substringBeforeLast('.') + ORIG_SUFFIX)?.delete()
+    }
+
     fun touch(context: Context, name: String) {
         file(context, name)?.setLastModified(System.currentTimeMillis())
     }
@@ -145,7 +193,10 @@ object HomeBackground {
     }
 
     private fun trim(context: Context, keep: Set<String>) {
-        history(context).drop(MAX_HISTORY).filterNot { it.name in keep }.forEach { it.delete() }
+        history(context).drop(MAX_HISTORY).filterNot { it.name in keep }.forEach {
+            it.delete()
+            File(it.parent, it.nameWithoutExtension + ORIG_SUFFIX).delete()
+        }
     }
 
     fun blurred(src: Bitmap, level: Int): Bitmap {
@@ -205,6 +256,50 @@ object HomeBackground {
         BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
     }.getOrNull()
 
+    /**
+     * Full-image composition for aspect-mismatched wallpapers: a landscape
+     * source on a portrait screen cover-zooms ~2.2x (only a middle sliver of
+     * the picture stays visible — the "cropped corner" complaint). Instead the
+     * canvas is filled with a blurred cover copy and the WHOLE image is drawn
+     * contained, centered, at its own aspect. Sources already close to the
+     * screen aspect return unchanged.
+     */
+    fun fitFullImage(src: Bitmap, screenW: Int, screenH: Int): Bitmap {
+        if (src.width <= 0 || src.height <= 0 || screenW <= 0 || screenH <= 0) return src
+        val zoom = max(screenW.toFloat() / src.width, screenH.toFloat() / src.height)
+        if (zoom <= 1.35f) return src
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        val canvas = Bitmap.createBitmap(screenW, screenH, Bitmap.Config.ARGB_8888)
+        val surface = Canvas(canvas)
+        runCatching {
+            // Fill: the source cover-cropped at quarter resolution, blurred.
+            val fw = (screenW / 4).coerceAtLeast(1)
+            val fh = (screenH / 4).coerceAtLeast(1)
+            val fillScale = max(fw.toFloat() / src.width, fh.toFloat() / src.height)
+            val fw2 = (src.width * fillScale).roundToInt().coerceAtLeast(fw)
+            val fh2 = (src.height * fillScale).roundToInt().coerceAtLeast(fh)
+            val stretched = Bitmap.createScaledBitmap(src, fw2, fh2, true)
+            val cropped = Bitmap.createBitmap(
+                stretched,
+                ((fw2 - fw) / 2).coerceIn(0, fw2 - fw),
+                ((fh2 - fh) / 2).coerceIn(0, fh2 - fh),
+                fw, fh,
+            )
+            val blurred = blurred(cropped, 2)
+            surface.drawBitmap(blurred, null, Rect(0, 0, screenW, screenH), paint)
+            blurred.recycle()
+            if (cropped !== stretched && cropped !== src) cropped.recycle()
+            if (stretched !== src) stretched.recycle()
+        }
+        val fit = min(screenW.toFloat() / src.width, screenH.toFloat() / src.height)
+        val dw = (src.width * fit).roundToInt().coerceAtLeast(1)
+        val dh = (src.height * fit).roundToInt().coerceAtLeast(1)
+        val dx = (screenW - dw) / 2
+        val dy = (screenH - dh) / 2
+        surface.drawBitmap(src, null, Rect(dx, dy, dx + dw, dy + dh), paint)
+        return canvas
+    }
+
     private fun decodeForScreen(
         context: Context,
         source: () -> ImageDecoder.Source,
@@ -215,15 +310,17 @@ object HomeBackground {
         val screenH = max(dm.widthPixels, dm.heightPixels).toFloat()
         fun scaleFor(w: Int, h: Int) = min(1f, max(screenW / w, screenH / h))
 
+        val canvasW = screenW.roundToInt()
+        val canvasH = screenH.roundToInt()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            return ImageDecoder.decodeBitmap(source()) { decoder, info, _ ->
+            return fitFullImage(ImageDecoder.decodeBitmap(source()) { decoder, info, _ ->
                 val w = info.size.width
                 val h = info.size.height
                 val s = scaleFor(w, h)
                 decoder.setTargetSize((w * s).roundToInt().coerceAtLeast(1), (h * s).roundToInt().coerceAtLeast(1))
 
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            }
+            }, canvasW, canvasH)
         }
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -237,7 +334,7 @@ object HomeBackground {
         } ?: return null
         val w = (bounds.outWidth * s).roundToInt().coerceAtLeast(1)
         val h = (bounds.outHeight * s).roundToInt().coerceAtLeast(1)
-        if (raw.width == w && raw.height == h) return raw
-        return Bitmap.createScaledBitmap(raw, w, h, true).also { if (it !== raw) raw.recycle() }
+        if (raw.width == w && raw.height == h) return fitFullImage(raw, canvasW, canvasH)
+        return fitFullImage(Bitmap.createScaledBitmap(raw, w, h, true).also { if (it !== raw) raw.recycle() }, canvasW, canvasH)
     }
 }

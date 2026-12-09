@@ -541,4 +541,11 @@
     <string name="tools_engine_version">引擎版本</string>
     <string name="nav_dock_fab">悬浮 Dock</string>
     <string name="nav_dock_fab_sub">底栏收起为一颗玻璃悬浮按钮:点按或长按展开切页,可任意拖动,松手停在最近的中心或边缘。</string>
+    <string name="history_save_title">保存壁纸</string>
+    <string name="history_save_sub">选择要保存的版本</string>
+    <string name="history_save_orig">保存原图</string>
+    <string name="history_save_current">保存当前使用的图</string>
+    <string name="history_export_all">导出全部壁纸</string>
+    <string name="history_export_confirm">把 %1$d 张历史壁纸保存到 DCIM?已导出过的会自动跳过。</string>
+    <string name="history_export_done">已导出 %1$d 张,跳过 %2$d 张</string>
 </resources>

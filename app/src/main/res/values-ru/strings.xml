@@ -540,4 +540,11 @@
     <string name="tools_engine_version">Версия движка</string>
     <string name="nav_dock_fab">Плавающий Dock</string>
     <string name="nav_dock_fab_sub">Панель сворачивается в стеклянную плавающую кнопку: коснитесь или удерживайте для раскрытия, перетаскивайте свободно — остановится у ближайшего центра или края.</string>
+    <string name="history_save_title">Сохранить обои</string>
+    <string name="history_save_sub">Выберите, какую версию сохранить</string>
+    <string name="history_save_orig">Сохранить оригинал</string>
+    <string name="history_save_current">Сохранить текущее изображение</string>
+    <string name="history_export_all">Экспортировать все обои</string>
+    <string name="history_export_confirm">Сохранить все %1$d обоев из истории в DCIM? Уже экспортированные будут пропущены.</string>
+    <string name="history_export_done">Экспортировано %1$d, пропущено %2$d</string>
 </resources>

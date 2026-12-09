@@ -8,6 +8,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -82,6 +83,41 @@ object NetworkWallpaper {
             }.getOrDefault(emptyList())
         }
 
+    /**
+     * Bing daily (HPImageArchive) URLs resolve to portrait, then landscape,
+     * image URLs through the official JSON API (the old third-party mirrors
+     * died). Non-Bing URLs return an empty list.
+     */
+    private fun bingCandidates(url: URL): List<URL> {
+        val host = url.host.lowercase(Locale.US)
+        if (!host.endsWith("bing.com") || !url.path.contains("HPImageArchive")) return emptyList()
+        val body = getText(url) ?: return emptyList()
+        val base = runCatching {
+            JSONObject(body).getJSONArray("images").getJSONObject(0).optString("urlbase")
+        }.getOrNull().orEmpty()
+        if (!base.startsWith("/")) return emptyList()
+        val root = "https://www.bing.com"
+        return listOf(
+            URL(root + base + "_1080x1920.jpg"),
+            URL(root + base + "_1920x1080.jpg"),
+        )
+    }
+
+    /** Downloads the first candidate that succeeds into [target]. */
+    private fun downloadFirst(candidates: List<URL>, target: File) {
+        var lastError: Throwable? = null
+        for (candidate in candidates) {
+            try {
+                download(candidate, target)
+                return
+            } catch (t: Throwable) {
+                lastError = t
+                OpLog.record("wallpaper candidate failed: ${t.message}")
+            }
+        }
+        throw (lastError ?: IllegalStateException("no download candidates"))
+    }
+
     /** Downloads [url] into the local wallpaper history; keeps [keep] name. */
     suspend fun import(context: Context, url: String, keep: String): String? =
         withContext(Dispatchers.IO) {
@@ -90,8 +126,10 @@ object NetworkWallpaper {
                 // Callers show a toast on null; a failed download (HTTP error,
                 // empty body, junk payload) must never escape as a crash. The
                 // reason lands in the app log so failures are diagnosable.
-                val downloaded = runCatching { download(URL(url.trim()), file) }
-                    .onFailure { OpLog.record("wallpaper download failed: ${it.message}") }
+                val downloaded = runCatching {
+                    val candidates = bingCandidates(URL(url.trim())).ifEmpty { listOf(URL(url.trim())) }
+                    downloadFirst(candidates, file)
+                }.onFailure { OpLog.record("wallpaper download failed: ${it.message}") }
                 if (downloaded.isFailure) {
                     null
                 } else {
@@ -108,7 +146,8 @@ object NetworkWallpaper {
     suspend fun fetchBitmap(url: String): Bitmap? = withContext(Dispatchers.IO) {
         val file = File.createTempFile("wallpaper_mem_", ".tmp")
         try {
-            download(URL(url.trim()), file)
+            val candidates = bingCandidates(URL(url.trim())).ifEmpty { listOf(URL(url.trim())) }
+            downloadFirst(candidates, file)
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.path, bounds)
             check(bounds.outWidth > 0 && bounds.outHeight > 0) { "not an image" }

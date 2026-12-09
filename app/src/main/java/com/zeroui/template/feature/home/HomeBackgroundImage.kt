@@ -123,7 +123,16 @@ fun rememberHomeBackground(): ImageBitmap? {
                     if (name.isEmpty()) null
                     else HomeBackground.file(context, name)?.let { HomeBackground.decode(it, 2048) }
                 } else {
-                    urls.getOrNull(liveIndex)?.let { NetworkWallpaper.fetchBitmap(it) }
+                    urls.getOrNull(liveIndex)?.let { NetworkWallpaper.fetchBitmap(it) }?.let { raw ->
+                        // Landscape random sources on a portrait screen would
+                        // cover-zoom ~2x; keep the whole image visible.
+                        val dm = context.resources.displayMetrics
+                        HomeBackground.fitFullImage(
+                            raw,
+                            minOf(dm.widthPixels, dm.heightPixels),
+                            maxOf(dm.widthPixels, dm.heightPixels),
+                        )
+                    }
                 }
                 WallpaperSource.Local ->
                     if (name.isEmpty()) null

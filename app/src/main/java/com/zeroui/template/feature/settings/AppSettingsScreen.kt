@@ -935,6 +935,18 @@ fun GlassIntensityPage(pad: PaddingValues) {
         }
         if (glassTab == 1) {
             item {
+                ListCard(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    SwitchPreference(
+                        title = stringResource(R.string.nav_dock_fab),
+                        summary = stringResource(R.string.nav_dock_fab_sub),
+                        checked = controller.extras.dockFab,
+                        onCheckedChange = { checked ->
+                            controller.setExtras(controller.extras.copy(dockFab = checked))
+                        },
+                    )
+                }
+            }
+            item {
                 Text(
                     text = stringResource(R.string.glass_dock_section_sub),
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),

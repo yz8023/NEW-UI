@@ -77,9 +77,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.zeroui.template.R
 import com.zeroui.template.data.HomeBackground
+import com.zeroui.kit.components.ButtonVariant
 import com.zeroui.kit.components.CircularProgressIndicator
 import com.zeroui.kit.components.SectionTitle
 import com.zeroui.kit.components.SwitchPreference
+import com.zeroui.kit.components.WindowDialog
 import com.zeroui.kit.components.TextField
 import com.zeroui.template.data.NetworkWallpaper
 import com.zeroui.template.data.ShareLink
@@ -144,8 +146,15 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
     var busyPresetId by remember { mutableStateOf<String?>(null) }
     val softAppliedMsg = stringResource(R.string.soft_wp_applied)
     var pendingDelete by remember { mutableStateOf<File?>(null) }
+    // Double-tap a history thumb: choose between the pristine original and
+    // the processed in-use image. Two-finger pinch on the strip exports all.
+    var saveRequest by remember { mutableStateOf<File?>(null) }
+    var exportAllRequest by remember { mutableStateOf(false) }
 
     val importFailed = stringResource(R.string.home_bg_import_failed)
+    val savedMsg = stringResource(R.string.saved_to_gallery)
+    val failedMsg = stringResource(R.string.save_failed)
+    val doneTemplate = stringResource(R.string.history_export_done)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         importing = true
@@ -466,7 +475,7 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                                 R.string.wallpaper_preset_picsum to
                                     "https://picsum.photos/1080/2340",
                                 R.string.wallpaper_preset_bing to
-                                    "https://bing.img.run/1080x2340.php",
+                                    "https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN",
                                 R.string.wallpaper_preset_dmoe to
                                     "https://www.dmoe.cc/random.php",
                                 R.string.wallpaper_preset_gh to
@@ -590,6 +599,8 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                 history = history,
                 current = current,
                 busyPresetId = busyPresetId,
+                onSaveRequest = { saveRequest = it },
+                onExportAllRequest = { exportAllRequest = true },
                 onApplyPreset = { preset ->
                     if (busyPresetId == null) {
                         busyPresetId = preset.id
@@ -665,8 +676,87 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                 pendingDelete = null
                 if (inUse) controller.setHomeBackground("")
                 scope.launch {
-                    withContext(Dispatchers.IO) { HomeBackground.delete(context, file.name) }
+                    withContext(Dispatchers.IO) { HomeBackground.deleteWithOriginal(context, file.name) }
                     historyVersion++
+                }
+            }
+        )
+    }
+
+    saveRequest?.let { file ->
+        WindowDialog(
+            show = true,
+            title = stringResource(R.string.history_save_title),
+            summary = stringResource(R.string.history_save_sub),
+            onDismissRequest = { saveRequest = null },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    text = stringResource(R.string.history_save_orig),
+                    variant = ButtonVariant.Primary,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        saveRequest = null
+                        scope.launch {
+                            // The pristine source sits next to the processed
+                            // file; fall back to the file itself when the
+                            // source was too large to keep.
+                            val result = withContext(Dispatchers.IO) {
+                                val original = File(file.parentFile, file.nameWithoutExtension + ".orig")
+                                    .takeIf { it.isFile } ?: file
+                                HomeBackground.saveToGallery(context, original)
+                            }
+                            toast(if (result) savedMsg else failedMsg)
+                        }
+                    },
+                )
+                TextButton(
+                    text = stringResource(R.string.history_save_current),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        saveRequest = null
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                HomeBackground.saveToGallery(context, file)
+                            }
+                            toast(if (result) savedMsg else failedMsg)
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    if (exportAllRequest) {
+        ConfirmDialog(
+            title = stringResource(R.string.history_export_all),
+            message = stringResource(R.string.history_export_confirm, history.size),
+            confirmText = stringResource(R.string.history_export_all),
+            onDismiss = { exportAllRequest = false },
+            onConfirm = {
+                exportAllRequest = false
+                scope.launch {
+                    val counts = withContext(Dispatchers.IO) {
+                        var exported = 0
+                        var skipped = 0
+                        history.forEach { file ->
+                            // Deterministic per-file name: a second export of
+                            // the same wallpaper finds it in the gallery and
+                            // skips, without touching the other exports.
+                            val displayName = "NEWUI-" + file.name.removePrefix("bg_")
+                            if (HomeBackground.galleryHas(context, displayName)) {
+                                skipped++
+                            } else if (HomeBackground.saveToGallery(context, file, displayName)) {
+                                exported++
+                            }
+                        }
+                        exported to skipped
+                    }
+                    toast(
+                        doneTemplate
+                            .replace("%1\$d", counts.first.toString())
+                            .replace("%2\$d", counts.second.toString()),
+                    )
                 }
             }
         )
@@ -681,6 +771,8 @@ private fun HistoryCard(
     onApplyPreset: (SoftWallpaper.Preset) -> Unit,
     onApply: (File) -> Unit,
     onDelete: (File) -> Unit,
+    onSaveRequest: (File) -> Unit,
+    onExportAllRequest: () -> Unit,
 ) {
     Column(Modifier.padding(vertical = 6.dp)) {
         Card(
@@ -781,16 +873,14 @@ private fun HistoryCard(
 
         if (history.isNotEmpty()) {
             val configuration = LocalConfiguration.current
-            val ctx = LocalContext.current
-            val savedMsg = stringResource(R.string.saved_to_gallery)
-            val failedMsg = stringResource(R.string.save_failed)
             val ratio = minOf(configuration.screenWidthDp, configuration.screenHeightDp).toFloat() /
                 maxOf(configuration.screenWidthDp, configuration.screenHeightDp).toFloat()
             val listState = rememberLazyListState()
             // The selected wallpaper sits in the middle of the strip, not up
-            // front: whenever the selection changes the strip scrolls it to
-            // the centred focus slot.
-            LaunchedEffect(current, history.size) {
+            // front: only a SELECTION change scrolls. Reacting to size changes
+            // re-anchored the strip after every delete (the strip snapped back
+            // instead of staying where the user left it).
+            LaunchedEffect(current) {
                 val index = history.indexOfFirst { it.name == current }
                 if (index >= 0) listState.animateScrollToItem(index)
             }
@@ -838,6 +928,33 @@ private fun HistoryCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(300.dp)
+                    .pointerInput(history.size) {
+                        // Two-finger pinch-in anywhere on the strip offers the
+                        // export-all action. Runs on raw events WITHOUT
+                        // consuming, so the strip keeps scrolling under it.
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            var maxSpan = 0f
+                            var fired = false
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val pressed = event.changes.filter { it.pressed }
+                                if (pressed.isEmpty()) break
+                                if (pressed.size < 2) {
+                                    maxSpan = 0f
+                                    continue
+                                }
+                                val dx = pressed[0].position.x - pressed[1].position.x
+                                val dy = pressed[0].position.y - pressed[1].position.y
+                                val span = kotlin.math.sqrt(dx * dx + dy * dy)
+                                if (span > maxSpan) maxSpan = span
+                                if (!fired && maxSpan > 72f && span < maxSpan - 64f) {
+                                    fired = true
+                                    onExportAllRequest()
+                                }
+                            }
+                        }
+                    }
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithContent {
                         drawContent()
@@ -870,10 +987,7 @@ private fun HistoryCard(
                             tilt = tilt,
                             onClick = { onApply(file) },
                             onLongClick = { onDelete(file) },
-                            onDoubleClick = {
-                                val saved = HomeBackground.saveToGallery(ctx, file)
-                                Toast.makeText(ctx, if (saved) savedMsg else failedMsg, Toast.LENGTH_SHORT).show()
-                            },
+                            onDoubleClick = { onSaveRequest(file) },
                             modifier = Modifier.width(104.dp),
                         )
                     }
