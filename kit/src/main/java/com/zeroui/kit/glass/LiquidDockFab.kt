@@ -176,6 +176,7 @@ fun LiquidDockFab(
                 var longFired = false
                 var anchor = down.position
                 var origin = Offset(offsetX, offsetY)
+                var dragX = 0f
                 val longJob = animationScope.launch {
                     delay(viewConfiguration.longPressTimeoutMillis)
                     longFired = true
@@ -205,19 +206,37 @@ fun LiquidDockFab(
                         if (claimed) {
                             settleJob.value?.cancel()
                             val next = origin + (change.position - anchor)
-                            offsetX = next.x.coerceIn(-maxX, maxX)
-                            offsetY = next.y.coerceIn(-maxY, 0f)
+                            // Raw travel (unclamped) drives the page-switch
+                            // decision; the ball position itself may be
+                            // rubber-banded by locked mode.
+                            val rawX = next.x - origin.x
+                            if (lockedNow) {
+                                // Locked: the ball is PINNED to the centre —
+                                // the finger can only stretch it a fraction of
+                                // the ball size (rubber band), so it can never
+                                // be parked anywhere else, regardless of the
+                                // settle logic.
+                                val stretchX = ballPx * 0.22f
+                                val stretchY = ballPx * 0.10f
+                                offsetX = (origin.x + rawX).coerceIn(-stretchX, stretchX)
+                                offsetY = next.y.coerceIn(-stretchY, 0f)
+                            } else {
+                                offsetX = next.x.coerceIn(-maxX, maxX)
+                                offsetY = next.y.coerceIn(-maxY, 0f)
+                            }
+                            dragX = rawX
                             change.consume()
                         }
                     }
                     if (claimed) {
                         // Locked mode: a horizontal drag past the threshold is
-                        // a PAGE SWITCH (ball springs back to centre). A tiny
-                        // drag stays a spring-back without switching.
+                        // a PAGE SWITCH (ball springs back to centre). The
+                        // decision uses the RAW travel, not the clamped ball
+                        // position, so the rubber band never eats the gesture.
                         if (lockedNow) {
                             val threshold = with(density) { 56f.dp.toPx() }
-                            if (offsetX > threshold) switchPageNow(1)
-                            else if (offsetX < -threshold) switchPageNow(-1)
+                            if (dragX > threshold) switchPageNow(1)
+                            else if (dragX < -threshold) switchPageNow(-1)
                         }
                         settle()
                     }

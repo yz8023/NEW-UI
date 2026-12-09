@@ -157,6 +157,17 @@ class AppController(
     fun setReduceMotionMode(value: MotionMode) = edit { it.copy(reduceMotion = value) }
     fun setExtras(value: AppearanceExtras) = edit { it.copy(extras = value) }
 
+    /**
+     * Convenience for UI callbacks: the transform receives the CURRENT
+     * extras, so a write can never resurrect a stale snapshot captured at
+     * composition time. Capturing `controller.extras` into a local val and
+     * writing `setExtras(val.copy(...))` from a slider/dropdown callback was
+     * the proven mechanism behind "toggled switches flip back on their own":
+     * the stale copy rewrote fields changed after the page was entered.
+     */
+    fun updateExtras(transform: (AppearanceExtras) -> AppearanceExtras) =
+        edit { it.copy(extras = transform(it.extras)) }
+
     /** Restores a saved appearance wholesale; onboarding state stays. */
     fun restoreSnapshot(value: AppSettings) =
         update { current -> value.copy(welcomeCompleted = current.welcomeCompleted) }

@@ -462,7 +462,7 @@ internal fun ThemeSettingsPage(
                     summary = stringResource(R.string.list_density_sub),
                     items = ListDensity.entries.map { stringResource(it.labelRes) },
                     selectedIndex = extras.listDensity.ordinal,
-                    onSelectedIndexChange = { controller.setExtras(extras.copy(listDensity = ListDensity.entries[it])) }
+                    onSelectedIndexChange = { controller.updateExtras { e -> e.copy(listDensity = ListDensity.entries[it]) } }
                 )
 
                 if (!material && shaderUsable()) {
@@ -471,7 +471,7 @@ internal fun ThemeSettingsPage(
                         startAction = { PreferenceIcon(SettingIcons.smoothCorners) },
                         summary = stringResource(R.string.smooth_corners_sub),
                         checked = extras.smoothCorners,
-                        onCheckedChange = { controller.setExtras(extras.copy(smoothCorners = it)) }
+                        onCheckedChange = { controller.updateExtras { e -> e.copy(smoothCorners = it) } }
                     )
                 }
                 DropdownPreference(
@@ -480,7 +480,7 @@ internal fun ThemeSettingsPage(
                     summary = stringResource(R.string.top_bar_style_sub),
                     items = TopBarStyle.entries.map { stringResource(it.labelRes) },
                     selectedIndex = extras.topBar.ordinal,
-                    onSelectedIndexChange = { controller.setExtras(extras.copy(topBar = TopBarStyle.entries[it])) }
+                    onSelectedIndexChange = { controller.updateExtras { e -> e.copy(topBar = TopBarStyle.entries[it]) } }
                 )
                 if (!material && shaderUsable()) {
                     SwitchPreference(
@@ -488,7 +488,7 @@ internal fun ThemeSettingsPage(
                         startAction = { PreferenceIcon(SettingIcons.material) },
                         summary = stringResource(R.string.top_bar_blur_sub),
                         checked = extras.topBarBlur,
-                        onCheckedChange = { controller.setExtras(extras.copy(topBarBlur = it)) }
+                        onCheckedChange = { controller.updateExtras { e -> e.copy(topBarBlur = it) } }
                     )
                 }
                 SwitchPreference(
@@ -496,7 +496,7 @@ internal fun ThemeSettingsPage(
                     startAction = { PreferenceIcon(SettingIcons.elasticScroll) },
                     summary = stringResource(R.string.elastic_scroll_sub),
                     checked = extras.elasticScroll,
-                    onCheckedChange = { controller.setExtras(extras.copy(elasticScroll = it)) }
+                    onCheckedChange = { controller.updateExtras { e -> e.copy(elasticScroll = it) } }
                 )
 
                 if (!material) {
@@ -507,7 +507,7 @@ internal fun ThemeSettingsPage(
                         items = DialogPosition.entries.map { stringResource(it.labelRes) },
                         selectedIndex = extras.dialogPosition.ordinal,
                         onSelectedIndexChange = {
-                            controller.setExtras(extras.copy(dialogPosition = DialogPosition.entries[it]))
+                            controller.updateExtras { e -> e.copy(dialogPosition = DialogPosition.entries[it]) }
                         }
                     )
                 }
@@ -569,7 +569,7 @@ internal fun ThemeSettingsPage(
                     summary = stringResource(R.string.home_title_sub),
                     items = HomeTitle.entries.map { stringResource(it.labelRes) },
                     selectedIndex = extras.homeTitle.ordinal,
-                    onSelectedIndexChange = { controller.setExtras(extras.copy(homeTitle = HomeTitle.entries[it])) }
+                    onSelectedIndexChange = { controller.updateExtras { e -> e.copy(homeTitle = HomeTitle.entries[it]) } }
                 )
                 ArrowPreference(
                     title = stringResource(R.string.nav_tabs_title),
@@ -585,7 +585,7 @@ internal fun ThemeSettingsPage(
                         summary = stringResource(R.string.nav_labels_sub),
                         items = NavLabelMode.entries.map { stringResource(it.labelRes) },
                         selectedIndex = extras.navLabels.ordinal,
-                        onSelectedIndexChange = { controller.setExtras(extras.copy(navLabels = NavLabelMode.entries[it])) }
+                        onSelectedIndexChange = { controller.updateExtras { e -> e.copy(navLabels = NavLabelMode.entries[it]) } }
                     )
                 }
                 DropdownPreference(
@@ -594,7 +594,7 @@ internal fun ThemeSettingsPage(
                     summary = stringResource(R.string.wide_nav_sub),
                     items = WideNav.entries.map { stringResource(it.labelRes) },
                     selectedIndex = extras.wideNav.ordinal,
-                    onSelectedIndexChange = { controller.setExtras(extras.copy(wideNav = WideNav.entries[it])) }
+                    onSelectedIndexChange = { controller.updateExtras { e -> e.copy(wideNav = WideNav.entries[it]) } }
                 )
 
             }
@@ -621,7 +621,7 @@ internal fun ThemeSettingsPage(
                     items = PageTransition.entries.map { stringResource(it.labelRes) },
                     selectedIndex = extras.pageTransition.ordinal,
                     enabled = !LocalReducedMotion.current,
-                    onSelectedIndexChange = { controller.setExtras(extras.copy(pageTransition = PageTransition.entries[it])) }
+                    onSelectedIndexChange = { controller.updateExtras { e -> e.copy(pageTransition = PageTransition.entries[it]) } }
                 )
                 DropdownPreference(
                     title = stringResource(R.string.predictive_back),
@@ -636,7 +636,7 @@ internal fun ThemeSettingsPage(
                     startAction = { PreferenceIcon(SettingIcons.haptics) },
                     summary = stringResource(R.string.haptics_sub),
                     checked = extras.haptics,
-                    onCheckedChange = { controller.setExtras(extras.copy(haptics = it)) }
+                    onCheckedChange = { controller.updateExtras { e -> e.copy(haptics = it) } }
                 )
 
                 TuningSlider(
@@ -669,7 +669,7 @@ internal fun ThemeSettingsPage(
                                 1 -> HighRefreshRate.MAX
                                 else -> rates[i - 1]
                             }
-                            controller.setExtras(extras.copy(refreshRate = value))
+                            controller.updateExtras { e -> e.copy(refreshRate = value) }
                         }
                     )
                 }

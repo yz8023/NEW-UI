@@ -231,7 +231,7 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                         summary = stringResource(R.string.home_bg_blur_sub),
                         items = BlurLabels.map { stringResource(it) },
                         selectedIndex = extras.bgBlur,
-                        onSelectedIndexChange = { controller.setExtras(extras.copy(bgBlur = it)) }
+                        onSelectedIndexChange = { controller.updateExtras { e -> e.copy(bgBlur = it) } }
                     )
 
                     val materials = CardMaterial.entries.filter {
@@ -245,7 +245,7 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                         ),
                         items = materials.map { stringResource(it.labelRes) },
                         selectedIndex = materials.indexOf(extras.bgCards).coerceAtLeast(0),
-                        onSelectedIndexChange = { controller.setExtras(extras.copy(bgCards = materials[it])) }
+                        onSelectedIndexChange = { controller.updateExtras { e -> e.copy(bgCards = materials[it]) } }
                     )
                     DropdownPreference(
                         title = stringResource(R.string.home_bg_scope),
@@ -253,7 +253,7 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                         summary = stringResource(R.string.home_bg_scope_sub),
                         items = BackgroundScope.entries.map { stringResource(it.labelRes) },
                         selectedIndex = extras.bgScope.ordinal,
-                        onSelectedIndexChange = { controller.setExtras(extras.copy(bgScope = BackgroundScope.entries[it])) }
+                        onSelectedIndexChange = { controller.updateExtras { e -> e.copy(bgScope = BackgroundScope.entries[it]) } }
                     )
                     // Removing only makes sense once there is a background.
                     AnimatedVisibility(visible = current.isNotEmpty()) {
@@ -280,7 +280,7 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                     valueRange = 0f..100f,
                     format = { "${it.toInt()}%" },
                     icon = SettingIcons.layers,
-                    onValueChange = { controller.setExtras(extras.copy(bgCardAlpha = it.toInt())) },
+                    onValueChange = { controller.updateExtras { e -> e.copy(bgCardAlpha = it.toInt()) } },
                 )
                 TuningSlider(
                     title = stringResource(R.string.glass_param_blur),
@@ -297,14 +297,14 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
                         summary = stringResource(R.string.top_bar_blur_sub),
                         startAction = { PreferenceIcon(SettingIcons.topBar) },
                         checked = extras.topBarBlur,
-                        onCheckedChange = { controller.setExtras(extras.copy(topBarBlur = it)) },
+                        onCheckedChange = { controller.updateExtras { e -> e.copy(topBarBlur = it) } },
                     )
                     SwitchPreference(
                         title = stringResource(R.string.bottom_bar_blur),
                         summary = stringResource(R.string.bottom_bar_blur_sub),
                         startAction = { PreferenceIcon(SettingIcons.wideNav) },
                         checked = extras.bottomBarBlur,
-                        onCheckedChange = { controller.setExtras(extras.copy(bottomBarBlur = it)) },
+                        onCheckedChange = { controller.updateExtras { e -> e.copy(bottomBarBlur = it) } },
                     )
                 }
             }

@@ -35,7 +35,7 @@ internal fun UiScalePreference() {
     val commit = { percent: Int ->
         val v = percent.coerceIn(UiScaleRange)
         draft = v.toFloat()
-        if (v != extras.uiScale) controller.setExtras(extras.copy(uiScale = v))
+        if (v != extras.uiScale) controller.updateExtras { e -> e.copy(uiScale = v) }
     }
 
     ArrowPreference(
