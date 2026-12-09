@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -113,6 +114,12 @@ fun LiquidDockFab(
     // 0.62, tangent bulges 1.1x) instead of the ball sliding off-screen.
     var squashNormal by remember { mutableFloatStateOf(1f) }
     var squashTangent by remember { mutableFloatStateOf(1f) }
+    // pointerInput(Unit) captures the FIRST composition's closures, so a
+    // toggled `locked` (or a rebuilt onSwitchPage) would never be seen — the
+    // locked-centre switch was dead at runtime despite correct wiring. Every
+    // value the gesture/settle path reads must go through live state.
+    val lockedNow by rememberUpdatedState(locked)
+    val switchPageNow by rememberUpdatedState(onSwitchPage)
     // Cancelled whenever a new drag claims the pointer: a running settle
     // spring fighting the finger = heavy drag + flicker ghosting.
     val settleJob = remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -131,7 +138,7 @@ fun LiquidDockFab(
             settleJob.value?.cancel()
             settleJob.value = animationScope.launch {
                 val targetX = when {
-                    locked -> 0f
+                    lockedNow -> 0f
                     offsetX <= -maxX * 0.34f -> -maxX
                     offsetX >= maxX * 0.34f -> maxX
                     else -> 0f
@@ -207,10 +214,10 @@ fun LiquidDockFab(
                         // Locked mode: a horizontal drag past the threshold is
                         // a PAGE SWITCH (ball springs back to centre). A tiny
                         // drag stays a spring-back without switching.
-                        if (locked) {
+                        if (lockedNow) {
                             val threshold = with(density) { 56f.dp.toPx() }
-                            if (offsetX > threshold) onSwitchPage(1)
-                            else if (offsetX < -threshold) onSwitchPage(-1)
+                            if (offsetX > threshold) switchPageNow(1)
+                            else if (offsetX < -threshold) switchPageNow(-1)
                         }
                         settle()
                     }

@@ -865,14 +865,14 @@ private fun HistoryCard(
                                         .background(
                                             Brush.verticalGradient(
                                                 0f to Color.Transparent,
-                                                1f to Color.Black.copy(alpha = 0.22f * texture),
+                                                1f to Color.Black.copy(alpha = 0.40f * texture),
                                             )
                                         )
                                 )
                                 Box(
                                     Modifier
                                         .fillMaxSize()
-                                        .border(0.5.dp, Color.White.copy(alpha = 0.20f * texture), RoundedCornerShape(14.dp))
+                                        .border(0.5.dp, Color.White.copy(alpha = 0.36f * texture), RoundedCornerShape(14.dp))
                                 )
                                 if (busyPresetId == preset.id) {
                                     Box(
@@ -1077,7 +1077,7 @@ private fun HistoryThumb(
         label = "thumbLift",
     )
     val elevation by animateDpAsState(
-        targetValue = if (focused) 16.dp else (4f * texture).dp,
+        targetValue = if (focused) 16.dp else (9f * texture).dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow,
@@ -1176,10 +1176,18 @@ private fun HistoryThumb(
                     .drawBehind {
                         drawRect(
                             Brush.linearGradient(
-                                0f to Color.White.copy(alpha = 0.16f * texture),
+                                0f to Color.White.copy(alpha = 0.34f * texture),
                                 0.55f to Color.Transparent,
                                 start = Offset.Zero,
                                 end = Offset(size.width * 0.75f, size.height * 0.45f),
+                            )
+                        )
+                        // Thin bright band along the top edge: the "glass
+                        // lit from above" read.
+                        drawRect(
+                            Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = 0.26f * texture),
+                                0.16f to Color.Transparent,
                             )
                         )
                     }
@@ -1190,14 +1198,14 @@ private fun HistoryThumb(
                     .background(
                         Brush.verticalGradient(
                             0f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.30f * texture),
+                            1f to Color.Black.copy(alpha = 0.52f * texture),
                         )
                     )
             )
             Box(
                 Modifier
                     .matchParentSize()
-                    .border(0.5.dp, Color.White.copy(alpha = 0.22f * texture), thumbShape)
+                    .border(0.5.dp, Color.White.copy(alpha = 0.42f * texture), thumbShape)
             )
         }
         if (selected) {
