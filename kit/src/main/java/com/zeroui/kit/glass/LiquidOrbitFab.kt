@@ -272,34 +272,54 @@ fun LiquidOrbitFab(
                             .pointerInput(Unit) { detectTapGestures { onExpandedChange(false) } },
                     )
                     val selected = selectedIndex().coerceIn(0, (icons.size - 1).coerceAtLeast(0))
-                    // A VERTICAL column beside the ball (inner side), reading
-                    // TOP -> BOTTOM like the bottom bar reads LEFT -> RIGHT.
-                    val pitch = with(density) { 62f.dp.toPx() }
+                    // SLOTS ON AN ARC WRAPPING THE BALL (a real orbit): ~150°
+                    // centred on the direction away from the nearest edge.
+                    // Slots are RANKED BY HEIGHT so item 0 is the topmost —
+                    // the orbit reads top -> bottom like the bar reads
+                    // left -> right.
+                    val radius = with(density) { 86f.dp.toPx() }
                     val itemPx = with(density) { 48f.dp.toPx() }
-                    val gap = with(density) { 18f.dp.toPx() }
                     val n = icons.size
-                    val columnHeight = pitch * (n - 1)
-                    val centerY = cy.coerceIn(minY + columnHeight / 2, maxY - columnHeight / 2)
-                    // Column sits on the inner side of the nearest edge.
                     val dLeft = cx - minX
                     val dRight = maxX - cx
-                    val toInner = if (dLeft <= dRight) 1f else -1f
-                    val slotX = cx + toInner * (half + gap + itemPx / 2f)
+                    val dTop = cy - minY
+                    val dBottom = maxY - cy
+                    val inward = when {
+                        dLeft <= dRight && dLeft <= dTop && dLeft <= dBottom -> 0f
+                        dRight <= dTop && dRight <= dBottom -> Math.PI.toFloat()
+                        dTop <= dBottom -> (Math.PI / 2).toFloat()
+                        else -> (-Math.PI / 2).toFloat()
+                    }
+                    val spread = if (n > 1) (150.0 * Math.PI / 180.0).toFloat() else 0f
+                    val rawAngles = (0 until n).map { i ->
+                        val frac = if (n > 1) i.toFloat() / (n - 1) else 0.5f
+                        inward + spread * (frac - 0.5f)
+                    }
+                    // rank r -> item index; rank 0 = highest slot.
+                    val rankToItem = (0 until n).sortedBy { i -> cy + radius * sin(rawAngles[i]) }
+                    val slotOfItem = IntArray(n)
+                    rankToItem.forEachIndexed { rank, itemIdx -> slotOfItem[itemIdx] = rank }
                     icons.forEachIndexed { index, icon ->
-                        val slotY = centerY - columnHeight / 2f + pitch * index
-                        // Top item leaves first (top -> bottom ordering).
+                        val slotAngle = rawAngles[slotOfItem[index]]
+                        val rank = slotOfItem[index]
+                        // Top slot leaves first; the item ORBITS the ball from
+                        // its far side along the arc (revolution) while
+                        // spinning half a turn (self-rotation) and growing.
                         val progress = remember(index) { Animatable(0f) }
                         LaunchedEffect(index) {
-                            delay((index * 36L).coerceAtMost(180L))
+                            delay((rank * 45L).coerceAtMost(180L))
                             progress.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 300f))
                         }
                         val p = progress.value
-                        // Entrance: the item spins out FROM the ball to its
-                        // slot along a bowed path, self-rotating a half turn
-                        // and growing 0.2x -> 1x with a soft rebound.
                         val ease = 1f - (1f - p) * (1f - p)
-                        val bx = cx + (slotX - cx) * ease + toInner * 24f * sin(p * Math.PI).toFloat()
-                        val by = cy + (slotY - cy) * ease
+                        // Revolution: start BEHIND the ball (opposite of the
+                        // slot, small radius) and ride the arc out to the
+                        // slot at full radius.
+                        val startAngle = slotAngle + Math.PI.toFloat()
+                        val angle = startAngle + (slotAngle - startAngle) * ease
+                        val r = radius * (0.25f + 0.75f * ease)
+                        val bx = cx + r * cos(angle)
+                        val by = cy + r * sin(angle)
                         val scale = (0.2f + 0.8f * ease).coerceAtLeast(0.05f)
                         val itemMaterial = when {
                             liquid != null -> Modifier.drawBackdrop(
@@ -327,7 +347,12 @@ fun LiquidOrbitFab(
                         }
                         Box(
                             modifier = Modifier
-                                .offset { IntOffset((bx - itemPx / 2).roundToInt(), (by - itemPx / 2).roundToInt()) }
+                                .offset {
+                                    IntOffset(
+                                        bx.coerceIn(itemPx / 2f, w - itemPx / 2f).roundToInt() - (itemPx / 2f).roundToInt(),
+                                        by.coerceIn(itemPx / 2f, h - itemPx / 2f).roundToInt() - (itemPx / 2f).roundToInt(),
+                                    )
+                                }
                                 .size(48f.dp)
                                 .graphicsLayer {
                                     scaleX = scale

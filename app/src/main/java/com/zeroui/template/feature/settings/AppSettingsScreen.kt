@@ -20,7 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.abs
 import androidx.compose.foundation.layout.Box
@@ -953,35 +952,7 @@ fun GlassIntensityPage(pad: PaddingValues) {
                     else -> 2
                 }
                 ListCard(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                    var swipeAcc by remember { mutableFloatStateOf(0f) }
-                    val applyMode = { mode: Int ->
-                        controller.setExtras(
-                            controller.extras.copy(dockFab = mode != 0, dockFabOrbit = mode == 2)
-                        )
-                    }
-                    // pointerInput(Unit): re-keying on the mode restarted the
-                    // detector mid-gesture on every switch (cancel/relaunch
-                    // storm -> ANR crash). The live mode is read through state.
-                    val liveMode by rememberUpdatedState(currentMode)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .pointerInput(Unit) {
-                                detectVerticalDragGestures { change, dragAmount ->
-                                    change.consume()
-                                    swipeAcc += dragAmount
-                                    while (abs(swipeAcc) >= 56f) {
-                                        val step = if (swipeAcc < 0f) 1 else -1
-                                        swipeAcc -= step * 56f
-                                        applyMode((liveMode + step).coerceIn(0, 2))
-                                    }
-                                }
-                            }
-                            .clickable {
-                                applyMode((liveMode + 1).coerceIn(0, 2))
-                            }
-                            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
-                    ) {
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp)) {
                         Text(
                             text = stringResource(R.string.nav_dock_fab),
                             fontSize = 16.sp,
@@ -993,21 +964,19 @@ fun GlassIntensityPage(pad: PaddingValues) {
                             fontSize = 12.sp,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
-                        Spacer(Modifier.height(10.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = modeLabels[currentMode],
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MiuixTheme.colorScheme.primary,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = stringResource(R.string.dock_fab_mode_hint),
-                                fontSize = 11.sp,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
+                        Spacer(Modifier.height(12.dp))
+                        // Three-segment control: TAP to switch (no swipes, no
+                        // dropdown window).
+                        TabRow(
+                            tabs = modeLabels,
+                            selectedTabIndex = currentMode,
+                            onTabSelected = { mode ->
+                                controller.setExtras(
+                                    controller.extras.copy(dockFab = mode != 0, dockFabOrbit = mode == 2)
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
                 if (controller.extras.dockFab && !controller.extras.dockFabOrbit) {
