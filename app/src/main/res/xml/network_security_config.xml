@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- All traffic is https-only: user wallpaper lists are filtered to https,
+     share-resolved image URLs require https, and redirects are upgraded to
+     https in NetworkWallpaper.download. No cleartext consumer exists. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

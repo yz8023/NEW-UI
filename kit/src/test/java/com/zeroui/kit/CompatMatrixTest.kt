@@ -45,7 +45,7 @@ class CompatMatrixTest {
         Screen("foldable-unfolded", "w840dp-h900dp-port"),
     )
     private val directions = listOf(LayoutDirection.Ltr to "en-ldltr", LayoutDirection.Rtl to "ar-ldrtl")
-    private val fontScales = listOf(1.0f, 1.3f)
+    private val fontScales = listOf(1.0f, 1.3f, 2.0f)
 
     @Composable
     private fun Sample() {

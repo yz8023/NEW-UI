@@ -78,7 +78,7 @@ object NetworkWallpaper {
                         runCatching { JSONObject(contents.getString(index)) }.getOrNull()
                     }
                     .sortedBy { it.optInt("order", 0) }
-                    .mapNotNull { obj -> obj.optString("imageUrl").takeIf { it.startsWith("http") } }
+                    .mapNotNull { obj -> obj.optString("imageUrl").takeIf { it.startsWith("https") } }
                     .distinct()
             }.getOrDefault(emptyList())
         }

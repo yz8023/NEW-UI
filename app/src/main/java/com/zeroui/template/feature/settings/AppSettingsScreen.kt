@@ -97,6 +97,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.runtime.mutableFloatStateOf
 import com.zeroui.kit.components.Slider
 import com.zeroui.template.data.AppIconSwitcher
+import com.zeroui.template.data.AppRepository
 import com.zeroui.template.feature.home.rememberPageBackground
 import com.zeroui.kit.glass.GlassTuning
 import com.zeroui.kit.glass.LocalGlassTuning
@@ -122,8 +123,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.zeroui.kit.components.PressFeedback
 import kotlin.math.roundToInt
 
-/** Repository used for update checks and the source link. */
-const val AppRepository = "yz8023/NEW-UI"
 
 /** A settings page reachable from the search results across all settings screens. */
 private class SearchablePage(

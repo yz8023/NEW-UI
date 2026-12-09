@@ -10,6 +10,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** Repository used for update checks and the source link. */
+const val AppRepository = "yz8023/NEW-UI"
+
 /** Available application update. */
 data class AvailableUpdate(
     val versionName: String,

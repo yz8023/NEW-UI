@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.zeroui.kit.components.ConfirmDialog
 import com.zeroui.kit.components.Icon
@@ -55,6 +56,8 @@ import com.zeroui.kit.glass.isLiquidGlassSupported
 import com.zeroui.kit.glass.liquidSource
 import com.zeroui.kit.glass.plus
 import com.zeroui.kit.glass.rememberChromeBackdrop
+import com.zeroui.kit.glass.BlurBackdrop
+import com.zeroui.kit.glass.LiquidBackdrop
 import com.zeroui.kit.glass.rememberLiquidBackdrop
 import com.zeroui.kit.glass.rememberSquircleShape
 import com.zeroui.kit.motion.LocalReducedMotion
@@ -63,13 +66,13 @@ import com.zeroui.kit.theme.LocalGlassMode
 import com.zeroui.kit.theme.isMaterial
 import com.zeroui.template.BuildConfig
 import com.zeroui.template.R
+import com.zeroui.template.data.AppRepository
 import com.zeroui.template.data.AvailableUpdate
 import com.zeroui.template.data.GithubReleaseChecker
 import com.zeroui.template.data.UpdateResult
 import com.zeroui.template.feature.gallery.GalleryScreen
 import com.zeroui.template.feature.home.HomeScreen
 import com.zeroui.template.feature.home.rememberPageBackground
-import com.zeroui.template.feature.settings.AppRepository
 import com.zeroui.template.feature.settings.BackgroundScope
 import com.zeroui.template.feature.settings.LocalAppController
 import com.zeroui.template.feature.settings.LocalAppearanceExtras
@@ -232,6 +235,38 @@ fun MainScreen(
 
     val material = isMaterial()
     val background = if (material) Material.colorScheme.surfaceContainer else MiuixTheme.colorScheme.background
+
+    // Single wiring point for the floating-ball dock. The glass-style
+    // branches below each render their own ball, and R38 proved duplicated
+    // argument lists rot (locked/onSwitchPage was missed in one branch).
+    // Every LiquidDockFab parameter is wired HERE, once.
+    @Composable
+    fun DockFab(
+        expanded: Boolean,
+        onExpandedChange: (Boolean) -> Unit,
+        icon: ImageVector,
+        liquid: LiquidBackdrop? = null,
+        blur: BlurBackdrop? = null,
+        ballSize: Dp = 56f.dp,
+        modifier: Modifier = Modifier,
+        dock: @Composable () -> Unit,
+    ) {
+        LiquidDockFab(
+            expanded = expanded,
+            onExpandedChange = onExpandedChange,
+            ballIcon = icon,
+            modifier = modifier,
+            liquid = liquid,
+            blur = blur,
+            ballSize = ballSize,
+            intensity = intensity,
+            locked = LocalAppearanceExtras.current.dockFabLocked,
+            onSwitchPage = { delta ->
+                goToTab((selectedTabProvider() + delta).coerceIn(0, visibleTabs.size - 1))
+            },
+            dock = dock,
+        )
+    }
 
     val tabs: @Composable (bottomPadding: Dp) -> Unit = { padding ->
         HorizontalPager(
@@ -423,16 +458,11 @@ fun MainScreen(
                             // style too (frosted ball over the wallpaper,
                             // plain glass otherwise).
                             var fabExpanded by rememberSaveable { mutableStateOf(false) }
-                            LiquidDockFab(
+                            DockFab(
                                 expanded = fabExpanded,
                                 onExpandedChange = { fabExpanded = it },
+                                icon = mainTabIcon(tab),
                                 blur = backdrop.takeIf { bottomBlur },
-                                ballIcon = mainTabIcon(tab),
-                                intensity = intensity,
-                                locked = LocalAppearanceExtras.current.dockFabLocked,
-                                onSwitchPage = { delta ->
-                                    goToTab((selectedTabProvider() + delta).coerceIn(0, visibleTabs.size - 1))
-                                },
                                 dock = { materialBar() },
                             )
                             LaunchedEffect(tab) { if (fabExpanded) fabExpanded = false }
@@ -480,17 +510,12 @@ fun MainScreen(
                             // into a draggable glass ball; tap/long-press
                             // expands it back into the full dock.
                             var fabExpanded by rememberSaveable { mutableStateOf(false) }
-                            LiquidDockFab(
+                            DockFab(
                                 expanded = fabExpanded,
                                 onExpandedChange = { fabExpanded = it },
+                                icon = mainTabIcon(tab),
                                 liquid = dockBackdrop,
-                                ballIcon = mainTabIcon(tab),
                                 ballSize = NavGlassHeight,
-                                intensity = intensity,
-                                locked = LocalAppearanceExtras.current.dockFabLocked,
-                                onSwitchPage = { delta ->
-                                    goToTab((selectedTabProvider() + delta).coerceIn(0, visibleTabs.size - 1))
-                                },
                                 modifier = Modifier.fillMaxWidth(),
                                 dock = {
                                     LiquidBottomTabs(
@@ -567,16 +592,11 @@ fun MainScreen(
                             // wears the active theme's material, expanding
                             // shows this theme's own bar.
                             var fabExpanded by rememberSaveable { mutableStateOf(false) }
-                            LiquidDockFab(
+                            DockFab(
                                 expanded = fabExpanded,
                                 onExpandedChange = { fabExpanded = it },
+                                icon = mainTabIcon(tab),
                                 blur = backdrop.takeIf { bottomBlur },
-                                ballIcon = mainTabIcon(tab),
-                                intensity = intensity,
-                                locked = LocalAppearanceExtras.current.dockFabLocked,
-                                onSwitchPage = { delta ->
-                                    goToTab((selectedTabProvider() + delta).coerceIn(0, visibleTabs.size - 1))
-                                },
                                 dock = {
                                     if (docked) dockedBar() else floatingBar()
                                 },
