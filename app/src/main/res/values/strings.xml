@@ -559,4 +559,7 @@
     <string name="dock_fab_mode_off">Off (dock bar)</string>
     <string name="dock_fab_mode_bar">Floating button (bottom dock)</string>
     <string name="dock_fab_mode_orbit">Floating ball (fullscreen + orbit)</string>
+    <string name="dock_fab_locked">Lock to centre</string>
+    <string name="dock_fab_locked_sub">The ball stays centred: tap to expand the dock, or drag it sideways — it springs back and the page switches with it.</string>
+    <string name="dock_fab_mode_hint">slide up/down</string>
 </resources>

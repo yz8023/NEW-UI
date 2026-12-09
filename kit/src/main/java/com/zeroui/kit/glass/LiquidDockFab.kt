@@ -86,6 +86,10 @@ fun LiquidDockFab(
     blur: BlurBackdrop? = null,
     ballSize: Dp = 56f.dp,
     intensity: Float = 1f,
+    /** Locked to the centre: no edge parking; a horizontal drag past the
+     *  threshold springs back AND switches the page. */
+    locked: Boolean = false,
+    onSwitchPage: (Int) -> Unit = {},
     dock: @Composable () -> Unit,
 ) {
     val tuning = LocalDockGlassTuning.current
@@ -119,6 +123,7 @@ fun LiquidDockFab(
         fun settle() {
             animationScope.launch {
                 val targetX = when {
+                    locked -> 0f
                     offsetX <= -maxX * 0.34f -> -maxX
                     offsetX >= maxX * 0.34f -> maxX
                     else -> 0f
@@ -189,7 +194,17 @@ fun LiquidDockFab(
                             change.consume()
                         }
                     }
-                    if (claimed) settle()
+                    if (claimed) {
+                        // Locked mode: a horizontal drag past the threshold is
+                        // a PAGE SWITCH (ball springs back to centre). A tiny
+                        // drag stays a spring-back without switching.
+                        if (locked) {
+                            val threshold = with(density) { 56f.dp.toPx() }
+                            if (offsetX > threshold) onSwitchPage(1)
+                            else if (offsetX < -threshold) onSwitchPage(-1)
+                        }
+                        settle()
+                    }
                 } finally {
                     longJob.cancel()
                     pressed.value = false

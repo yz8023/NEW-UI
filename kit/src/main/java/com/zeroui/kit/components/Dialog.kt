@@ -170,7 +170,13 @@ fun WindowDialog(
             val shake = remember { OverlayShake() }
             val entrance = rememberWindowEntrance()
             GlassOverlayPresence(show = show, onDismissFinished = onDismissFinished) {
-                BackHandler(enabled = !dismissible) { shake.trigger = System.nanoTime() }
+                // Back ALWAYS belongs to the open dialog: a dismissible one
+                // closes, a forced one shakes. Without this the press falls
+                // through to the nav host and pops the page.
+                BackHandler {
+                    if (dismissible) onDismissRequest?.invoke()
+                    else shake.trigger = System.nanoTime()
+                }
                 Box(Modifier.fillMaxSize()) {
                     Box(
                         Modifier
@@ -304,7 +310,13 @@ fun WindowBottomSheet(
             // it refracts the real backdrop, lifted above the gesture area.
             val shake = remember { OverlayShake() }
             GlassOverlayPresence(show = show, onDismissFinished = onDismissFinished) {
-                BackHandler(enabled = !dismissible) { shake.trigger = System.nanoTime() }
+                // Back ALWAYS belongs to the open dialog: a dismissible one
+                // closes, a forced one shakes. Without this the press falls
+                // through to the nav host and pops the page.
+                BackHandler {
+                    if (dismissible) onDismissRequest?.invoke()
+                    else shake.trigger = System.nanoTime()
+                }
                 Box(Modifier.fillMaxSize()) {
                     Box(
                         Modifier

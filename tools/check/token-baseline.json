@@ -4,7 +4,7 @@
   "app/src/main/java/com/zeroui/template/feature/home/HomeScreen.kt": 8,
   "app/src/main/java/com/zeroui/template/feature/home/SystemInfoCard.kt": 2,
   "app/src/main/java/com/zeroui/template/feature/main/MainScreen.kt": 6,
-  "app/src/main/java/com/zeroui/template/feature/settings/AppSettingsScreen.kt": 32,
+  "app/src/main/java/com/zeroui/template/feature/settings/AppSettingsScreen.kt": 36,
   "app/src/main/java/com/zeroui/template/feature/settings/ContributorWall.kt": 4,
   "app/src/main/java/com/zeroui/template/feature/settings/HomeBackgroundPage.kt": 14,
   "app/src/main/java/com/zeroui/template/feature/settings/LogViewerPage.kt": 20,

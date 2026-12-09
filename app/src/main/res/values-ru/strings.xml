@@ -555,4 +555,7 @@
     <string name="dock_fab_mode_off">Выкл (панель)</string>
     <string name="dock_fab_mode_bar">Плавающая кнопка (док снизу)</string>
     <string name="dock_fab_mode_orbit">Плавающий шар (весь экран + орбита)</string>
+    <string name="dock_fab_locked">Фиксация по центру</string>
+    <string name="dock_fab_locked_sub">Шар остаётся по центру: коснитесь для раскрытия дока или тяните вбок — шар вернётся назад, страница переключится.</string>
+    <string name="dock_fab_mode_hint">смахните вверх/вниз</string>
 </resources>

@@ -98,6 +98,8 @@ data class AppearanceExtras(
     val dockFab: Boolean = false,
     /** Floating button form: false = bottom dock expansion, true = fullscreen ball with orbit items. */
     val dockFabOrbit: Boolean = false,
+    /** Bottom floating button locked to the centre: drag sideways to switch pages. */
+    val dockFabLocked: Boolean = false,
     val elasticScroll: Boolean = true,
     val homeTitle: HomeTitle = HomeTitle.AppName,
     val wideNav: WideNav = WideNav.Rail,

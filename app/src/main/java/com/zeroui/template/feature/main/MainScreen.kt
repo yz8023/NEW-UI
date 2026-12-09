@@ -394,6 +394,14 @@ fun MainScreen(
                 .fillMaxSize()
                 .background(if (shellGlass != null) Color.Transparent else background),
         ) {
+            // Fullscreen orbit ball form: rendered as ONE fullscreen overlay
+            // AFTER the when{} (never inside the wrap-content bottom box —
+            // matchParentSize of a wrapped bar is zero and the ball vanishes).
+            val orbitMode = LocalAppearanceExtras.current.dockFab &&
+                LocalAppearanceExtras.current.dockFabOrbit
+            val orbitLiquid = liquidBackdrop?.let { base ->
+                if (liquid) LocalCardGlass.current?.liquid?.plus(base) else null
+            }
             when {
                 maxWidth >= RailMinWidth && railAllowed -> Row(modifier = Modifier.fillMaxSize()) {
                     Box(modifier = Modifier.retreatWhenCovered(navTransition, NavEdge.Start, reducedMotion)) {
@@ -403,16 +411,14 @@ fun MainScreen(
                 }
                 material -> Box(modifier = Modifier.fillMaxSize()) {
                     tabs(MaterialNavBottomPadding)
-                    Box(
+                    if (!orbitMode) Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .navigationBarsPadding()
                             .then(bottomRetreat),
                     ) {
-                        if (LocalAppearanceExtras.current.dockFab &&
-                            !LocalAppearanceExtras.current.dockFabOrbit
-                        ) {
+                        if (LocalAppearanceExtras.current.dockFab) {
                             // Floating-button dock: works for the Material
                             // style too (frosted ball over the wallpaper,
                             // plain glass otherwise).
@@ -426,21 +432,6 @@ fun MainScreen(
                                 dock = { materialBar() },
                             )
                             LaunchedEffect(tab) { if (fabExpanded) fabExpanded = false }
-                        } else if (LocalAppearanceExtras.current.dockFab &&
-                            backdrop != null
-                        ) {
-                            var orbitExpanded by rememberSaveable { mutableStateOf(false) }
-                            LiquidOrbitFab(
-                                expanded = orbitExpanded,
-                                onExpandedChange = { orbitExpanded = it },
-                                blur = backdrop.takeIf { bottomBlur },
-                                icons = visibleTabs.map { mainTabIcon(it) },
-                                labels = visibleTabs.map { stringResource(it.labelRes) },
-                                selectedIndex = selectedTabProvider,
-                                onSelect = { goToTab(it) },
-                                intensity = intensity,
-                                modifier = Modifier.matchParentSize(),
-                            )
                         } else {
                             materialBar()
                         }
@@ -471,7 +462,7 @@ fun MainScreen(
                                 ),
                         )
                     }
-                    Box(
+                    if (!orbitMode) Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
@@ -480,9 +471,7 @@ fun MainScreen(
                     ) {
                         val dockBackdrop = LocalCardGlass.current?.liquid?.plus(liquidBackdrop)
                             ?: liquidBackdrop
-                        if (LocalAppearanceExtras.current.dockFab &&
-                            !LocalAppearanceExtras.current.dockFabOrbit
-                        ) {
+                        if (LocalAppearanceExtras.current.dockFab) {
                             // Floating-button dock style: the bar collapses
                             // into a draggable glass ball; tap/long-press
                             // expands it back into the full dock.
@@ -494,6 +483,10 @@ fun MainScreen(
                                 ballIcon = mainTabIcon(tab),
                                 ballSize = NavGlassHeight,
                                 intensity = intensity,
+                                locked = LocalAppearanceExtras.current.dockFabLocked,
+                                onSwitchPage = { delta ->
+                                    goToTab((selectedTabProvider() + delta).coerceIn(0, visibleTabs.size - 1))
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                                 dock = {
                                     LiquidBottomTabs(
@@ -522,21 +515,6 @@ fun MainScreen(
                                         }
                                     }
                                 }
-                            )
-                        } else if (LocalAppearanceExtras.current.dockFab) {
-                            // Fullscreen orbit ball (liquid material).
-                            var orbitExpanded by rememberSaveable { mutableStateOf(false) }
-                            LiquidOrbitFab(
-                                expanded = orbitExpanded,
-                                onExpandedChange = { orbitExpanded = it },
-                                liquid = dockBackdrop,
-                                icons = visibleTabs.map { mainTabIcon(it) },
-                                labels = visibleTabs.map { stringResource(it.labelRes) },
-                                selectedIndex = selectedTabProvider,
-                                onSelect = { goToTab(it) },
-                                ballSize = NavGlassHeight,
-                                intensity = intensity,
-                                modifier = Modifier.matchParentSize(),
                             )
                         } else {
                             LiquidBottomTabs(
@@ -572,16 +550,14 @@ fun MainScreen(
                     ) {
                         tabs(if (docked) DockedNavBottomPadding else NavBottomPadding)
                     }
-                    Box(
+                    if (!orbitMode) Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .navigationBarsPadding()
                             .then(bottomRetreat),
                     ) {
-                        if (LocalAppearanceExtras.current.dockFab &&
-                            !LocalAppearanceExtras.current.dockFabOrbit
-                        ) {
+                        if (LocalAppearanceExtras.current.dockFab) {
                             // Floating-button dock: NOT liquid-only. The same
                             // switch works for every glass theme — the ball
                             // wears the active theme's material, expanding
@@ -593,6 +569,10 @@ fun MainScreen(
                                 blur = backdrop.takeIf { bottomBlur },
                                 ballIcon = mainTabIcon(tab),
                                 intensity = intensity,
+                                locked = LocalAppearanceExtras.current.dockFabLocked,
+                                onSwitchPage = { delta ->
+                                    goToTab((selectedTabProvider() + delta).coerceIn(0, visibleTabs.size - 1))
+                                },
                                 dock = {
                                     if (docked) dockedBar() else floatingBar()
                                 },
@@ -600,26 +580,28 @@ fun MainScreen(
                             // Collapse when the current tab changes (a tab was
                             // picked inside the expanded dock).
                             LaunchedEffect(tab) { if (fabExpanded) fabExpanded = false }
-                        } else if (LocalAppearanceExtras.current.dockFab &&
-                            backdrop != null
-                        ) {
-                            var orbitExpanded by rememberSaveable { mutableStateOf(false) }
-                            LiquidOrbitFab(
-                                expanded = orbitExpanded,
-                                onExpandedChange = { orbitExpanded = it },
-                                blur = backdrop.takeIf { bottomBlur },
-                                icons = visibleTabs.map { mainTabIcon(it) },
-                                labels = visibleTabs.map { stringResource(it.labelRes) },
-                                selectedIndex = selectedTabProvider,
-                                onSelect = { goToTab(it) },
-                                intensity = intensity,
-                                modifier = Modifier.matchParentSize(),
-                            )
                         } else {
                             if (docked) dockedBar() else floatingBar()
                         }
                     }
                 }
+            }
+
+            if (orbitMode) {
+                var orbitExpanded by rememberSaveable { mutableStateOf(false) }
+                LiquidOrbitFab(
+                    expanded = orbitExpanded,
+                    onExpandedChange = { orbitExpanded = it },
+                    liquid = orbitLiquid,
+                    blur = backdrop.takeIf { bottomBlur },
+                    icons = visibleTabs.map { mainTabIcon(it) },
+                    labels = visibleTabs.map { stringResource(it.labelRes) },
+                    selectedIndex = selectedTabProvider,
+                    onSelect = { goToTab(it) },
+                    ballSize = NavGlassHeight,
+                    intensity = intensity,
+                    modifier = Modifier.matchParentSize(),
+                )
             }
         }
     }

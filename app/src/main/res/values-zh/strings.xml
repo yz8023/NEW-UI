@@ -556,4 +556,7 @@
     <string name="dock_fab_mode_off">关闭(底栏)</string>
     <string name="dock_fab_mode_bar">悬浮按钮(底部 Dock)</string>
     <string name="dock_fab_mode_orbit">悬浮球(全屏+环绕展开)</string>
+    <string name="dock_fab_locked">锁定居中</string>
+    <string name="dock_fab_locked_sub">悬浮球固定在底部中间:点按展开 Dock,或直接左右拖动——球自动回弹,页面随之切换。</string>
+    <string name="dock_fab_mode_hint">上下滑动切换</string>
 </resources>
