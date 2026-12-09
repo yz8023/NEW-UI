@@ -18,7 +18,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -183,14 +185,20 @@ fun LiquidDockFab(
             modifier = Modifier.fillMaxWidth(),
         ) { isExpanded ->
             if (isExpanded) {
-                Box(Modifier.fillMaxWidth()) {
-                    // Tap anywhere beside the dock collapses it.
+                // A generous band around the dock so "tap beside it collapses"
+                // actually has an outside to tap (the dock itself is small).
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(360.dp),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
                     Box(
                         Modifier
                             .matchParentSize()
                             .pointerInput(Unit) { detectTapGestures { onExpandedChange(false) } },
                     )
-                    Box(Modifier.align(Alignment.Center)) { dock() }
+                    Box(Modifier.padding(bottom = 8.dp)) { dock() }
                 }
             } else {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {

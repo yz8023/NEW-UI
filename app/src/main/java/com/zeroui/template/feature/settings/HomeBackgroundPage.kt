@@ -143,6 +143,14 @@ internal fun HomeBackgroundPage(pad: PaddingValues, toast: (String) -> Unit) {
     val history by produceState(emptyList<File>(), historyVersion) {
         value = withContext(Dispatchers.IO) { HomeBackground.history(context) }
     }
+    // Sweep history clones of local picks once per visit; the clone that is
+    // currently active is left untouched.
+    LaunchedEffect(Unit) {
+        val removed = withContext(Dispatchers.IO) {
+            HomeBackground.removeLocalDuplicates(context, controller.homeBackground)
+        }
+        if (removed) historyVersion++
+    }
     // Soft built-in wallpapers: which preset is being rendered right now.
     var busyPresetId by remember { mutableStateOf<String?>(null) }
     val softAppliedMsg = stringResource(R.string.soft_wp_applied)

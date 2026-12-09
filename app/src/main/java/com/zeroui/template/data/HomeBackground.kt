@@ -130,12 +130,16 @@ object HomeBackground {
             }
             md.digest().take(8).joinToString("") { "%02x".format(it) }
         }.getOrNull() ?: return null
+        // Reuse ANY existing copy of the same pixels — a history clone
+        // (bg_wp_*) or the local pick itself (wall_*). Restoring a snapshot on
+        // top of a locally-picked background must re-point at the SAME file,
+        // not clone it back into the history strip.
+        val imageExts = setOf("jpg", "png")
+        dir(context).listFiles { f ->
+            f.isFile && f.extension.lowercase() in imageExts &&
+                f.nameWithoutExtension.endsWith("_$digest")
+        }?.firstOrNull()?.let { return it.name }
         val tag = "${PREFIX}wp_$digest"
-        history(context).firstOrNull { it.name.substringBeforeLast('.') == tag }?.let {
-            // Already in history: keep its strip position (re-applying must
-            // not jump the card to the front), only return the name.
-            return it.name
-        }
         val saved = save(context, keep, tag) {
             decodeForScreen(context, { ImageDecoder.createSource(raw) }) { raw.inputStream() }
         } ?: return null
@@ -176,6 +180,30 @@ object HomeBackground {
         }
         trim(context, keep = setOf(keep, name))
         return name
+    }
+
+    /**
+     * One-time sweep: history clones of local picks (bg_wp_<d> while wall_<d>
+     * exists — the same pixels) predate the local-picks-outside-history rule.
+     * The clone in use is left alone; returns true when something was removed.
+     */
+    fun removeLocalDuplicates(context: Context, current: String): Boolean {
+        val walls = dir(context).listFiles { f ->
+            f.isFile && f.name.startsWith("wall_") &&
+                (f.name.endsWith(".jpg") || f.name.endsWith(".png"))
+        } ?: return false
+        var removed = false
+        for (wall in walls) {
+            val digest = wall.nameWithoutExtension.removePrefix("wall_")
+            val cloneName = "${PREFIX}wp_$digest"
+            if (current == cloneName) continue
+            val clone = file(context, cloneName) ?: continue
+            if (clone.delete()) {
+                File(dir(context), cloneName.substringBeforeLast('.') + ORIG_SUFFIX).delete()
+                removed = true
+            }
+        }
+        return removed
     }
 
     /** Removes the history file together with its pristine-source sidecar. */

@@ -409,7 +409,23 @@ fun MainScreen(
                             .navigationBarsPadding()
                             .then(bottomRetreat),
                     ) {
-                        materialBar()
+                        if (LocalAppearanceExtras.current.dockFab) {
+                            // Floating-button dock: works for the Material
+                            // style too (frosted ball over the wallpaper,
+                            // plain glass otherwise).
+                            var fabExpanded by rememberSaveable { mutableStateOf(false) }
+                            LiquidDockFab(
+                                expanded = fabExpanded,
+                                onExpandedChange = { fabExpanded = it },
+                                blur = backdrop.takeIf { bottomBlur },
+                                ballIcon = mainTabIcon(tab),
+                                intensity = intensity,
+                                dock = { materialBar() },
+                            )
+                            LaunchedEffect(tab) { if (fabExpanded) fabExpanded = false }
+                        } else {
+                            materialBar()
+                        }
                     }
                 }
                 liquid && liquidBackdrop != null -> Box(modifier = Modifier.fillMaxSize()) {
