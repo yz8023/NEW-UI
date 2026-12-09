@@ -210,22 +210,21 @@ fun ZeroTheme(
 }
 
 @Composable
+// Both layers wrap content in EXACTLY ONE call site. A plain `if` would move
+// content into a different composition slot whenever the flag flips (e.g. the
+// pure-black flag flips with the dark toggle) — and moving slots wipes ALL
+// state under it: the nav back stack, the home tab, every scroll. Toggling
+// dark mode must never throw the user back to the home page.
 private fun PureBlackLayer(enabled: Boolean, content: @Composable () -> Unit) {
-    if (!enabled) {
-        content()
-        return
-    }
     val base = MiuixTheme.colorScheme
-    MiuixTheme(colors = remember(base) { base.pureBlack() }, content = content)
+    val colors = if (enabled) remember(base) { base.pureBlack() } else base
+    MiuixTheme(colors = colors, content = content)
 }
 
 @Composable
 private fun MaterialLayer(colors: ColorScheme?, content: @Composable () -> Unit) {
-    if (colors == null) {
-        content()
-    } else {
-        MaterialTheme(colorScheme = colors, content = content)
-    }
+    val current = MaterialTheme.colorScheme
+    MaterialTheme(colorScheme = colors ?: current, content = content)
 }
 
 /** Keeps the system bar icons in sync with the resolved dark state. */

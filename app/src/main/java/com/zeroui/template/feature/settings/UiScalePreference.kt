@@ -52,13 +52,11 @@ internal fun UiScalePreference() {
         bottomAction = {
             Slider(
                 value = draft,
-                // Live preview: every step applies immediately so the UI
-                // rescales WHILE the user drags, not only on release.
-                onValueChange = { v ->
-                    draft = v
-                    val pct = v.roundToInt()
-                    if (pct != extras.uiScale) commit(pct)
-                },
+                // Drag only moves the LOCAL draft: committing per event would
+                // rescale the global Density mid-gesture (uiScale wraps the
+                // whole tree), which kills the drag after the first step. The
+                // value lands once on release.
+                onValueChange = { v -> draft = v },
                 valueRange = UiScaleRange.first.toFloat()..UiScaleRange.last.toFloat(),
                 onValueChangeFinished = { commit(draft.roundToInt()) },
                 keyPoints = UiScaleKeyPoints.map { it.toFloat() },

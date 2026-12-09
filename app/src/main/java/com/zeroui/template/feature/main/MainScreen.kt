@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -112,6 +113,7 @@ private val UpdateDot: @Composable () -> Unit = { Badge() }
 private val DockedNavBottomPadding = NavigationBarDefaults.ItemHeight
 private val MaterialNavBottomPadding = 80.dp
 private val RailMinWidth = 600.dp
+private val BottomProgressiveBlurHeight = 150.dp
 private val NavGlassWidth = 236.dp
 private val NavGlassHeight = 56.dp
 private val LiquidNavBottomGap = 28.dp
@@ -217,7 +219,7 @@ fun MainScreen(
     val liquidBackdrop = rememberLiquidBackdrop()
     // Chrome backdrop = base + page wallpaper + content: keeps the dock and
     // top bar transparent over a wallpaper instead of opaque white sheets.
-    val backdrop = if (liquid && liquidBackdrop != null) null else rememberChromeBackdrop()
+    val backdrop = rememberChromeBackdrop()
     val bottomBlur = LocalBottomBarBlur.current
     val intensity = LocalLiquidIntensity.current
     val selectedTabProvider = remember(pagerState) { { pagerState.targetPage } }
@@ -411,7 +413,30 @@ fun MainScreen(
                     }
                 }
                 liquid && liquidBackdrop != null -> Box(modifier = Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.fillMaxSize().liquidSource(liquidBackdrop)) { tabs(NavBottomPadding) }
+                    // Content feeds BOTH sampling layers: liquid (dock/cards)
+                    // and the chrome blur (the progressive bottom band).
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .liquidSource(liquidBackdrop)
+                            .blurSource(backdrop),
+                    ) { tabs(NavBottomPadding) }
+                    if (bottomBlur && backdrop != null) {
+                        // The same progressive blur the top bar gets, mirrored
+                        // at the bottom edge behind the dock.
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(BottomProgressiveBlurHeight)
+                                .frostedGlass(
+                                    backdrop = backdrop,
+                                    shape = RectangleShape,
+                                    tint = Color.Transparent,
+                                    gradient = ProgressiveBlur.Bottom,
+                                ),
+                        )
+                    }
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -429,32 +454,39 @@ fun MainScreen(
                             LiquidDockFab(
                                 expanded = fabExpanded,
                                 onExpandedChange = { fabExpanded = it },
-                                backdrop = dockBackdrop,
-                                selectedTabIndex = selectedTabProvider,
-                                onTabSelected = { index ->
-                                    goToTab(index)
-                                    fabExpanded = false
-                                },
-                                tabsCount = visibleTabs.size,
+                                liquid = dockBackdrop,
                                 ballIcon = mainTabIcon(tab),
-                                capsuleWidth = NavGlassWidth,
-                                barHeight = NavGlassHeight,
+                                ballSize = NavGlassHeight,
                                 intensity = intensity,
                                 modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                val iconColor = MiuixTheme.colorScheme.onSurfaceContainer
-                                visibleTabs.forEach { entry ->
-                                    LiquidBottomTab(onClick = { goToTab(visibleTabs.indexOf(entry)) }) {
-                                        val active = LocalLiquidBottomTabActive.current
-                                        Icon(
-                                            imageVector = mainTabIcon(entry),
-                                            contentDescription = stringResource(entry.labelRes),
-                                            tint = if (active) iconColor else iconColor.copy(alpha = 0.4f),
-                                            modifier = Modifier.size(28.dp),
-                                        )
+                                dock = {
+                                    LiquidBottomTabs(
+                                        selectedTabIndex = selectedTabProvider,
+                                        onTabSelected = { index ->
+                                            goToTab(index)
+                                            fabExpanded = false
+                                        },
+                                        backdrop = dockBackdrop,
+                                        tabsCount = visibleTabs.size,
+                                        modifier = Modifier.width(NavGlassWidth),
+                                        barHeight = NavGlassHeight,
+                                        intensity = intensity,
+                                    ) {
+                                        val iconColor = MiuixTheme.colorScheme.onSurfaceContainer
+                                        visibleTabs.forEach { entry ->
+                                            LiquidBottomTab(onClick = { goToTab(visibleTabs.indexOf(entry)) }) {
+                                                val active = LocalLiquidBottomTabActive.current
+                                                Icon(
+                                                    imageVector = mainTabIcon(entry),
+                                                    contentDescription = stringResource(entry.labelRes),
+                                                    tint = if (active) iconColor else iconColor.copy(alpha = 0.4f),
+                                                    modifier = Modifier.size(28.dp),
+                                                )
+                                            }
+                                        }
                                     }
-                                }
-                            }
+                                },
+                            )
                         } else {
                             LiquidBottomTabs(
                                 selectedTabIndex = selectedTabProvider,
@@ -496,7 +528,28 @@ fun MainScreen(
                             .navigationBarsPadding()
                             .then(bottomRetreat),
                     ) {
-                        if (docked) dockedBar() else floatingBar()
+                        if (LocalAppearanceExtras.current.dockFab) {
+                            // Floating-button dock: NOT liquid-only. The same
+                            // switch works for every glass theme — the ball
+                            // wears the active theme's material, expanding
+                            // shows this theme's own bar.
+                            var fabExpanded by rememberSaveable { mutableStateOf(false) }
+                            LiquidDockFab(
+                                expanded = fabExpanded,
+                                onExpandedChange = { fabExpanded = it },
+                                blur = backdrop.takeIf { bottomBlur },
+                                ballIcon = mainTabIcon(tab),
+                                intensity = intensity,
+                                dock = {
+                                    if (docked) dockedBar() else floatingBar()
+                                },
+                            )
+                            // Collapse when the current tab changes (a tab was
+                            // picked inside the expanded dock).
+                            LaunchedEffect(tab) { if (fabExpanded) fabExpanded = false }
+                        } else {
+                            if (docked) dockedBar() else floatingBar()
+                        }
                     }
                 }
             }

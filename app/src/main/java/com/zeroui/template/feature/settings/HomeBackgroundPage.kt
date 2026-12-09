@@ -79,6 +79,7 @@ import com.zeroui.template.R
 import com.zeroui.template.data.HomeBackground
 import com.zeroui.kit.components.ButtonVariant
 import com.zeroui.kit.components.CircularProgressIndicator
+import com.zeroui.kit.theme.LocalIsDark
 import com.zeroui.kit.components.SectionTitle
 import com.zeroui.kit.components.SwitchPreference
 import com.zeroui.kit.components.WindowDialog
@@ -802,10 +803,13 @@ private fun HistoryCard(
                 )
 
                 // Built-in soft wallpapers: rendered on device, no network.
-                // Light base + pastel halos for calm home pages.
+                // Light base + pastel halos for calm home pages; the dark set
+                // (near-black, muted glows) is offered while night mode is on.
                 Spacer(Modifier.height(12.dp))
+                val nightMode = LocalIsDark.current
+                val shownPresets = if (nightMode) SoftWallpaper.darkPresets else SoftWallpaper.presets
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    itemsIndexed(SoftWallpaper.presets, key = { _, it -> it.id }) { _, preset ->
+                    itemsIndexed(shownPresets, key = { _, it -> it.id }) { _, preset ->
                         val thumb by produceState<ImageBitmap?>(null, preset.id) {
                             value = withContext(Dispatchers.IO) {
                                 SoftWallpaper.thumb(preset).asImageBitmap()

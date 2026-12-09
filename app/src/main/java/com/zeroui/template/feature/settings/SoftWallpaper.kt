@@ -28,6 +28,8 @@ object SoftWallpaper {
         @StringRes val labelRes: Int,
         val base: Int,
         val halos: List<Halo>,
+        /** Dark set: offered when night mode is active. */
+        val dark: Boolean = false,
     )
 
     private fun argb(a: Int, r: Int, g: Int, b: Int) =
@@ -81,6 +83,33 @@ object SoftWallpaper {
             Halo(0.42f, 0.74f, 0.52f, argb(100, 246, 222, 212)),
             Halo(0.50f, 0.40f, 0.14f, argb(135, 255, 255, 255)),
         )),
+    )
+
+    /**
+     * Dark set for night mode: near-black bases with muted, low-saturation
+     * halos (no bright whites — the glow must not stab in the dark).
+     */
+    val darkPresets: List<Preset> = listOf(
+        Preset("dark01", R.string.soft_dark_01, argb(255, 20, 21, 24), listOf(
+            Halo(0.72f, 0.28f, 0.60f, argb(70, 58, 74, 96)),
+            Halo(0.24f, 0.70f, 0.55f, argb(60, 44, 58, 84)),
+            Halo(0.50f, 0.46f, 0.16f, argb(55, 84, 96, 120)),
+        ), dark = true),
+        Preset("dark02", R.string.soft_dark_02, argb(255, 18, 20, 26), listOf(
+            Halo(0.30f, 0.26f, 0.62f, argb(65, 40, 62, 96)),
+            Halo(0.74f, 0.64f, 0.58f, argb(55, 34, 52, 88)),
+            Halo(0.52f, 0.50f, 0.15f, argb(50, 62, 88, 118)),
+        ), dark = true),
+        Preset("dark03", R.string.soft_dark_03, argb(255, 26, 22, 19), listOf(
+            Halo(0.28f, 0.30f, 0.64f, argb(70, 92, 66, 50)),
+            Halo(0.72f, 0.66f, 0.56f, argb(60, 96, 60, 62)),
+            Halo(0.50f, 0.46f, 0.16f, argb(50, 118, 92, 70)),
+        ), dark = true),
+        Preset("dark04", R.string.soft_dark_04, argb(255, 24, 18, 26), listOf(
+            Halo(0.26f, 0.24f, 0.70f, argb(65, 84, 48, 96)),
+            Halo(0.76f, 0.76f, 0.60f, argb(55, 62, 44, 92)),
+            Halo(0.40f, 0.30f, 0.15f, argb(50, 104, 66, 110)),
+        ), dark = true),
     )
 
     fun preset(id: String): Preset? = presets.firstOrNull { it.id == id }

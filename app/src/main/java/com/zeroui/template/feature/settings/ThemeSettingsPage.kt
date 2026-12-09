@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import com.zeroui.kit.components.TextButton
+import com.zeroui.kit.motion.impactShake
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -515,6 +518,18 @@ internal fun ThemeSettingsPage(
                     startAction = { PreferenceIcon(SettingIcons.tune) },
                     checked = controller.shakeFeedback,
                     onCheckedChange = { controller.setShakeFeedback(it) },
+                )
+                // Testable control: tap to see (or not see) the shake — the
+                // modifier reads the same preference, so switching it off
+                // makes this row stand still.
+                var shakeTick by remember { mutableIntStateOf(0) }
+                TextButton(
+                    text = stringResource(R.string.setting_shake_try),
+                    onClick = { shakeTick++ },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                        .impactShake(shakeTick),
                 )
             }
         }

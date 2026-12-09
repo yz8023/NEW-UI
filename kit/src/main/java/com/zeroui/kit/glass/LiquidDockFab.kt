@@ -10,17 +10,16 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -31,6 +30,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,9 +39,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -51,22 +51,26 @@ import com.kyant.shapes.Capsule
 import com.zeroui.kit.components.Icon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Floating-button dock style: the glass dock collapses into a small glass
- * ball that parks at the bottom edge.
+ * Floating-button dock style: the dock collapses into a small glass ball that
+ * parks at the bottom edge. Works with EVERY glass theme — the ball picks its
+ * material from what the caller provides ([liquid] > [blur] > plain surface),
+ * so the style switch changes the ball's skin, never the behaviour.
  *
  * - Drag: the ball follows the finger 1:1 (synchronous state writes, the same
  *   pattern that fixed the dock pill) in every direction; on release it
  *   springs to the nearest parking spot — centre or either edge.
- * - Tap: expands into the full glass dock ([LiquidBottomTabs]).
+ * - Tap: expands into the full dock ([dock]).
  * - Long press: expands immediately; the rest of that gesture is swallowed so
  *   it does not toggle straight back.
- * - Expanded: tapping any tab selects it and collapses the dock; tapping
- *   anywhere beside the capsule also collapses it.
+ * - Expanded: tapping any tab selects it and collapses the dock (the caller
+ *   handles that inside [dock]); tapping anywhere beside the dock also
+ *   collapses it.
  *
  * The ball position survives recomposition (session-scoped saveable).
  */
@@ -74,20 +78,18 @@ import kotlin.math.roundToInt
 fun LiquidDockFab(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    backdrop: LiquidBackdrop,
-    selectedTabIndex: () -> Int,
-    onTabSelected: (Int) -> Unit,
-    tabsCount: Int,
     ballIcon: ImageVector,
-    capsuleWidth: Dp,
     modifier: Modifier = Modifier,
-    barHeight: Dp = 56f.dp,
+    liquid: LiquidBackdrop? = null,
+    blur: BlurBackdrop? = null,
+    ballSize: Dp = 56f.dp,
     intensity: Float = 1f,
-    content: @Composable RowScope.() -> Unit,
+    dock: @Composable () -> Unit,
 ) {
     val tuning = LocalDockGlassTuning.current
     val bottomBlur = LocalBottomBarBlur.current
     val containerColor = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.4f)
+    val plainColor = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f)
     val animationScope = rememberCoroutineScope()
 
     // Ball offset from its resting centre, in px. Written SYNCHRONOUSLY by the
@@ -102,7 +104,7 @@ fun LiquidDockFab(
         contentAlignment = Alignment.BottomCenter,
     ) {
         val density = LocalDensity.current
-        val ballPx = with(density) { barHeight.toPx() }
+        val ballPx = with(density) { ballSize.toPx() }
         val marginPx = with(density) { 12f.dp.toPx() }
         val maxX = ((constraints.maxWidth - ballPx) / 2f - marginPx).coerceAtLeast(0f)
         val maxY = with(density) { 64f.dp.toPx() }
@@ -182,24 +184,13 @@ fun LiquidDockFab(
         ) { isExpanded ->
             if (isExpanded) {
                 Box(Modifier.fillMaxWidth()) {
-                    // Tap anywhere beside the capsule collapses the dock.
+                    // Tap anywhere beside the dock collapses it.
                     Box(
                         Modifier
                             .matchParentSize()
                             .pointerInput(Unit) { detectTapGestures { onExpandedChange(false) } },
                     )
-                    LiquidBottomTabs(
-                        selectedTabIndex = selectedTabIndex,
-                        onTabSelected = onTabSelected,
-                        backdrop = backdrop,
-                        tabsCount = tabsCount,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .width(capsuleWidth),
-                        barHeight = barHeight,
-                        intensity = intensity,
-                        content = content,
-                    )
+                    Box(Modifier.align(Alignment.Center)) { dock() }
                 }
             } else {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
@@ -208,10 +199,37 @@ fun LiquidDockFab(
                         animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
                         label = "dockFabPress",
                     )
+                    val ballModifier = when {
+                        liquid != null -> Modifier.drawBackdrop(
+                            backdrop = liquid.sampled,
+                            shape = { Capsule() },
+                            effects = {
+                                if (tuning.vibrancy) vibrancy()
+                                if (bottomBlur) blur(tuning.scaledBlur(8f.dp).toPx() * intensity)
+                                lens(
+                                    tuning.scaledRefractionHeight(24f.dp).toPx() * intensity,
+                                    tuning.scaledRefractionAmount(24f.dp).toPx() * intensity,
+                                    chromaticAberration = tuning.chromaticAberration,
+                                )
+                            },
+                            highlight = { Highlight.Default.copy(alpha = tuning.borderAlpha) },
+                            onDrawSurface = { drawRect(containerColor) },
+                        )
+                        blur != null -> Modifier.frostedGlass(
+                            backdrop = blur,
+                            shape = Capsule(),
+                            tint = plainColor,
+                            gradient = if (bottomBlur) ProgressiveBlur.Bottom else null,
+                        )
+                        else -> Modifier
+                            .shadow(6f.dp, Capsule())
+                            .clip(Capsule())
+                            .background(plainColor)
+                    }
                     Box(
                         modifier = Modifier
                             .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
-                            .size(barHeight)
+                            .size(ballSize)
                             .then(ballGesture)
                             .clickable(
                                 interactionSource = null,
@@ -222,21 +240,7 @@ fun LiquidDockFab(
                                 scaleX = scale
                                 scaleY = scale
                             }
-                            .drawBackdrop(
-                                backdrop = backdrop.sampled,
-                                shape = { Capsule() },
-                                effects = {
-                                    if (tuning.vibrancy) vibrancy()
-                                    if (bottomBlur) blur(tuning.scaledBlur(8f.dp).toPx() * intensity)
-                                    lens(
-                                        tuning.scaledRefractionHeight(24f.dp).toPx() * intensity,
-                                        tuning.scaledRefractionAmount(24f.dp).toPx() * intensity,
-                                        chromaticAberration = tuning.chromaticAberration,
-                                    )
-                                },
-                                highlight = { Highlight.Default.copy(alpha = tuning.borderAlpha) },
-                                onDrawSurface = { drawRect(containerColor) },
-                            ),
+                            .then(ballModifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(

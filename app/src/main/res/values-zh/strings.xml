@@ -548,4 +548,9 @@
     <string name="history_export_all">导出全部壁纸</string>
     <string name="history_export_confirm">把 %1$d 张历史壁纸保存到 DCIM?已导出过的会自动跳过。</string>
     <string name="history_export_done">已导出 %1$d 张,跳过 %2$d 张</string>
+    <string name="soft_dark_01">夜间 · 石墨</string>
+    <string name="soft_dark_02">夜间 · 深蓝</string>
+    <string name="soft_dark_03">夜间 · 暖炭</string>
+    <string name="soft_dark_04">夜间 · 雾紫</string>
+    <string name="setting_shake_try">试一试抖动</string>
 </resources>
