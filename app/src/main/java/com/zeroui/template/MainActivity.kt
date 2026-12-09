@@ -1,6 +1,8 @@
 package com.zeroui.template
 
+import android.app.LocaleManager
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -46,6 +48,25 @@ class MainActivity : ComponentActivity() {
     // The locale has to be in place before the activity loads any resource, and this
     // is the earliest hook there is. Compose is not running yet, hence languageOf.
     override fun attachBaseContext(newBase: Context) {
+        // API 33+: the system per-app locale is the single source of truth —
+        // it can also be changed from system settings, which the stored
+        // preference cannot see. Mirror it into the preference (so the
+        // settings UI agrees) and let the system locale through untouched.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val manager = newBase.getSystemService(LocaleManager::class.java)
+            val system = manager?.applicationLocales
+            if (system != null && !system.isEmpty) {
+                val index = when (system[0].language) {
+                    "zh" -> 1; "en" -> 2; "ru" -> 3; else -> 0
+                }
+                val repository = (newBase.applicationContext as ZeroApp).container.settings
+                if (index != repository.settings.value.language) {
+                    repository.update { it.copy(language = index) }
+                }
+                super.attachBaseContext(newBase)
+                return
+            }
+        }
         super.attachBaseContext(LocaleHelper.wrap(newBase, languageOf(newBase)))
     }
 
