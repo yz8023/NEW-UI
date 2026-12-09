@@ -41,6 +41,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -50,6 +53,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.shapes.Capsule
+import com.zeroui.kit.R
 import com.zeroui.kit.components.Icon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -226,6 +230,9 @@ fun LiquidDockFab(
             label = "dockFab",
             modifier = Modifier.fillMaxWidth(),
         ) { isExpanded ->
+            val ballLabel = stringResource(
+                if (isExpanded) R.string.dock_fab_collapse else R.string.dock_fab_expand
+            )
             if (isExpanded) {
                 // A generous band around the dock so "tap beside it collapses"
                 // actually has an outside to tap (the dock itself is small).
@@ -280,6 +287,7 @@ fun LiquidDockFab(
                         modifier = Modifier
                             .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
                             .size(ballSize)
+                            .semantics { contentDescription = ballLabel }
                             .then(ballGesture)
                             .clickable(
                                 interactionSource = null,

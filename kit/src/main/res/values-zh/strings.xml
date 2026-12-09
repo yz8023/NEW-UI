@@ -26,6 +26,8 @@
     <string name="predictive_back_official">标准</string>
     <string name="reduce_motion_off">关闭</string>
     <string name="reduce_motion_on">开启</string>
+    <string name="dock_fab_collapse">收起 Dock</string>
+    <string name="dock_fab_expand">展开 Dock</string>
     <string name="top_bar_compact">紧凑</string>
     <string name="top_bar_large">大标题</string>
     <string name="ui_style_material">Material 3</string>

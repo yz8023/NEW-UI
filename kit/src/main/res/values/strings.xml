@@ -26,6 +26,8 @@
     <string name="predictive_back_official">Standard</string>
     <string name="reduce_motion_off">Off</string>
     <string name="reduce_motion_on">On</string>
+    <string name="dock_fab_collapse">Collapse dock</string>
+    <string name="dock_fab_expand">Expand dock</string>
     <string name="top_bar_compact">Compact</string>
     <string name="top_bar_large">Large title</string>
     <string name="ui_style_material">Material 3</string>

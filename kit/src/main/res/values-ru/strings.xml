@@ -26,6 +26,8 @@
     <string name="predictive_back_official">Стандартный</string>
     <string name="reduce_motion_off">Выкл.</string>
     <string name="reduce_motion_on">Вкл.</string>
+    <string name="dock_fab_collapse">Свернуть док</string>
+    <string name="dock_fab_expand">Развернуть док</string>
     <string name="top_bar_compact">Компактная</string>
     <string name="top_bar_large">Крупный заголовок</string>
     <string name="ui_style_material">Material 3</string>

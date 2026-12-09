@@ -38,6 +38,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -47,6 +50,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.shapes.Capsule
+import com.zeroui.kit.R
 import com.zeroui.kit.components.Icon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -396,10 +400,14 @@ fun LiquidOrbitFab(
 
         // The ball itself, on top (items emerge from behind it).
         val current = selectedIndex().coerceIn(0, (icons.size - 1).coerceAtLeast(0))
+        val ballLabel = stringResource(
+            if (expanded) R.string.dock_fab_collapse else R.string.dock_fab_expand
+        )
         Box(
             modifier = Modifier
                 .offset { IntOffset((cx - half).roundToInt(), (cy - half).roundToInt()) }
                 .size(ballSize)
+                .semantics { contentDescription = ballLabel }
                 .then(dragGesture)
                 .clickable(
                     interactionSource = null,

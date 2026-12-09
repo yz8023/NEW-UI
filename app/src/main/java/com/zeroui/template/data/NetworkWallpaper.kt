@@ -121,7 +121,9 @@ object NetworkWallpaper {
     /** Downloads [url] into the local wallpaper history; keeps [keep] name. */
     suspend fun import(context: Context, url: String, keep: String): String? =
         withContext(Dispatchers.IO) {
-            val file = File(context.cacheDir, "wallpaper_download.tmp")
+            // Unique name: two concurrent imports (auto-rotation + manual
+            // apply) must never share one tmp file and corrupt each other.
+            val file = File.createTempFile("wallpaper_dl_", ".tmp", context.cacheDir)
             try {
                 // Callers show a toast on null; a failed download (HTTP error,
                 // empty body, junk payload) must never escape as a crash. The
