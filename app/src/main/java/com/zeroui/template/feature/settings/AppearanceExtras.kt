@@ -96,6 +96,8 @@ data class AppearanceExtras(
     val bottomBarBlur: Boolean = true,
     /** Dock style: false = the glass bar, true = a floating glass button. */
     val dockFab: Boolean = false,
+    /** Floating button form: false = bottom dock expansion, true = fullscreen ball with orbit items. */
+    val dockFabOrbit: Boolean = false,
     val elasticScroll: Boolean = true,
     val homeTitle: HomeTitle = HomeTitle.AppName,
     val wideNav: WideNav = WideNav.Rail,

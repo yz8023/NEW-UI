@@ -38,6 +38,7 @@
   "kit/src/main/java/com/zeroui/kit/glass/Blur.kt": 4,
   "kit/src/main/java/com/zeroui/kit/glass/LiquidBottomTabs.kt": 1,
   "kit/src/main/java/com/zeroui/kit/glass/LiquidDockFab.kt": 3,
+  "kit/src/main/java/com/zeroui/kit/glass/LiquidOrbitFab.kt": 5,
   "kit/src/main/java/com/zeroui/kit/glass/LiquidSlider.kt": 3,
   "kit/src/main/java/com/zeroui/kit/glass/LiquidToggle.kt": 2,
   "kit/src/main/java/com/zeroui/kit/glass/ShellGlassHost.kt": 2

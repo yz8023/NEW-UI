@@ -539,7 +539,7 @@
     <string name="tools_app_version">Версия приложения</string>
     <string name="tools_engine_version">Версия движка</string>
     <string name="nav_dock_fab">Плавающий Dock</string>
-    <string name="nav_dock_fab_sub">Панель сворачивается в стеклянную плавающую кнопку: коснитесь или удерживайте для раскрытия, перетаскивайте свободно — остановится у ближайшего центра или края.</string>
+    <string name="nav_dock_fab_sub">Вид дока: панель, нижняя плавающая кнопка, раскрывающая док, или шар на весь экран — пункты вращением выходят вокруг него.</string>
     <string name="history_save_title">Сохранить обои</string>
     <string name="history_save_sub">Выберите, какую версию сохранить</string>
     <string name="history_save_orig">Сохранить оригинал</string>
@@ -552,4 +552,7 @@
     <string name="soft_dark_03">Ночь · Тёплый уголь</string>
     <string name="soft_dark_04">Ночь · Туманный фиолет</string>
     <string name="setting_shake_try">Проверить тряску</string>
+    <string name="dock_fab_mode_off">Выкл (панель)</string>
+    <string name="dock_fab_mode_bar">Плавающая кнопка (док снизу)</string>
+    <string name="dock_fab_mode_orbit">Плавающий шар (весь экран + орбита)</string>
 </resources>

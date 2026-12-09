@@ -936,12 +936,24 @@ fun GlassIntensityPage(pad: PaddingValues) {
         if (glassTab == 1) {
             item {
                 ListCard(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                    SwitchPreference(
+                    DropdownPreference(
                         title = stringResource(R.string.nav_dock_fab),
                         summary = stringResource(R.string.nav_dock_fab_sub),
-                        checked = controller.extras.dockFab,
-                        onCheckedChange = { checked ->
-                            controller.setExtras(controller.extras.copy(dockFab = checked))
+                        startAction = { PreferenceIcon(SettingIcons.navTabs) },
+                        items = listOf(
+                            stringResource(R.string.dock_fab_mode_off),
+                            stringResource(R.string.dock_fab_mode_bar),
+                            stringResource(R.string.dock_fab_mode_orbit),
+                        ),
+                        selectedIndex = when {
+                            !controller.extras.dockFab -> 0
+                            !controller.extras.dockFabOrbit -> 1
+                            else -> 2
+                        },
+                        onSelectedIndexChange = { mode ->
+                            controller.setExtras(
+                                controller.extras.copy(dockFab = mode != 0, dockFabOrbit = mode == 2)
+                            )
                         },
                     )
                 }

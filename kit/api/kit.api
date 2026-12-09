@@ -464,6 +464,9 @@ public final class com.zeroui.kit.glass.LiquidGlassKt {
 }
 public final class com.zeroui.kit.glass.LiquidMotionKt {
 }
+public final class com.zeroui.kit.glass.LiquidOrbitFabKt {
+  public static final void LiquidOrbitFab-J1qPv4o(boolean, kotlin.jvm.functions.Function1<? super java.lang.Boolean, kotlin.Unit>, java.util.List<androidx.compose.ui.graphics.vector.ImageVector>, java.util.List<java.lang.String>, kotlin.jvm.functions.Function0<java.lang.Integer>, kotlin.jvm.functions.Function1<? super java.lang.Integer, kotlin.Unit>, androidx.compose.ui.Modifier, com.zeroui.kit.glass.LiquidBackdrop, com.zeroui.kit.glass.BlurBackdrop, float, float, androidx.compose.runtime.Composer, int, int, int);
+}
 public final class com.zeroui.kit.glass.LiquidSliderKt {
   public static final void LiquidSlider-QUtB77c(kotlin.jvm.functions.Function0<java.lang.Float>, kotlin.jvm.functions.Function1<? super java.lang.Float, kotlin.Unit>, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function0<kotlin.Unit>, com.zeroui.kit.glass.LiquidBackdrop, kotlin.ranges.ClosedFloatingPointRange<java.lang.Float>, float, float, float, float, int, float, androidx.compose.runtime.Composer, int, int, int);
 }

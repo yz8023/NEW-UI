@@ -100,6 +100,11 @@ fun LiquidDockFab(
     var offsetX by rememberSaveable { mutableFloatStateOf(0f) }
     var offsetY by rememberSaveable { mutableFloatStateOf(0f) }
     val pressed = remember { mutableStateOf(false) }
+    // BW16 edge-snap deformation: the settle spring is underdamped and its
+    // overshoot past the edge converts into squash (normal compresses down to
+    // 0.62, tangent bulges 1.1x) instead of the ball sliding off-screen.
+    var squashNormal by remember { mutableFloatStateOf(1f) }
+    var squashTangent by remember { mutableFloatStateOf(1f) }
 
     BoxWithConstraints(
         modifier.fillMaxWidth(),
@@ -119,10 +124,27 @@ fun LiquidDockFab(
                     else -> 0f
                 }
                 val animation = Animatable(Offset(offsetX, offsetY), Offset.VectorConverter)
+                // Underdamped (0.62): the overshoot past the edge IS the snap.
                 animation.animateTo(
                     Offset(targetX, 0f),
-                    spring(dampingRatio = 0.78f, stiffness = 320f),
-                ) { offsetX = animation.value.x; offsetY = animation.value.y }
+                    spring(dampingRatio = 0.62f, stiffness = 900f),
+                ) {
+                    val v = value
+                    offsetX = v.x
+                    offsetY = v.y
+                    val over = if (targetX > 0f) v.x - targetX else if (targetX < 0f) targetX - v.x else 0f
+                    if (over > 0f) {
+                        val pen = (over / ballPx).coerceAtMost(0.38f)
+                        squashNormal = (1f - pen).coerceAtLeast(0.62f)
+                        squashTangent = 1f + pen * 1.1f
+                        offsetX = targetX
+                    } else {
+                        squashNormal = 1f
+                        squashTangent = 1f
+                    }
+                }
+                squashNormal = 1f
+                squashTangent = 1f
             }
         }
 
@@ -245,8 +267,8 @@ fun LiquidDockFab(
                                 role = Role.Button,
                             ) { onExpandedChange(true) }
                             .graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
+                                scaleX = scale * squashNormal
+                                scaleY = scale * squashTangent
                             }
                             .then(ballModifier),
                         contentAlignment = Alignment.Center,

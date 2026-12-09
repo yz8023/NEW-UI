@@ -543,7 +543,7 @@
     <string name="tools_app_version">App version</string>
     <string name="tools_engine_version">Engine version</string>
     <string name="nav_dock_fab">Floating Dock</string>
-    <string name="nav_dock_fab_sub">The dock collapses into a floating glass button: tap or long-press to expand it, drag it anywhere — it parks at the nearest edge.</string>
+    <string name="nav_dock_fab_sub">How the dock is shown: the bar, a bottom floating button that expands into the dock, or a fullscreen ball whose items orbit out around it.</string>
     <string name="history_save_title">Save wallpaper</string>
     <string name="history_save_sub">Choose which version to save</string>
     <string name="history_save_orig">Save original (pristine source)</string>
@@ -556,4 +556,7 @@
     <string name="soft_dark_03">Night · Warm Char</string>
     <string name="soft_dark_04">Night · Mist Violet</string>
     <string name="setting_shake_try">Try the shake</string>
+    <string name="dock_fab_mode_off">Off (dock bar)</string>
+    <string name="dock_fab_mode_bar">Floating button (bottom dock)</string>
+    <string name="dock_fab_mode_orbit">Floating ball (fullscreen + orbit)</string>
 </resources>
