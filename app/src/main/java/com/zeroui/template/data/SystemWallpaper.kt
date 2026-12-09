@@ -8,16 +8,18 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.net.Uri
 import android.os.Build
+import android.net.Uri
 import android.os.Environment
 import android.os.ParcelFileDescriptor
 import kotlin.math.max
 
 /**
  * Reads the live system wallpaper. Used by the "System wallpaper" home
- * background source; all files access is only requested when the platform
- * refuses the normal wallpaper APIs.
+ * background source. The platform annotation on getDrawable demands
+ * MANAGE_EXTERNAL_STORAGE (or the signature-level READ_WALLPAPER_INTERNAL);
+ * enforcement varies per ROM, so all-files access is offered as an explicit
+ * opt-in when the normal wallpaper APIs refuse.
  */
 object SystemWallpaper {
 
@@ -49,6 +51,7 @@ object SystemWallpaper {
     fun allFilesAccessSettingsIntent(context: Context): Intent =
         Intent("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION")
             .setData(Uri.parse("package:${context.packageName}"))
+
 
     fun toBitmap(drawable: Drawable): Bitmap? {
         // The system hands out drawables whose bitmap it still owns and may

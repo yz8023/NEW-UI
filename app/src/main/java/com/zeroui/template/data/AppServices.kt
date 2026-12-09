@@ -7,6 +7,8 @@ import android.content.res.Configuration
 import android.os.Build
 import java.io.File
 import java.io.PrintWriter
+import android.app.LocaleManager
+import android.os.LocaleList
 import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -19,6 +21,19 @@ object LocaleHelper {
         2 -> Locale.ENGLISH
         3 -> Locale.forLanguageTag("ru")
         else -> null
+    }
+
+    /**
+     * Mirrors the language setting into the system per-app locale (API 33+).
+     * The system then recreates the activities itself — callers must NOT
+     * manually recreate on 33+. Below 33 there is no per-app locale API and
+     * the caller keeps its recreate path.
+     */
+    fun applySystemAppLocale(context: Context, language: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val manager = context.getSystemService(LocaleManager::class.java) ?: return
+        manager.applicationLocales = localeFor(language)
+            ?.let { LocaleList(it) } ?: LocaleList.getEmptyLocaleList()
     }
 
     /** Wraps [context] with the configured locale. */

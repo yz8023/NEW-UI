@@ -1,6 +1,7 @@
 package com.zeroui.template.feature.settings
 
 import android.app.Activity
+import com.zeroui.template.data.LocaleHelper
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.graphics.drawable.Icon as AndroidIcon
@@ -362,7 +363,12 @@ fun AppSettingsPage(
                     onSelectedIndexChange = { index ->
                         if (index != controller.settings.language) {
                             controller.setLanguage(index)
-                            (context as? Activity)?.recreate()
+                            // API 33+: the per-app locale makes the system
+                            // recreate the activity itself; a manual recreate
+                            // would double-bounce. Below 33 re-attaching the
+                            // wrapped base context needs a recreate.
+                            LocaleHelper.applySystemAppLocale(context, index)
+                            if (Build.VERSION.SDK_INT < 33) (context as? Activity)?.recreate()
                         }
                     },
                 )

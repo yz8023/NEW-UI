@@ -5,9 +5,9 @@
     <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
+    <!-- WallpaperManager.getDrawable is annotated as requiring this (or the
+         signature-level READ_WALLPAPER_INTERNAL) by the platform; without it
+         some OEM ROMs refuse the system-wallpaper source. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
     <application
