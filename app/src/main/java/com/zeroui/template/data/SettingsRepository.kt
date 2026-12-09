@@ -106,9 +106,13 @@ class SettingsRepository(
 ) {
     private val state = MutableStateFlow(
         SettingsCodec.decode(storage.read()) { raw, cause ->
+            OpLog.record("settings corrupt -> defaults (raw kept in backup)")
             storage.backup(raw)
             onCorrupt(cause)
-        }.migratedChrome().migratedScale(),
+        }.migratedChrome().migratedScale().also {
+            OpLog.record("settings loaded: fab=${it.extras.dockFab} orbit=${it.extras.dockFabOrbit} " +
+                "locked=${it.extras.dockFabLocked} linked=${it.styleLinked}")
+        },
     )
 
     val settings: StateFlow<AppSettings> = state.asStateFlow()

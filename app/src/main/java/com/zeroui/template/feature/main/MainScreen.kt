@@ -67,6 +67,7 @@ import com.zeroui.kit.theme.isMaterial
 import com.zeroui.template.BuildConfig
 import com.zeroui.template.R
 import com.zeroui.template.data.AppRepository
+import com.zeroui.template.data.OpLog
 import com.zeroui.template.data.AvailableUpdate
 import com.zeroui.template.data.GithubReleaseChecker
 import com.zeroui.template.data.UpdateResult
@@ -251,6 +252,16 @@ fun MainScreen(
         modifier: Modifier = Modifier,
         dock: @Composable () -> Unit,
     ) {
+        // Diagnostic breadcrumb: the locked-centre switch was reported
+        // reverting on-device while every persistence test passed. This line
+        // makes the LIVE value visible in the exported app log.
+        val extrasNow = LocalAppearanceExtras.current
+        LaunchedEffect(extrasNow.dockFab, extrasNow.dockFabOrbit, extrasNow.dockFabLocked) {
+            OpLog.record(
+                "dockFab live: fab=${extrasNow.dockFab} orbit=${extrasNow.dockFabOrbit} " +
+                    "locked=${extrasNow.dockFabLocked} linked=${controller.settings.styleLinked}"
+            )
+        }
         LiquidDockFab(
             expanded = expanded,
             onExpandedChange = onExpandedChange,
