@@ -109,6 +109,9 @@ fun LiquidDockFab(
     // 0.62, tangent bulges 1.1x) instead of the ball sliding off-screen.
     var squashNormal by remember { mutableFloatStateOf(1f) }
     var squashTangent by remember { mutableFloatStateOf(1f) }
+    // Cancelled whenever a new drag claims the pointer: a running settle
+    // spring fighting the finger = heavy drag + flicker ghosting.
+    val settleJob = remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     BoxWithConstraints(
         modifier.fillMaxWidth(),
@@ -121,7 +124,8 @@ fun LiquidDockFab(
         val maxY = with(density) { 64f.dp.toPx() }
 
         fun settle() {
-            animationScope.launch {
+            settleJob.value?.cancel()
+            settleJob.value = animationScope.launch {
                 val targetX = when {
                     locked -> 0f
                     offsetX <= -maxX * 0.34f -> -maxX
@@ -188,6 +192,7 @@ fun LiquidDockFab(
                             }
                         }
                         if (claimed) {
+                            settleJob.value?.cancel()
                             val next = origin + (change.position - anchor)
                             offsetX = next.x.coerceIn(-maxX, maxX)
                             offsetY = next.y.coerceIn(-maxY, 0f)

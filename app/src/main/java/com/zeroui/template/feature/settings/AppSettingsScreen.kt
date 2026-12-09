@@ -959,23 +959,26 @@ fun GlassIntensityPage(pad: PaddingValues) {
                             controller.extras.copy(dockFab = mode != 0, dockFabOrbit = mode == 2)
                         )
                     }
+                    // pointerInput(Unit): re-keying on the mode restarted the
+                    // detector mid-gesture on every switch (cancel/relaunch
+                    // storm -> ANR crash). The live mode is read through state.
+                    val liveMode by rememberUpdatedState(currentMode)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .pointerInput(currentMode) {
+                            .pointerInput(Unit) {
                                 detectVerticalDragGestures { change, dragAmount ->
                                     change.consume()
                                     swipeAcc += dragAmount
                                     while (abs(swipeAcc) >= 56f) {
                                         val step = if (swipeAcc < 0f) 1 else -1
                                         swipeAcc -= step * 56f
-                                        val next = (currentMode + step).coerceIn(0, 2)
-                                        applyMode(next)
+                                        applyMode((liveMode + step).coerceIn(0, 2))
                                     }
                                 }
                             }
                             .clickable {
-                                applyMode((currentMode + 1).coerceIn(0, 2))
+                                applyMode((liveMode + 1).coerceIn(0, 2))
                             }
                             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
                     ) {

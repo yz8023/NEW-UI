@@ -231,6 +231,13 @@ object NetworkWallpaper {
                         location.startsWith("http") -> URL(location)
                         else -> URL(current, location)
                     }
+                    // Some CDNs redirect to plain http and the platform kills
+                    // the process (Cleartext HTTP traffic not permitted).
+                    // Upgrade to https; a genuine http-only host fails the
+                    // download and the caller degrades to a toast.
+                    if (current.protocol == "http") {
+                        current = URL("https://" + current.host + current.file)
+                    }
                     OpLog.record("wallpaper redirect -> ${current.host}")
                     return@repeat
                 }

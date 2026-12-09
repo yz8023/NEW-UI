@@ -105,6 +105,11 @@ fun LiquidOrbitFab(
     var squashNormal by remember { mutableFloatStateOf(1f) }
     var squashTangent by remember { mutableFloatStateOf(1f) }
     var squashNormalIsX by remember { mutableStateOf(true) }
+    // The settle spring's job. A previous settle MUST be cancelled when a new
+    // drag starts, or the spring keeps writing cx/cy while the finger drags:
+    // the ball fights the finger (unfollowable, heavy) and renders two
+    // positions in alternating frames (the flicker/ghosting).
+    val settleJob = remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     BoxWithConstraints(modifier, contentAlignment = Alignment.TopStart) {
         val density = LocalDensity.current
@@ -137,6 +142,7 @@ fun LiquidOrbitFab(
         /** BW16 snap: underdamped spring to the nearest edge; the overshoot
          *  past the edge becomes squash instead of leaving the screen. */
         fun settle() {
+            settleJob.value?.cancel()
             clampBall()
             val dLeft = cx - minX
             val dRight = maxX - cx
@@ -156,7 +162,7 @@ fun LiquidOrbitFab(
             // Beyond the edge = below rest for left/top, above for right/bottom.
             val overshoot: (Float) -> Float =
                 if (rest == minX || rest == minY) ({ v -> rest - v }) else ({ v -> v - rest })
-            scope.launch {
+            settleJob.value = scope.launch {
                 anim.animateTo(rest, spring(dampingRatio = 0.78f, stiffness = 900f)) {
                     val v = value
                     val over = overshoot(v)
@@ -199,6 +205,7 @@ fun LiquidOrbitFab(
                             val d = change.position - down.position
                             if (sqrt(d.x * d.x + d.y * d.y) >= viewConfiguration.touchSlop) {
                                 longJob.cancel()
+                                settleJob.value?.cancel()
                                 claimed = true
                             }
                         }
@@ -265,37 +272,35 @@ fun LiquidOrbitFab(
                             .pointerInput(Unit) { detectTapGestures { onExpandedChange(false) } },
                     )
                     val selected = selectedIndex().coerceIn(0, (icons.size - 1).coerceAtLeast(0))
-                    // Fan direction: away from the nearest edge.
+                    // A VERTICAL column beside the ball (inner side), reading
+                    // TOP -> BOTTOM like the bottom bar reads LEFT -> RIGHT.
+                    val pitch = with(density) { 62f.dp.toPx() }
+                    val itemPx = with(density) { 48f.dp.toPx() }
+                    val gap = with(density) { 18f.dp.toPx() }
+                    val n = icons.size
+                    val columnHeight = pitch * (n - 1)
+                    val centerY = cy.coerceIn(minY + columnHeight / 2, maxY - columnHeight / 2)
+                    // Column sits on the inner side of the nearest edge.
                     val dLeft = cx - minX
                     val dRight = maxX - cx
-                    val dTop = cy - minY
-                    val dBottom = maxY - cy
-                    val baseAngle = when {
-                        dLeft <= dRight && dLeft <= dTop && dLeft <= dBottom -> 0f
-                        dRight <= dTop && dRight <= dBottom -> Math.PI.toFloat()
-                        dTop <= dBottom -> (Math.PI / 2).toFloat()
-                        else -> (-Math.PI / 2).toFloat()
-                    }
-                    val radius = with(density) { 104f.dp.toPx() }
-                    val itemPx = with(density) { 48f.dp.toPx() }
-                    val n = icons.size
-                    val span = if (n > 1) (150.0 * Math.PI / 180.0).toFloat() else 0f
+                    val toInner = if (dLeft <= dRight) 1f else -1f
+                    val slotX = cx + toInner * (half + gap + itemPx / 2f)
                     icons.forEachIndexed { index, icon ->
-                        val delta = if (n > 1) span * (index.toFloat() / (n - 1) - 0.5f) else 0f
-                        // Furthest item leaves first (orbit ordering).
-                        val delayMs =
-                            ((1f - abs(delta) / (span / 2f + 0.001f)) * 200f).toLong().coerceAtLeast(0L)
+                        val slotY = centerY - columnHeight / 2f + pitch * index
+                        // Top item leaves first (top -> bottom ordering).
                         val progress = remember(index) { Animatable(0f) }
                         LaunchedEffect(index) {
-                            delay(delayMs)
-                            progress.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 260f))
+                            delay((index * 36L).coerceAtMost(180L))
+                            progress.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 300f))
                         }
                         val p = progress.value
-                        val angle = baseAngle + delta * p
-                        val r = radius * (0.2f + 0.8f * p)
-                        val ix = cx + r * cos(angle) - itemPx / 2f
-                        val iy = cy + r * sin(angle) - itemPx / 2f
-                        val scale = (0.18f + 0.82f * p).coerceAtLeast(0.05f)
+                        // Entrance: the item spins out FROM the ball to its
+                        // slot along a bowed path, self-rotating a half turn
+                        // and growing 0.2x -> 1x with a soft rebound.
+                        val ease = 1f - (1f - p) * (1f - p)
+                        val bx = cx + (slotX - cx) * ease + toInner * 24f * sin(p * Math.PI).toFloat()
+                        val by = cy + (slotY - cy) * ease
+                        val scale = (0.2f + 0.8f * ease).coerceAtLeast(0.05f)
                         val itemMaterial = when {
                             liquid != null -> Modifier.drawBackdrop(
                                 backdrop = liquid.sampled,
@@ -322,12 +327,12 @@ fun LiquidOrbitFab(
                         }
                         Box(
                             modifier = Modifier
-                                .offset { IntOffset(ix.roundToInt(), iy.roundToInt()) }
+                                .offset { IntOffset((bx - itemPx / 2).roundToInt(), (by - itemPx / 2).roundToInt()) }
                                 .size(48f.dp)
                                 .graphicsLayer {
                                     scaleX = scale
                                     scaleY = scale
-                                    rotationZ = 360f * (1f - p)
+                                    rotationZ = 180f * (1f - ease)
                                     alpha = p.coerceIn(0f, 1f)
                                 }
                                 .then(itemMaterial)
