@@ -380,12 +380,6 @@ internal val RootManagers: List<Pair<String, String>> = listOf(
     "com.koushikdutta.superuser" to "Superuser",
 )
 
-/** Root detection result, assembled by [RootSectionProvider]. */
-internal data class RootDetection(
-    val suPaths: List<String>,
-    val managerName: String?,
-    val managerVersion: String?,
-)
 
 /** Pure classification shared with the unit tests. */
 internal fun rootStatus(suPaths: List<String>, managerName: String?): Boolean =

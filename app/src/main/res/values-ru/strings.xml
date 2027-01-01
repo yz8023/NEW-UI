@@ -356,7 +356,6 @@
     <string name="glass_param_tint_sub">Непрозрачность полупрозрачной заливки панелей</string>
     <string name="glass_param_vibrancy">Яркость цвета</string>
     <string name="glass_param_vibrancy_sub">Усиливает насыщенность перед размытием</string>
-    <string name="glass_tuning">Настройки стекла</string>
     <string name="icon_label_coral">Коралл</string>
         <string name="icon_label_motion">Пульсация (анимированная)</string>
 <string name="icon_label_default">Стандартный</string>
@@ -387,7 +386,6 @@
     <string name="wallpaper_source_system">Системные обои</string>
     <string name="wallpaper_system_active">Системные обои читаются.</string>
     <string name="wallpaper_system_denied">Настоящие обои пока недоступны на этой версии Android.</string>
-    <string name="wallpaper_system_grant">Дайте «Доступ ко всем файлам», чтобы читать настоящие системные обои.</string>
     <string name="wallpaper_system_grant_action">Предоставить доступ ко всем файлам</string>
     <string name="wallpaper_system_grant_sub">Обязательно на Android 14+ для чтения обоев рабочего стола</string>
     <string name="wallpaper_url_hint">https://example.com/wallpaper.jpg</string>
@@ -397,7 +395,6 @@
     <string name="wallpaper_preset_xiaowon">Xiaowon случайные</string>
     <string name="wallpaper_preset_elaina">Elaina случайные</string>
     <string name="wallpaper_preset_picsum">Picsum случайные</string>
-    <string name="home_card_system_info">Системная информация</string>
     <string name="info_loading">Сбор системной информации…</string>
     <string name="info_section_device">Устройство</string>
     <string name="info_section_security">Безопасность</string>
@@ -405,13 +402,10 @@
     <string name="info_section_xposed">Фреймворк Xposed</string>
     <string name="info_model">Модель</string>
     <string name="info_android">Версия Android</string>
-    <string name="info_patch">Обновление безопасности</string>
-    <string name="info_abi">ABI</string>
     <string name="info_cpu">Процессор</string>
     <string name="info_memory">Оперативная память</string>
     <string name="info_storage">Память (свободно / всего)</string>
     <string name="info_kernel">Ядро</string>
-    <string name="info_dpi">Плотность экрана</string>
     <string name="info_selinux">SELinux</string>
     <string name="info_build_type">Тип сборки</string>
     <string name="info_debuggable">Отладка</string>
@@ -468,12 +462,10 @@
     <string name="log_runtime">Журнал выполнения</string>
     <string name="log_all">Все</string>
     <string name="log_empty">Записей пока нет</string>
-    <string name="log_exported">Экспортировано</string>
     <string name="log_failed">Ошибка экспорта</string>
     <string name="ui_style_liquid">Жидкое стекло</string>
     <string name="glass_param_primary_mix">Окраска темы</string>
     <string name="glass_param_primary_mix_sub">Насколько сильно цвет темы подкрашивает стекло</string>
-    <string name="hide_launcher_mode">Способ скрытия</string>
     <string name="hide_launcher_mode_plain">Обычное</string>
     <string name="hide_launcher_mode_plain_sub">Скрыть сразу; открыть приложение для возврата</string>
     <string name="hide_launcher_mode_tile">Через плитку</string>
@@ -564,5 +556,4 @@
     <string name="dock_fab_mode_orbit">Плавающий шар (весь экран + орбита)</string>
     <string name="dock_fab_locked">Фиксация по центру</string>
     <string name="dock_fab_locked_sub">Шар остаётся по центру: коснитесь для раскрытия дока или тяните вбок — шар вернётся назад, страница переключится.</string>
-    <string name="dock_fab_mode_hint">смахните вверх/вниз</string>
 </resources>

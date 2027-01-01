@@ -55,8 +55,6 @@ val UiScaleRange = 80..110
 /** Snap points of the UI scale slider. */
 val UiScaleKeyPoints = listOf(80, 90, 100, 110)
 
-/** Number of background blur levels. */
-const val BackgroundBlurLevels = 4
 
 /** Key color value that follows the background image. */
 const val KeyColorFromBackground: Int = 1

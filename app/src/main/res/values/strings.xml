@@ -357,7 +357,6 @@
     <string name="glass_param_tint_sub">Opacity of the translucent fill on glass panels</string>
     <string name="glass_param_vibrancy">Vibrancy</string>
     <string name="glass_param_vibrancy_sub">Boost saturation before blur so colors stay lively</string>
-    <string name="glass_tuning">Glass tuning</string>
     <string name="icon_label_coral">Coral</string>
         <string name="icon_label_motion">Motion (animated)</string>
 <string name="icon_label_default">Default</string>
@@ -388,7 +387,6 @@
     <string name="wallpaper_source_system">System wallpaper</string>
     <string name="wallpaper_system_active">System wallpaper is showing.</string>
     <string name="wallpaper_system_denied">The real wallpaper is not readable yet on this Android version.</string>
-    <string name="wallpaper_system_grant">Grant All files access so the real system wallpaper can be read.</string>
     <string name="wallpaper_system_grant_action">Grant all files access</string>
     <string name="wallpaper_system_grant_sub">Required on Android 14+ to read the home-screen wallpaper</string>
     <string name="wallpaper_url_hint">https://example.com/wallpaper.jpg</string>
@@ -398,7 +396,6 @@
     <string name="wallpaper_preset_xiaowon">Xiaowon random</string>
     <string name="wallpaper_preset_elaina">Elaina random</string>
     <string name="wallpaper_preset_picsum">Picsum random</string>
-    <string name="home_card_system_info">System info</string>
     <string name="info_loading">Collecting system info…</string>
     <string name="info_section_device">Device</string>
     <string name="info_section_security">Security</string>
@@ -406,13 +403,10 @@
     <string name="info_section_xposed">Xposed framework</string>
     <string name="info_model">Device</string>
     <string name="info_android">Android version</string>
-    <string name="info_patch">Security patch</string>
-    <string name="info_abi">ABI</string>
     <string name="info_cpu">Processor</string>
     <string name="info_memory">Memory</string>
     <string name="info_storage">Storage (free / total)</string>
     <string name="info_kernel">Kernel</string>
-    <string name="info_dpi">Screen density</string>
     <string name="info_selinux">SELinux</string>
     <string name="info_build_type">Build type</string>
     <string name="info_debuggable">Debuggable</string>
@@ -469,12 +463,10 @@
     <string name="log_runtime">Runtime log</string>
     <string name="log_all">All</string>
     <string name="log_empty">No log entries yet</string>
-    <string name="log_exported">Exported</string>
     <string name="log_failed">Export failed</string>
     <string name="ui_style_liquid">Liquid Glass</string>
     <string name="glass_param_primary_mix">Theme dye</string>
     <string name="glass_param_primary_mix_sub">How strongly the theme colour tints the glass</string>
-    <string name="hide_launcher_mode">Hide mode</string>
     <string name="hide_launcher_mode_plain">Plain hide</string>
     <string name="hide_launcher_mode_plain_sub">Hide directly, restore by reopening the app</string>
     <string name="hide_launcher_mode_tile">Tile-assisted</string>
@@ -568,5 +560,4 @@
     <string name="dock_fab_mode_orbit">Floating ball (fullscreen + orbit)</string>
     <string name="dock_fab_locked">Lock to centre</string>
     <string name="dock_fab_locked_sub">The ball stays centred: tap to expand the dock, or drag it sideways — it springs back and the page switches with it.</string>
-    <string name="dock_fab_mode_hint">slide up/down</string>
 </resources>
